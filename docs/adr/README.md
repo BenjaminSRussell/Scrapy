@@ -28,3 +28,4 @@ a storage or messaging technology, cross-stage delivery semantics.
 | [0004](0004-soft-delete-tombstones.md) | Retracted URLs are soft-deleted in place (`is_deleted`) | Proposed |
 | [0004](0004-per-tenant-delta-prefix.md) | Per-tenant Delta paths are an opt-in directory prefix | Proposed |
 | [0004](0004-keyless-cosign-for-release-images.md) | Release images are signed with keyless cosign | Proposed |
+| [0004](0004-terraform-stub-not-pulumi.md) | Cloud stub is Terraform, not Pulumi | Proposed |
