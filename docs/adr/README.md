@@ -26,3 +26,4 @@ a storage or messaging technology, cross-stage delivery semantics.
 | [0002](0002-edge-fetch-workers-post-to-kafka.md) | Edge fetch workers post to Kafka | Proposed |
 | [0003](0003-delta-schema-registry.md) | Cross-repo Delta contracts live in `docs/contracts` | Proposed |
 | [0004](0004-soft-delete-tombstones.md) | Retracted URLs are soft-deleted in place (`is_deleted`) | Proposed |
+| [0004](0004-per-tenant-delta-prefix.md) | Per-tenant Delta paths are an opt-in directory prefix | Proposed |
