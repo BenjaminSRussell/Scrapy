@@ -10,6 +10,7 @@ One Compose file (`docker-compose.yml`) plus an observability overlay. The obsol
 | `stage1-continuous` | stage1-worker only: an uncapped Scout run. Not started by `core`. Use it instead of `scraper`, not with it, or Stage 1 runs twice |
 | `monitoring` | Prometheus, Grafana, redis-exporter, postgres-exporter, ops dashboard (`dashboard/serve.py` on `127.0.0.1:8080`). Redis and Postgres are on this profile too, because the exporters depend on them |
 | `streaming` | Kafka (KRaft, no ZooKeeper). Postgres is also on `core` |
+| `schema-registry` | Confluent Schema Registry (`confluentinc/cp-schema-registry:7.7.1` on `127.0.0.1:8081`). Optional example for scraped-item contracts. Not started by `start.py`. Needs `streaming` so `kafka` is up. The in-process stub does not call it |
 | `ml`, `full` | `stage4-worker` only (torch / OCR image). Redis is on these profiles too so the worker can start |
 | `observability` | Loki, Jaeger, OpenTelemetry collector in `docker-compose.observability.yml`. Prometheus, Grafana, and StatsD in that file have no profile and start on a bare `up` |
 
@@ -25,7 +26,7 @@ cp .env.example .env   # then set real passwords before sharing the host
 docker compose --profile core --profile monitoring up -d
 ```
 
-`python start.py` and `make docker-up` enable the same two profiles (`COMPOSE_PROFILES`, default `core,monitoring`). They do not start Stage 4, Kafka or the OTEL overlay.
+`python start.py` and `make docker-up` enable the same two profiles (`COMPOSE_PROFILES`, default `core,monitoring`). They do not start Stage 4, Kafka, Schema Registry, or the OTEL overlay.
 
 ## Validate config (no containers)
 
@@ -52,6 +53,10 @@ curl -sf -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/
 # Kafka. In-network bootstrap is kafka:9092. Host clients use localhost:9092.
 docker compose --profile core --profile streaming up -d
 
+# Schema Registry example (#654). Scraped items still publish schema id 1
+# (subject scraped-items-value) without this process. Unknown ids are rejected.
+docker compose --profile streaming --profile schema-registry up -d schema-registry
+
 # Packaged Prometheus + Grafana + StatsD (no app stack). Loopback 9095 / 3001.
 docker compose -f docker-compose.observability.yml up -d
 
@@ -74,13 +79,26 @@ docker compose --profile ml up -d stage4-worker
 |---------|-----------|
 | Redis | `127.0.0.1:6379` |
 | Ops dashboard | `127.0.0.1:8080` |
-| Prometheus | 9090 |
-| Grafana | 3000 |
+| Prometheus | `127.0.0.1:9090` |
+| Grafana | `127.0.0.1:3000` |
 | Postgres | 5432 |
 | Kafka | `127.0.0.1:9092` |
+| Schema Registry | `127.0.0.1:8081` |
 | Loki | 3100 |
 | Jaeger UI | 16686 |
 | OTLP gRPC/HTTP | 4317 / 4318 |
 | Pack Prometheus | `127.0.0.1:9095` |
 | Pack Grafana | `127.0.0.1:3001` |
 | Pack StatsD metrics / UDP | `127.0.0.1:9102` / `127.0.0.1:9125` |
+
+## Reaching Grafana and Prometheus remotely (#202)
+
+Grafana (3000) and Prometheus (9090) publish on loopback only, so the network cannot reach them. On a shared host, forward the ports from your own machine:
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 -L 8080:127.0.0.1:8080 <user>@<host>
+```
+
+Then open http://localhost:3000 (Grafana: user `admin`, password from `GRAFANA_ADMIN_PASSWORD` in `.env`), http://localhost:9090 (Prometheus) and http://localhost:8080 (Control Center). The Control Center's Grafana link opens `localhost:3000` in your browser, so keep the 3000 forward even when you only use the dashboard.
+
+Keep `127.0.0.1` on these entries. Do not change them to `0.0.0.0` or drop the prefix on a shared host. The Grafana `admin` default is for local development only, so set `GRAFANA_ADMIN_PASSWORD` in `.env` first. A dev machine that needs LAN access should override the ports in a local compose file that is not committed, with a warning comment there.

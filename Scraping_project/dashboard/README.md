@@ -1,6 +1,8 @@
 # Pipeline Control Center dashboard
 
-Static dashboard served by `serve.py` (port 8080). The browser only talks to that
+Static dashboard served by `serve.py` (port 8080). The browser tab icon is
+`favicon.svg` (the title-mark spider on the blue-to-purple tile) so the tab is
+distinct from Grafana and Prometheus (#944). The browser only talks to that
 origin: metrics come from **`/api/metrics`**, which `serve.py` fetches server-side
 from `METRICS_UPSTREAM` (default `http://127.0.0.1:9090/metrics`) (#400). That also
 works when the page is opened via a LAN IP or hostname. Precedence (#1020):
@@ -71,6 +73,7 @@ the failure policy.
   Missing files, directory listings, dotfiles, `tests/` and source/docs (`serve.py`, `*.md`)
   return a plain 404 that never includes filesystem paths.
 - Version watermark: `CC_VERSION` env or `git describe` via `/version.js`.
+- Footer (#970): the same version string, the clock time of the last successful metrics fetch (stays put when a poll fails), and links to raw metrics (`http://127.0.0.1:9090/metrics`) and Compose Grafana (`http://127.0.0.1:3000/`). It is a row of the refresh bar, so it is on every tab. The observability-pack Grafana remains `http://127.0.0.1:3001` (see below).
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
@@ -120,6 +123,7 @@ nginx/Traefik with OAuth2 Proxy, or a Kubernetes ingress with an auth annotation
 `CC_CORS_ORIGINS` only if another site really needs to read the API.
 - Contributor styleguide: [`styleguide.html`](styleguide.html)
 - Accessibility checklist for PRs: [`A11Y_CHECKLIST.md`](A11Y_CHECKLIST.md)
+- Manual keyboard-only smoke checklist (run by hand, not part of `node --test`): [`KEYBOARD_SMOKE.md`](KEYBOARD_SMOKE.md)
 
 ## Accent color (#1017)
 
@@ -236,6 +240,58 @@ Single keys work anywhere on the page, except while focus is in a text box, a se
 - **Start (`S`).** Start stays disabled until the job API exists (#147). The dashboard has no role model yet: its auth is a shared-secret gate (`CC_AUTH_TOKEN` or `CC_BASIC_AUTH`), not per-user identity, so a disabled Start is the only gate. A future role check should disable the Start button, and `S` follows it.
 - **Stop a job** has no key, because the dashboard has no job stop control yet. #147 should add that control and its key.
 - Single-letter keys cannot be turned off or remapped yet (WCAG 2.1.4). That is a known gap for a later change.
+## Main-thread budget (#1012)
+
+Each metrics poll runs `updateDashboard` on the main thread. The budget is **50ms**. The function records User Timing marks `updateDashboard:start` and `updateDashboard:end` and a measure named `updateDashboard` (visible in the browser Performance panel under User Timing). When that measure is over 50ms the console warns:
+
+```
+[perf] updateDashboard main-thread work 62.4ms exceeds 50ms budget
+```
+
+The warning does not fail the fetch. Metric flashes share one layout read per poll, unchanged chart series are not redrawn, and a chart data table is not rebuilt when its labels, values, and legend visibility are unchanged.
+## Job history table (#1023)
+
+`job-table.css` / `job-table.js` are the sortable table the Jobs tab will use.
+The Jobs tab itself stays hidden unless `window.__CC_FEATURES__.jobs` is on (#1047);
+this component does not invent rows. Specimens are on `/styleguide.html`.
+
+- Sticky header: wrap the table in `.job-history-scroll` (`thead th` is `position: sticky`).
+- Zebra striping is optional. Add `job-history-table--zebra` on the `<table>`; omit it for a plain table.
+- Sort controls are `<button type="button" class="job-history-sort">` inside `<th scope="col">`, not a clickable header cell. The header sets `aria-sort` to `ascending`, `descending`, or `none`.
+- Empty state: when there are no rows the header stays and one cell reads "No job history yet."
+
+Keyboard (also listed on the styleguide):
+
+| Key | Action |
+|---|---|
+| Tab / Shift+Tab | Move to a column sort button |
+| Enter or Space | Cycle that column: ascending, then descending, then unsorted |
+| Arrow Left / Arrow Right | Move focus between sort buttons. Does not change the sort and does not wrap |
+| Home / End | Focus the first or last sort button |
+
+The button's accessible name includes the column and the next action. Arrow keys only move focus.
+## RTL layout stub (#1026)
+
+The UI is English-only. Topbar and tab chrome use logical properties
+(`margin-inline-start`, `inset-inline-end`, `border-inline-start`,
+`text-align: start`) so a right-to-left writing direction does not pin
+badges, the tab overflow fade, activity actions, or metric tables to the
+physical left. Flex rows (topbar stats, metric rows, tab buttons) already
+follow `direction`.
+
+Smoke test, with the dashboard open:
+
+```js
+document.documentElement.dir = 'rtl'
+```
+
+Then check:
+
+- Topbar: title, env badge, and Status / Total URLs / Summaries stay readable. The badge keeps its gap on the inline-start side. Below 1024px the stats wrap under the title instead of disappearing.
+- Tabs: all five tabs stay clickable. ArrowLeft moves to the next tab and ArrowRight to the previous (WAI-ARIA for RTL). Home and End still jump to the first and last tab. On a narrow viewport the overflow fade sits on the inline-end edge.
+- Metrics: label/value rows and fallback tables stay aligned to the writing direction. Activity export actions sit at the inline-end; the activity stripe stays on the inline-start edge.
+
+Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore the normal layout. This is not a translation.
 
 ## Threat model notes (#1046)
 

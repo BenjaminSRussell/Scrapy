@@ -13,6 +13,13 @@ from src.core.constants import (
     TABLE_STAGE3_SUMMARIES,
 )
 from src.otel_tracing import ensure_crawl_job_id, init_tracing, start_span
+from src.stage3.quantized_model import (
+    VARIANT_FULL,
+    VARIANT_QUANTIZED,
+    configured_variant,
+    log_selected_variant,
+    quantized_offline_summary,
+)
 from src.utils.cost_controls import (
     GPU_MINUTES,
     STATUS_BUDGET_EXHAUSTED,
@@ -70,7 +77,7 @@ def _note_deduplicated(count: int) -> None:
 
 
 def _minhash_for_text(text: str) -> MinHash:
-    sketch = MinHash(num_perm=_NUM_PERM)
+    sketch = MinHash(num_perm=_NUM_PERM, scheme="legacy")
     for word in text.lower().split()[:1000]:
         sketch.update(word.encode("utf-8"))
     return sketch
@@ -86,7 +93,7 @@ def _minhash_from_payload(payload: Any) -> MinHash:
     values = [int(part) for part in str(payload).split(",") if part]
     if len(values) != _NUM_PERM:
         raise ValueError(f"expected {_NUM_PERM} hash values, got {len(values)}")
-    return MinHash(num_perm=_NUM_PERM, hashvalues=values)
+    return MinHash(num_perm=_NUM_PERM, hashvalues=values, scheme="legacy")
 
 
 def _as_key(value: Any) -> str:
@@ -205,6 +212,9 @@ class Stage3Worker:
         self.delta = get_delta()
         self.postgres = PostgresManager.get_instance()
         self.SIMILARITY_THRESHOLD = _similarity_threshold()
+        # full: existing extractive cut. quantized: offline int8/gguf stub (#652).
+        self.model_variant = configured_variant()
+        log_selected_variant(self.model_variant)
         self._fingerprints: FingerprintStore | None = None
         self.budget_status: str | None = None
 
@@ -382,12 +392,16 @@ class Stage3Worker:
                 text = doc.get("text_content", "")
                 url_hash = doc.get("url_hash", "")
 
-                max_sentences = SUMMARY_LIMITS["extractive_max_sentences"]
-                sentences = text.split(".")[:max_sentences]
-                summary_body = ". ".join(sentence.strip() for sentence in sentences if sentence.strip())
-                summary = summary_body + "." if summary_body else ""
-                if len(summary) > MAX_SUMMARY_CHARS:
-                    summary = self._fallback_summary(summary, MAX_SUMMARY_CHARS)
+                if getattr(self, "model_variant", VARIANT_FULL) == VARIANT_QUANTIZED:
+                    # Offline stub. Does not load the pinned full-precision weights.
+                    summary = quantized_offline_summary(text, max_chars=MAX_SUMMARY_CHARS)
+                else:
+                    max_sentences = SUMMARY_LIMITS["extractive_max_sentences"]
+                    sentences = text.split(".")[:max_sentences]
+                    summary_body = ". ".join(sentence.strip() for sentence in sentences if sentence.strip())
+                    summary = summary_body + "." if summary_body else ""
+                    if len(summary) > MAX_SUMMARY_CHARS:
+                        summary = self._fallback_summary(summary, MAX_SUMMARY_CHARS)
 
                 return {
                     "url": url,
@@ -450,8 +464,11 @@ def _drain_requested(done: int, total: int) -> bool:
 async def run_stage3_worker(shutdown=None):
     from src.core.pipeline_contract import log_contract_drift
     from src.utils.graceful_shutdown import run_drain_loop
+    from src.utils.model_integrity import verify_stage_startup
 
     log_contract_drift()
+    # Refuse a cached Stage 3 weight file that does not match models.stage3 (#650).
+    logger.info(verify_stage_startup("stage3"))
     logger.info("Stage 3 Worker starting in continuous mode...")
 
     max_concurrent, batch_size = stage_worker_settings(3, 20, 50)

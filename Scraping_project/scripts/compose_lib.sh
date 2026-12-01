@@ -55,7 +55,7 @@ compose_filter() {
         echo "[compose] not defined in this Compose file, skipping: ${missing[*]}" \
              "(the Kafka/exporter stack needs the full-stack compose, see #145)" >&2
     fi
-    echo "${present[*]}"
+    echo "${present[*]:-}"  # empty array: no "unbound variable" under set -u (bash 3.2)
 }
 
 # compose_first SERVICE... : print the first service that exists (fallback chains
