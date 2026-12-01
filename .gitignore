@@ -209,6 +209,8 @@ yarn-error.log*
 # Recorded stage-handoff replay inputs (#686). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/**/*.json
 !Scraping_project/tests/fixtures/**/*.jsonl
+# Grafana empty-state home dashboard (#980). Hand-written, not generated data.
+!Scraping_project/dashboard/grafana-home.json
 
 # ====================================
 # Jupyter Notebook
