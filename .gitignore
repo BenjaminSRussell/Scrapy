@@ -213,6 +213,10 @@ yarn-error.log*
 # Recorded stage-handoff replay inputs (#686). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/**/*.json
 !Scraping_project/tests/fixtures/**/*.jsonl
+# Stage 3 → Stage 4 chunk handoff fixtures (#659). Hand-written, not generated data.
+!Scraping_project/tests/fixtures/chunk_handoff/*.json
+# Stage 2 to Stage 3 summary payload fixtures (#668). Hand-written, not generated data.
+!Scraping_project/tests/fixtures/stage2_stage3_summary/*.json
 
 # ====================================
 # Jupyter Notebook

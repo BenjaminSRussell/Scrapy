@@ -26,3 +26,4 @@ a storage or messaging technology, cross-stage delivery semantics.
 | [0002](0002-edge-fetch-workers-post-to-kafka.md) | Edge fetch workers post to Kafka | Proposed |
 | [0003](0003-delta-schema-registry.md) | Cross-repo Delta contracts live in `docs/contracts` | Proposed |
 | [0004](0004-url-policy-yaml-and-redis.md) | URL allow/block is YAML plus a Redis overlay | Proposed |
+| [0005](0005-kafka-schema-registry-stub.md) | Scraped-item schema ids use a local stub | Proposed |
