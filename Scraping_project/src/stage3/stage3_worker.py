@@ -70,7 +70,7 @@ def _note_deduplicated(count: int) -> None:
 
 
 def _minhash_for_text(text: str) -> MinHash:
-    sketch = MinHash(num_perm=_NUM_PERM)
+    sketch = MinHash(num_perm=_NUM_PERM, scheme="legacy")
     for word in text.lower().split()[:1000]:
         sketch.update(word.encode("utf-8"))
     return sketch
@@ -86,7 +86,7 @@ def _minhash_from_payload(payload: Any) -> MinHash:
     values = [int(part) for part in str(payload).split(",") if part]
     if len(values) != _NUM_PERM:
         raise ValueError(f"expected {_NUM_PERM} hash values, got {len(values)}")
-    return MinHash(num_perm=_NUM_PERM, hashvalues=values)
+    return MinHash(num_perm=_NUM_PERM, hashvalues=values, scheme="legacy")
 
 
 def _as_key(value: Any) -> str:
