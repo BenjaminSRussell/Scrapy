@@ -141,12 +141,24 @@ function chartOptions(palette) {
                 labels: { color: palette.tick },
             },
             tooltip: {
-                enabled: false
+                enabled: false,
+                // #965: hover stays the full value; y ticks below are K/M.
+                callbacks: {
+                    label(item) {
+                        const raw = item && item.parsed ? item.parsed.y : undefined;
+                        const text = formatPreciseNumber(raw);
+                        const name = item && item.dataset && item.dataset.label;
+                        return name ? name + ': ' + text : text;
+                    }
+                }
             }
         },
         scales: {
             x: axisTheme(palette),
-            y: axisTheme(palette, { beginAtZero: true }),
+            y: axisTheme(palette, {
+                beginAtZero: true,
+                ticks: { color: palette.tick, callback(value) { return formatNumber(value); } },
+            }),
         },
     };
 }
