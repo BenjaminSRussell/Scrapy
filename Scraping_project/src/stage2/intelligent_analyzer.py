@@ -10,7 +10,9 @@ import httpx
 from bs4 import BeautifulSoup
 
 from src.core.config import stage2_quality_thresholds
+from src.stage2.people_directory import extract_people
 from src.utils.delta import get_delta
+from src.utils.feature_flags import get_bool
 
 logger = logging.getLogger(__name__)
 
@@ -689,6 +691,9 @@ class IntelligentAnalyzer:
         events = events_json_field(html)
         if events is not None:
             record["events"] = events
+        # Off by default. The key stays absent so existing analysis rows are unchanged (#642).
+        if get_bool("PEOPLE_DIRECTORY_PARSE_ENABLED", False):
+            record["people"] = [person.to_record() for person in extract_people(html, url, enabled=True)]
         return record
 
     def _analyze_pdf(self, url: str, pdf_content: bytes, is_heavy: bool) -> dict[str, Any]:

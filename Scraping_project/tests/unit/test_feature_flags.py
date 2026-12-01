@@ -57,6 +57,8 @@ def test_registry_experimental_defaults_off():
     assert snap["ENABLE_EXPERIMENTAL_SPIDERS"] is False
     assert snap["STAGE2_CONTENT_CACHE_ENABLED"] is False
     assert snap["JS_SCREENSHOTS_ENABLED"] is False
+    assert ff.FLAGS["PEOPLE_DIRECTORY_PARSE_ENABLED"][0] is False
+    assert snap["PEOPLE_DIRECTORY_PARSE_ENABLED"] is False
     assert snap["SSRF_GUARD_ENABLED"] is True and snap["KAFKA_DLQ_ENABLED"] is True
 
 
