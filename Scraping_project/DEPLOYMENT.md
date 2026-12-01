@@ -162,6 +162,7 @@ http://localhost:3000
 http://localhost:9090
 ```
 
+Compose binds both to `127.0.0.1` (#202). On a remote host, forward them with the SSH tunnel in [COMPOSE.md](COMPOSE.md#reaching-grafana-and-prometheus-remotely-202).
 Metrics only, without the pipeline: see [Metrics only (existing data)](#metrics-only-existing-data).
 
 ### FinOps cost allocation (#545)
