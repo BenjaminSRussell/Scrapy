@@ -124,6 +124,10 @@ FLAGS: dict[str, tuple[Any, str]] = {
         False,
         "Store schema.org Event and h-event stub rows in the Stage 2 analysis events JSON field (#648).",
     ),
+    "JS_SCREENSHOTS_ENABLED": (
+        False,
+        "Save a Playwright PNG per JS render to data/screenshots/{url_hash}.png (#630).",
+    ),
 }
 
 
