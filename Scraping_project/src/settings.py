@@ -8,6 +8,7 @@ Canonical configuration lives in Scraping_project/config.yml and is loaded via
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from typing import Any, Optional
@@ -19,6 +20,60 @@ from src.stage1.middlewares.proxy_rotation_middleware import MIDDLEWARE_PRIORITY
 from src.stage1.middlewares.proxy_rotation_middleware import proxy_settings_from_sources
 from src.utils import feature_flags
 from src.utils.redis import queue_watermark_settings as redis_queue_watermarks
+
+logger = logging.getLogger(__name__)
+
+#: #787: crawl concurrency has ONE documented knob per spider profile,
+#: ``stage1.spiders.<profile>.<key>`` in config.yml. The scout profile also
+#: supplies the project-wide Scrapy defaults below. ``scrapy.<key>`` is a
+#: deprecated duplicate: it used to win here while the scout spider's
+#: custom_settings silently overrode it, so tuning it had no effect.
+CRAWL_CONCURRENCY_KEYS = (
+    "concurrent_requests",
+    "concurrent_requests_per_domain",
+    "download_delay",
+    "autothrottle_target_concurrency",
+)
+_DEAD_CRAWL_KNOBS = {
+    # key -> (canonical replacement, why it is dead)
+    "stage1.depth_spider.concurrent_requests": (
+        "stage1.spiders.deep_dive.concurrent_requests",
+        "the depth spider runs with the deep_dive profile",
+    ),
+}
+
+
+def crawl_knob_warnings(config: Optional[Config] = None) -> list[str]:
+    """Human-readable problems with duplicate/dead crawl-concurrency keys."""
+    cfg = config if config is not None else get_config()
+    scrapy_section = cfg.get_section("scrapy") or {}
+    problems: list[str] = []
+    for key in CRAWL_CONCURRENCY_KEYS:
+        if key not in scrapy_section:
+            continue
+        legacy = scrapy_section[key]
+        canonical = cfg.get(f"stage1.spiders.scout.{key}")
+        if canonical is None:
+            problems.append(
+                f"config.yml scrapy.{key} is deprecated; move it to "
+                f"stage1.spiders.scout.{key} (the documented knob, #787)"
+            )
+        elif legacy != canonical:
+            problems.append(
+                f"config.yml sets scrapy.{key}={legacy!r} but "
+                f"stage1.spiders.scout.{key}={canonical!r}; using {canonical!r}. "
+                f"scrapy.{key} is deprecated, tune stage1.spiders.<profile>.{key} (#787)"
+            )
+    for dead, (replacement, why) in _DEAD_CRAWL_KNOBS.items():
+        value = cfg.get(dead)
+        if value is not None:
+            current = cfg.get(replacement)
+            problems.append(
+                f"config.yml {dead}={value!r} is ignored ({why}); "
+                f"set {replacement} (currently {current!r}) instead (#787)"
+            )
+    return problems
+
 
 ENV = os.getenv("ENV", "development")
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -39,6 +94,7 @@ def derive_scrapy_config(config: Optional[Config] = None) -> dict[str, Any]:
     scrapy: dict[str, Any] = dict(cfg.get_section("scrapy") or {})
 
     bridges: dict[str, Any] = {
+        "autothrottle_target_concurrency": cfg.get("stage1.spiders.scout.autothrottle_target_concurrency"),
         "kafka_bootstrap_servers": cfg.get("kafka.bootstrap_servers"),
         "kafka_topic": cfg.get("kafka.topics.scraped_items"),
         "validation_failures_topic": cfg.get("kafka.topics.validation_failures"),  # #410
@@ -78,6 +134,14 @@ def derive_scrapy_config(config: Optional[Config] = None) -> dict[str, Any]:
     for key, value in bridges.items():
         if key not in scrapy and value is not None:
             scrapy[key] = value
+
+    # #787: the per-profile knob wins over the deprecated scrapy.* duplicate.
+    for key in CRAWL_CONCURRENCY_KEYS:
+        canonical = bridges.get(key)
+        if canonical is not None:
+            scrapy[key] = canonical
+    for problem in crawl_knob_warnings(cfg):
+        logger.warning(problem)
 
     # Shared retry policy (#215). Explicit scrapy.retry_times wins over the
     # profile, but not over retry.attempts. 429 and 503 always stay retryable.
