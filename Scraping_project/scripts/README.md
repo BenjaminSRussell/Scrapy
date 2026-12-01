@@ -17,9 +17,11 @@ This directory contains scripts for managing, debugging, and resetting the scrap
 | `monitor_and_trigger_depth.py` | Launch the depth spider when queues are idle | Long-running; needs Redis |
 | `automated_backup.sh` | Dry-run archive of a lake directory and an optional SQL file | `make backup`. Does not run `pg_dump` or start services |
 | `restore_backup.sh` | Dry-run restore, or a `/tmp` sample round-trip | `make restore`. `ROUNDTRIP=1` checks a sample. SQL is not loaded |
+| `delta_replicate.sh` | Dry-run plan for an rclone mirror of the Delta lake root | `make delta-replicate`. Does not call rclone or copy files |
 | `anomaly_scan.py` | Offline z-score of a metrics fixture | `make anomaly-scan`. Prints an Alertmanager payload and does not POST |
 | `export_scoring_snapshot.py` | Daily URL-score Parquet snapshot | `python scripts/export_scoring_snapshot.py --urls FILE`. No crawl. See `docs/scoring_snapshot.md` (#1103) |
 | `gdpr_erase.py` | Delete stage rows by `url_hash` and tombstone re-ingest | Dry-run by default. `--execute` deletes, audits, and blocks that hash until the TTL. Legal review is still required (#688) |
+| `check_links.py` | Relative links in tracked Markdown files resolve. http(s) is not fetched unless `--external` | `python3 Scraping_project/scripts/check_links.py` from the repo root. CI: `ci-markdown-links.yml` (#847) |
 
 > **Destructive operations** (`complete_reset.sh`, `reset_lake.py`, `../cli.py reset`,
 > `reseed.py --clear`, `drain_lake.py` drains) follow one safety policy; see
@@ -39,6 +41,12 @@ Retention is applied by `automated_backup.sh` only. A dry-run lists what would b
 | `RETENTION_COUNT` | `0` | Keep at most this many newest `delta_lake_*.tar.gz` archives, plus the `postgres_*.sql` with the same id. `0` means no count cap. |
 
 `ROUNDTRIP=1 ./scripts/restore_backup.sh` builds a sample lake and SQL file under `/tmp`, backs them up, restores them, and compares the bytes. It does not use the project lake.
+
+## Cross-region Delta mirror (#705)
+
+`make delta-replicate` is a dry-run stub. It prints `rclone sync --dry-run` for the Delta lake root and a concurrent-writer warning. It does not call rclone, read `data/delta_lake`, contact a remote, or copy files. `DRY_RUN=0` is refused.
+
+The chart keeps Delta on one PVC (`deltaLake.persistence`, claim `*-delta-lake`). There is no second region in this repo. A real mirror is an operator `rclone sync` after writers are stopped. See [DEPLOYMENT.md](../DEPLOYMENT.md#cross-region-delta-mirror).
 
 ## Anomaly scan (#501)
 
@@ -80,6 +88,11 @@ Legal review is still required. This is an operational stub, not a determination
 python scripts/gdpr_erase.py --url-hash <hash>            # dry-run
 python scripts/gdpr_erase.py --url-hash <hash> --execute  # delete and tombstone
 ```
+## Markdown link check (#847)
+
+`python3 Scraping_project/scripts/check_links.py`, run from the repo root, checks every git-tracked `.md` file. A relative link is broken when its path is not a tracked file or directory, or when it leaves the repository. Anchors and query strings are not checked, and links inside code or HTML comments are ignored. The script exits 1 on a broken link and 2 when `git ls-files` fails. CI runs it in `ci-markdown-links.yml`.
+
+http(s) links are not fetched by default, so the check needs no network. `--external` requests each http(s) link once and reports status 400 and up, or a network error.
 
 ## Deprecated root paths (#568)
 
@@ -431,6 +444,38 @@ kubectl logs -l app.kubernetes.io/component=grafana -f
 
 ---
 
+## Monitoring image pins (#626)
+
+Compose Grafana is `grafana/grafana:11.6.1`. That string is `grafana.image.repository` plus `grafana.image.tag` in `k8s/helm/scraping-pipeline/values.yaml`. `docker-compose.observability.yml` service `ops-grafana` uses the same image. Never set these to `latest`.
+
+Sibling monitoring images are release pins too:
+
+| Service | Compose image | Helm |
+|---|---|---|
+| `prometheus` and `ops-prometheus` | `prom/prometheus:v3.2.1` | `prometheus.image.tag` `v3.2.1` (same repository) |
+| `statsd-exporter` | `prom/statsd-exporter:v0.28.0` | `exporters.statsd.image.tag` |
+| `redis-exporter` | `oliver006/redis_exporter:v1.62.0` | chart tag differs (`v1.67.0-alpine`); do not switch Compose to `latest` |
+| `postgres-exporter` | `prometheuscommunity/postgres-exporter:v0.15.0` | chart image differs (`quay.io/prometheuscommunity/postgres-exporter:v0.18.1`); same rule |
+
+`redis:7-alpine` and `postgres:16-alpine` are not part of this pin.
+
+### Upgrade
+
+1. Pick a Grafana release tag such as `11.6.1`. Never `latest`, and never an empty tag.
+2. Set that exact tag in `docker-compose.yml` (`grafana`), `docker-compose.observability.yml` (`ops-grafana`), and `grafana.image.tag` in `k8s/helm/scraping-pipeline/values.yaml`.
+3. If you still apply `k8s/grafana-standalone.yaml`, set its `grafana/grafana` tag in the same change. Helm does not render that file.
+4. To bump a sibling, edit its Compose `image:` line. When the repository matches the chart, set the same tag on the Helm `image.tag`. Leave Redis and Postgres alone unless that bump is the change you mean to make.
+5. From `Scraping_project/`, refresh those images and recreate only the named containers. `--no-deps` does not start Redis, Postgres, or the crawler:
+
+```bash
+docker compose --profile monitoring pull grafana prometheus redis-exporter postgres-exporter
+docker compose --profile monitoring up -d --no-deps grafana prometheus redis-exporter postgres-exporter
+```
+
+`docker compose pull` stays on the committed tag. A `latest` tag would move on the next pull.
+
+---
+
 ## Maintenance Best Practices
 
 1. **Regular Diagnostics**: Run `diagnose_issues.sh` weekly
@@ -440,11 +485,7 @@ kubectl logs -l app.kubernetes.io/component=grafana -f
    - `.env` file
    - `monitoring/` configs
    - Grafana dashboards (export from UI)
-5. **Updates**: Keep Docker images updated:
-   ```bash
-   docker-compose pull
-   docker-compose up -d
-   ```
+5. **Updates**: Monitoring images are release pins. Do not move them to `latest`. See [Monitoring image pins](#monitoring-image-pins-626).
 
 ---
 
@@ -566,7 +607,7 @@ For issues or questions:
 ## Version Info
 
 - Scripts version: 1.0.0
-- Docker Compose file: latest
+- Docker Compose monitoring images: pinned (see Monitoring image pins)
 - Helm chart: 1.0.0
 - Last updated: 2025-10-13
 

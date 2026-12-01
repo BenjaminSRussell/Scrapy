@@ -335,6 +335,7 @@ Stage 1 obeys robots.txt by default (#186). `ROBOTSTXT_OBEY` is on in `src/setti
 
 - **Disallow.** robots.txt is fetched once per host and cached. Disallowed URLs are never requested. They are counted in `scrapy_robots_forbidden_total{spider}` and in crawl stats `robotstxt/forbidden`, and the first refusal per host is logged at INFO.
 - **Crawl-delay** (#188). The host's download-slot delay is raised to the `Crawl-delay` for our user agent, capped at `ROBOTS_MAX_CRAWL_DELAY` (60s). The delay is re-applied before each request, so AutoThrottle can't drop below it. Hosts affected are counted in `scrapy_robots_crawl_delay_hosts_total{spider}`.
+- **Discovered Crawl-Delay** (#939). rustmapper can put `crawl_delay_seconds` on the discovery handoff envelope (host → seconds; see `DiscoveryHandoff` in `src/stage1/discovery_handoff.py`). `DiscoveredCrawlDelayMiddleware` (priority 90, before the robots.txt fetch) raises that host's slot delay to `max(DOWNLOAD_DELAY, discovered)`, still capped at `ROBOTS_MAX_CRAWL_DELAY`, and re-applies it so AutoThrottle cannot go faster. A missing host, or a missing/non-positive delay, keeps the configured `DOWNLOAD_DELAY`. Paths: `stage1.discovery.handoff_path` / `jsonl_path`, or `DISCOVERY_HANDOFF_PATH` / `DISCOVERY_JSONL_PATH`.
 - **Missing robots.txt** (404) or a fetch error allows everything, matching Scrapy's behaviour.
 - **Retry-After** (#188). On a 429 or 503 with `Retry-After` (seconds or an HTTP date), `RetryAfterMiddleware` (priority 560, so it runs ahead of Scrapy's RetryMiddleware) raises that host's download delay to the wait, capped at `RETRY_AFTER_MAX_DELAY` (120s). The retry and every other request to the host wait at least that long, and the old delay is restored afterwards. Waits are counted in `scrapy_retry_after_waits_total{spider}` and `scrapy_retry_after_seconds_total{spider}`.
 - **Opting out** is only for sites you own: `ROBOTSTXT_OBEY=false`, `scrapy.robotstxt_obey: false`, or `stage1.spiders.<name>.robotstxt_obey: false`.
@@ -832,13 +833,15 @@ validated_data = delta.read_typed("stage2_queue", Stage2Analysis)
 
 | What | Policy | Config (`delta_lake.*`) |
 |---|---|---|
-| Delta vacuum (old files after overwrite/delete) | Per-table tier; `default` 168h, `stage1_errors`/`stage2_errors` 720h (30 days of forensic history) (#632) | `table_retention_hours` |
+| Quarantine Delta rows (`stage1_errors`, `stage2_errors`) | Named tier deletes `date` days older than 720h (30 days), then vacuums that table. The idle worker does this on `queue_gc_interval_minutes`. `default` is not a row TTL (#632) | `table_retention_hours` |
+| Delta vacuum (other tables, old files after overwrite/delete) | `default` 168h when vacuum runs. Scheduling vacuum for every table stays #266 (#632) | `table_retention_hours.default` |
 | Completed/failed queue rows | Archived to `<table>_history`, then deleted after 168h (#754) | `queue_retention_hours`, `queue_gc_archive` |
-| File DLQ (`data/dlq/*.json`) | Deleted after 30 days by the idle maintenance worker (#632) | `dlq_retention_days` (0 = keep) |
+| File DLQ (`data/dlq/*.json`) | Deleted after 30 days by the idle maintenance worker, even if queue-row GC is off (#632) | `dlq_retention_days` (0 = keep) |
 | `stage1_offsite_candidates` | Pending sightings dropped after 30 days, rejected ones 7 days after review; accepted kept (#878) | `offsite_pending_retention_days`, `offsite_rejected_retention_days` |
 
 - **Preview before reclaiming (#602):** `python cli.py lake-vacuum [--table T] [--verbose]` lists what a vacuum would delete (files and bytes per table) and deletes nothing. Add `--apply` to reclaim. Tiers below 168h turn off the delta-rs retention safety check for that table, so set them deliberately.
-- **Forensic hold:** to keep error evidence longer, raise that table's tier (e.g. `stage1_errors: 2160`) or set `dlq_retention_days: 0`. Nothing older than the tier can be restored by time travel once vacuumed.
+- **Forensic hold:** raise a named tier (for example `stage1_errors: 2160`) so those error rows and files stay longer. Set that tier to `0` to keep every row: the scheduled delete and vacuum skip the table. `dlq_retention_days: 0` keeps file-DLQ JSON. A row with no `date` is never deleted. After a day is deleted and vacuumed, time travel cannot restore it.
+- **Reclaim:** the same idle pass drops quarantine `date` partitions older than the named tier and vacuums only those tables. Silver and gold tables are not row-deleted. `python cli.py lake-vacuum` still only lists files until `--apply`. Turning queue-row GC off (`queue_retention_hours: 0`) does not turn this pass off; `queue_gc_interval_minutes: 0` does.
 - **Offsite review (#878):** run `python cli.py offsite list [--status pending]`, then `offsite accept URL…` or `offsite reject URL…`. `offsite promote` seeds accepted URLs once (idempotent MERGE; `promoted_at` stamped). `offsite gc [--dry-run]` applies the retention above, which the maintenance worker also runs. Gauge: `delta_offsite_candidate_urls{status}`.
 
 ## Project Structure

@@ -88,6 +88,11 @@ stage1:
     claim_ttl_seconds: 604800  # 7 days
     ack_empty: false    # when true, empty handoff skips Stage2 without warning
     rustmapper_enabled: false  # when true, consume rustmapper sitemap.jsonl handoff
+    # Host politeness (#939). The handoff envelope may include
+    # crawl_delay_seconds: {host: seconds} from robots.txt Crawl-Delay.
+    # Scout applies max(download_delay, discovered) per host, capped at
+    # robots_max_crawl_delay. A host omitted from the map, or a non-positive
+    # value, keeps that spider's download_delay.
     handoff_path: null  # optional path to discovery_handoff.json sidecar
     jsonl_path: null    # optional path to rustmapper sitemap.jsonl
     # Resume handoff (#937). When set, Stage 1 reads this rustmapper --data-dir
@@ -167,6 +172,17 @@ stage1:
     - directory
     - staff
   priority_penalty_keywords: []  # REMOVED - we want everything now
+
+  # URL allow/block (#633). YAML is the baseline. Redis sets url_policy:block
+  # and url_policy:allow are re-read every reload_seconds (cli.py url-policy)
+  # so a path can be emergency-blocked without a redeploy. Empty allow means
+  # no allowlist (block rules only). A block rule always wins. Rule shapes:
+  # glob (*), URL prefix (has ://), path prefix (starts with /), host/path
+  # (example.edu/secret), or host (example.edu and its subdomains).
+  url_policy:
+    reload_seconds: 5
+    allow: []
+    block: []
 
   # Adapt to noisy sections (#26): once a section (host/first-path-segment)
   # has produced min_pages pages whose follow-able links are at least
@@ -306,6 +322,20 @@ stage4:
   max_workers: 1  # CPU-bound, keep low
 
 # ============================================
+# Hugging Face artifact pins (#650)
+# ============================================
+# Commit plus the weight-file sha256. Must match models.lock.json.
+# Loaders pass revision and refuse a cached file that does not match.
+# Update procedure: docs/MODEL_PINS.md. Example copy: config.example.yml.
+models:
+  stage3:
+    revision: "a4f8f3ea906ed274767e9906dbaede7531d660ff"  # sshleifer/distilbart-cnn-12-6
+    sha256: "3bac65d18c99463302d12ca75c2220ea714f9c81ce235f205fa818efe71df6ea"  # pytorch_model.bin
+  stage4:
+    revision: "37f520fa929c961707657b28798b30c003dd100b"  # facebook/bart-large-cnn
+    sha256: "40041830399afb5348525ef8354b007ecec4286fdf3524f7e6b54377e17096cb"  # model.safetensors
+
+# ============================================
 # Carbon-aware scheduling hint (#769)
 # ============================================
 # Optional delay window for Stage 3 and Stage 4 batch windows. Default off.
@@ -422,9 +452,13 @@ delta_lake:
   queue_retention_hours: 168
   queue_gc_interval_minutes: 60  # idle maintenance worker runs GC this often (0 = off)
   queue_gc_archive: true
-  # #632: vacuum retention tiers (hours). Error/quarantine tables keep 30 days of
-  # history for forensics; everything else uses default. Below 168h the delta-rs
-  # retention safety check is disabled for that table, so only lower it on purpose.
+  # #632: retention tiers (hours). `default` is only the vacuum window for tables
+  # that are not named here (silver/gold rows are not deleted; full-lake vacuum
+  # scheduling stays #266). A named table is a quarantine tier: the idle
+  # maintenance worker deletes `date` partitions older than that many hours and
+  # then vacuums the table. 0 keeps every row (forensic hold) and skips vacuum.
+  # Below 168h the delta-rs retention safety check is disabled, so only lower it
+  # on purpose. stage1_errors and stage2_errors keep 30 days.
   table_retention_hours:
     default: 168
     stage1_errors: 720

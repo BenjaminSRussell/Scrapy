@@ -275,7 +275,7 @@ def main():
             print("⚠️  No historical error data found. Generating synthetic training data...")
 
             np.random.seed(42)
-            dates = pd.date_range(end=datetime.now(), periods=1000, freq="1H")
+            dates = pd.date_range(end=datetime.now(), periods=1000, freq="1h")
             historical_errors = pd.DataFrame(
                 {
                     "timestamp": dates,
