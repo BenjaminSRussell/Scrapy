@@ -25,7 +25,7 @@ aiohttp>=3.12.0  # Async HTTP client for Stage 2 worker
 # Analysis & Utility
 beautifulsoup4>=4.12.0,<5.0.0  # HTML parsing
 lxml>=6.0.0,<7.0.0  # Fast XML/HTML parsing
-datasketch>=1.6.0,<3.0.0  # Efficient similarity detection (Stage 3)
+datasketch>=2.0.0,<3.0.0  # Efficient similarity detection (Stage 3); code pins scheme="legacy" (2.x-only arg) to stay compatible with stored fingerprints
 yake>=0.6.0  # Keyword extraction
 networkx==3.6.1 # Pinned to resolve conflict
 
@@ -56,7 +56,7 @@ tqdm>=4.65.0,<5.0.0
 python-dotenv>=1.0.0
 click>=8.1.0,<9.0.0
 psutil>=5.9.5,<8.0.0
-python-dateutil>=2.8.0,<3.0.0
+python-dateutil>=2.8.0,<5.0.0
 typing-extensions>=4.12.2
 pydantic>=2.0.0,<3.0.0
 
