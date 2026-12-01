@@ -37,6 +37,10 @@ class DiscoveryHandoff:
         checksum: sha256 over JSONL body or sorted URL payload
         discovery_source: provenance (sitemap_parser | scout | rustmapper | ...)
         job_id / site: optional coordination metadata
+        failed_sitemaps: child sitemap URL -> why it was not read completely.
+            Non-empty means partial coverage: the parsed URLs are still ingested (#914).
+        coverage_pct: 0-100 share of child sitemaps read (unchanged counts as read);
+            None when no sitemap index was walked.
         crawl_delay_seconds: optional host → robots.txt Crawl-Delay seconds
             written by rustmapper after discovery (#939). Canonical JSON is an
             object, ``{"example.edu": 5.0}``. A list of
@@ -54,6 +58,8 @@ class DiscoveryHandoff:
     discovery_source: str = "unknown"
     job_id: str | None = None
     site: str | None = None
+    failed_sitemaps: dict[str, str] = field(default_factory=dict)
+    coverage_pct: float | None = None
     crawl_delay_seconds: dict[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -90,6 +96,8 @@ class DiscoveryHandoff:
             discovery_source=data.get("discovery_source", "unknown"),
             job_id=data.get("job_id"),
             site=data.get("site"),
+            failed_sitemaps=dict(data.get("failed_sitemaps") or {}),
+            coverage_pct=data.get("coverage_pct"),
             crawl_delay_seconds=data.get("crawl_delay_seconds") or {},
         )
 
@@ -102,6 +110,8 @@ class DiscoveryHandoff:
         job_id: str | None = None,
         site: str | None = None,
         checksum: str | None = None,
+        failed_sitemaps: dict[str, str] | None = None,
+        coverage_pct: float | None = None,
         crawl_delay_seconds: dict[str, float] | None = None,
     ) -> "DiscoveryHandoff":
         url_list = list(urls)
@@ -120,6 +130,8 @@ class DiscoveryHandoff:
             discovery_source=discovery_source,
             job_id=job_id,
             site=site,
+            failed_sitemaps=dict(failed_sitemaps or {}),
+            coverage_pct=coverage_pct,
             crawl_delay_seconds=crawl_delay_seconds or {},
         )
 
@@ -130,6 +142,7 @@ class DiscoveryHandoff:
         discovery_source: str,
         job_id: str | None = None,
         site: str | None = None,
+        coverage_pct: float | None = None,
         crawl_delay_seconds: dict[str, float] | None = None,
     ) -> "DiscoveryHandoff":
         return cls(
@@ -140,6 +153,7 @@ class DiscoveryHandoff:
             discovery_source=discovery_source,
             job_id=job_id,
             site=site,
+            coverage_pct=coverage_pct,
             crawl_delay_seconds=crawl_delay_seconds or {},
         )
 
@@ -151,6 +165,8 @@ class DiscoveryHandoff:
         discovery_source: str,
         job_id: str | None = None,
         site: str | None = None,
+        failed_sitemaps: dict[str, str] | None = None,
+        coverage_pct: float | None = None,
         crawl_delay_seconds: dict[str, float] | None = None,
     ) -> "DiscoveryHandoff":
         return cls(
@@ -161,6 +177,8 @@ class DiscoveryHandoff:
             discovery_source=discovery_source,
             job_id=job_id,
             site=site,
+            failed_sitemaps=dict(failed_sitemaps or {}),
+            coverage_pct=coverage_pct,
             crawl_delay_seconds=crawl_delay_seconds or {},
         )
 
@@ -498,6 +516,11 @@ def require_ingestible(handoff: DiscoveryHandoff, *, ack_empty: bool = False) ->
     return list(handoff.discovered)
 
 
+def _coverage_fields(handoff: DiscoveryHandoff) -> dict[str, Any]:
+    """Partial-coverage metadata reported with every ingest result (#914)."""
+    return {"coverage_pct": handoff.coverage_pct, "failed_sitemap_count": len(handoff.failed_sitemaps)}
+
+
 def ingest_handoff_via_seed_manager(
     seed_manager: Any,
     handoff: DiscoveryHandoff,
@@ -510,7 +533,7 @@ def ingest_handoff_via_seed_manager(
 ) -> dict[str, Any]:
     """Verify handoff, shared-dedup claim, then SeedManager ingest.
 
-    Returns counts plus handoff status metadata.
+    Returns counts plus handoff status metadata and partial-coverage fields.
     """
     urls = require_ingestible(handoff, ack_empty=ack_empty)
     if not urls:
@@ -523,6 +546,7 @@ def ingest_handoff_via_seed_manager(
             "skipped_dedup": 0,
             "checksum": handoff.checksum,
             "discovery_source": handoff.discovery_source,
+            **_coverage_fields(handoff),
         }
 
     claimed_urls = urls
@@ -545,6 +569,7 @@ def ingest_handoff_via_seed_manager(
             "skipped_dedup": skipped,
             "checksum": handoff.checksum,
             "discovery_source": handoff.discovery_source,
+            **_coverage_fields(handoff),
         }
 
     result = seed_manager.add_urls_to_seeds(
@@ -562,6 +587,7 @@ def ingest_handoff_via_seed_manager(
             "skipped_dedup": skipped,
             "checksum": handoff.checksum,
             "discovery_source": handoff.discovery_source,
+            **_coverage_fields(handoff),
         }
     )
     return result

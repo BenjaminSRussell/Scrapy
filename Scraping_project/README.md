@@ -642,6 +642,17 @@ pytest tests/test_models.py -v
 pytest tests/test_retry.py -v
 ```
 
+### rustmapper JSONL contract (#936)
+
+Fixtures: [tests/fixtures/rustmapper_seed/](tests/fixtures/rustmapper_seed/).
+`accept.jsonl` is what SeedManager inserts (`source_spider=rustmapper`).
+`reject.jsonl` is the same six-field shape, but SeedManager rejects the URL.
+`incompatible.jsonl` (unknown field, missing field, or wrong JSON type) fails
+`tests/contract/test_rustmapper_seed_contract.py` and `cargo test` in
+`rustmapper_contract/`. CI runs both sides
+(`.github/workflows/ci-rustmapper-contract.yml`). The pytest also runs in the
+default suite.
+
 ### Test Results
 
 Current test status:
@@ -724,7 +735,10 @@ Control Center is http://localhost:8080. It does not embed Grafana. Deep-link th
 
 `.github/workflows/cd-release.yml` builds three targets from `Dockerfile` on `v*` tags
 (and on pull requests that touch the image recipe, without pushing): `crawler`,
-`metrics` and `kafka-delta-ingest`. Build one locally with
+`metrics` and `kafka-delta-ingest`. A tag run that publishes also signs each
+manifest digest with keyless cosign and uploads an SPDX SBOM artifact
+`sbom-<image>`. Verification is in [../docs/RELEASING.md](../docs/RELEASING.md).
+Build one locally with
 `docker build --target metrics -t scrapy-metrics .`.
 
 ### Production Deployment

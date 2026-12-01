@@ -20,6 +20,7 @@ This directory contains scripts for managing, debugging, and resetting the scrap
 | `delta_replicate.sh` | Dry-run plan for an rclone mirror of the Delta lake root | `make delta-replicate`. Does not call rclone or copy files |
 | `anomaly_scan.py` | Offline z-score of a metrics fixture | `make anomaly-scan`. Prints an Alertmanager payload and does not POST |
 | `export_scoring_snapshot.py` | Daily URL-score Parquet snapshot | `python scripts/export_scoring_snapshot.py --urls FILE`. No crawl. See `docs/scoring_snapshot.md` (#1103) |
+| `gdpr_erase.py` | Delete stage rows by `url_hash` and tombstone re-ingest | Dry-run by default. `--execute` deletes, audits, and blocks that hash until the TTL. Legal review is still required (#688) |
 | `check_links.py` | Relative links in tracked Markdown files resolve. http(s) is not fetched unless `--external` | `python3 Scraping_project/scripts/check_links.py` from the repo root. CI: `ci-markdown-links.yml` (#847) |
 
 > **Destructive operations** (`complete_reset.sh`, `reset_lake.py`, `../cli.py reset`,
@@ -77,6 +78,16 @@ Fixtures live in `scripts/fixtures/anomaly/clean_metrics.json` and `scripts/fixt
 
 When the threshold is crossed, the target prints an Alertmanager webhook payload and does not POST it. There is no HTTP client. `ALERTMANAGER_URL`, if set, is not called.
 
+## GDPR erasure stub (#688)
+
+`scripts/gdpr_erase.py` deletes rows with a given `url_hash` from the stage tables and writes a tombstone. `LakehouseManager.write` and `merge_into` then drop that hash until the tombstone TTL (default 30 days). Dry-run is the default and writes nothing. `--execute` deletes, appends `gdpr_tombstones`, and appends one JSON line to `<lake>/_audit/gdpr_erasure.jsonl`.
+
+Legal review is still required. This is an operational stub, not a determination that erasure satisfies GDPR or university policy. Delta commits that bypass `LakehouseManager` do not consult the tombstone.
+
+```bash
+python scripts/gdpr_erase.py --url-hash <hash>            # dry-run
+python scripts/gdpr_erase.py --url-hash <hash> --execute  # delete and tombstone
+```
 ## Markdown link check (#847)
 
 `python3 Scraping_project/scripts/check_links.py`, run from the repo root, checks every git-tracked `.md` file. A relative link is broken when its path is not a tracked file or directory, or when it leaves the repository. Anchors and query strings are not checked, and links inside code or HTML comments are ignored. The script exits 1 on a broken link and 2 when `git ls-files` fails. CI runs it in `ci-markdown-links.yml`.
