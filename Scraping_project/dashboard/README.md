@@ -319,6 +319,9 @@ Then check:
 - Metrics: label/value rows and fallback tables stay aligned to the writing direction. Activity export actions sit at the inline-end; the activity stripe stays on the inline-start edge.
 
 Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore the normal layout. This is not a translation.
+## Job detail drawer (#998)
+
+**Job details** (above the tabs) opens a right-side drawer. Status, Profile, Timestamps, and Actions are labeled placeholders only: nothing calls a jobs API, and Pause / Stop / Retry do not start or stop a crawl. Escape, Close, or a click on the backdrop dismisses it and returns focus to the button that opened it. The jobs list (#996) is a separate stub and is not wired up yet. Opening this drawer closes the stage drill-down panel if that panel is open.
 
 ## Threat model notes (#1046)
 

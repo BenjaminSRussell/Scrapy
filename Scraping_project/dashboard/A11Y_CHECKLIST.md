@@ -25,3 +25,4 @@ Use for every dashboard PR:
 - [x] Loading, stale and error states are text, not just colour or zeros (#351, #352, #362)
 - [x] Job-history sort headers are buttons inside `<th>` with `aria-sort`. Tab to a header; Enter or Space cycles ascending, then descending, then unsorted; Arrow Left/Right move between headers without wrapping; Home/End jump to the ends. Empty tables keep the header and a text row (#1023).
 - [x] `dir=rtl` keeps the topbar and tabs usable — logical inline margins; arrow keys follow the writing direction. Smoke test in README (#1026)
+- [x] Job detail drawer is a modal dialog with a name, labelled placeholder fields, and keyboard dismiss that returns focus to the opener (#998)
