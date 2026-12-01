@@ -257,7 +257,7 @@ pip-audit==2.10.1
     # via -r dev-requirements.in
 pip-requirements-parser==32.0.1
     # via pip-audit
-platformdirs==4.5.0
+platformdirs==4.13.5
     # via
     #   black
     #   pip-audit
