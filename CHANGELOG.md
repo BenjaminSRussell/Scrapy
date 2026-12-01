@@ -15,6 +15,7 @@ renamed to the new version and date (see the release checklist).
 ## [Unreleased]
 
 ### Added
+- Control Center Stage 1 details and `python cli.py stage1 job-mode` list the rustmapper degraded-mode status strings (`abort`, `fallback_python`, `resume_data_dir`) and a next action for each, plus reason strings. Stage 1 job mode links the runbook. No crawl and no failure-policy change (#941).
 - Control Center confirms a job start with one CSS check on Start. `prefers-reduced-motion: reduce` skips the stroke animation and shows the finished check. There is no confetti (#1022).
 - Control Center accent picker (refresh bar) stores a `#rrggbb` choice in `localStorage` (`cc.accent`) and writes `--accent`, `--accent-ink`, and `--accent-border`. Buttons use the accent fill; the active tab underline uses the accent, darkened when it would be under 3:1 on the tab bar (#1017).
 - Terraform wrapper (`k8s/terraform/scraping-pipeline`) installs the Helm chart on an existing cluster with the dev, small, or prod values files. It does not create a cloud network or cluster and does not set `REDIS_URL`. Sizing stays the table in DEPLOYMENT.md (#943).
