@@ -69,9 +69,10 @@ the failure policy.
 - Bind address (#735): `127.0.0.1:8080` by default. Override with `--host/--port` or
   `CC_HOST`/`CC_PORT`. A wildcard bind (`--host 0.0.0.0`, e.g. inside a container) must be
   explicit and prints a warning.
-- Only dashboard assets are served (#721): `.html/.js/.css/images/fonts/.json/.map/.txt`.
-  Missing files, directory listings, dotfiles, `tests/` and source/docs (`serve.py`, `*.md`)
-  return a plain 404 that never includes filesystem paths.
+- Only these static types are served (#721, #990): `.html`, `.js`, `.css`, `.svg`, `.png`, `.ico`, `.map`.
+  Other extensions (including `.json`, `.txt`, fonts, images outside that list, and backups),
+  missing files, directory listings, dotfiles, `tests/`, and source/docs (`serve.py`, `*.md`)
+  return a plain 404 that never includes filesystem paths. A percent-encoded leading dot is still a dotfile.
 - Version watermark: `CC_VERSION` env or `git describe` via `/version.js`.
 - Footer (#970): the same version string, the clock time of the last successful metrics fetch (stays put when a poll fails), and links to raw metrics (`http://127.0.0.1:9090/metrics`) and Compose Grafana (`http://127.0.0.1:3000/`). It is a row of the refresh bar, so it is on every tab. The observability-pack Grafana remains `http://127.0.0.1:3001` (see below).
 - Cache (#969): HTML, `/version.js`, and `/api/*` send `Cache-Control: no-store`
