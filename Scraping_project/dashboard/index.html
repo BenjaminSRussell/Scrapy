@@ -590,30 +590,20 @@
         .activity-item.success {
             border-inline-start-color: var(--success);
             background: #ecfdf5;
+            background: var(--activity-success-bg, #ecfdf5);
         }
 
         .activity-item.warning {
             border-inline-start-color: var(--warning);
             background: #fffbeb;
+            background: var(--activity-warning-bg, #fffbeb);
         }
 
         .activity-item.timeout {
             border-inline-start-color: var(--warning);
             background: #fff7ed;
+            background: var(--activity-timeout-bg, #fff7ed);
             border-inline-start-style: dashed;
-            border-left-color: var(--success);
-            background: var(--activity-success-bg);
-        }
-
-        .activity-item.warning {
-            border-left-color: var(--warning);
-            background: var(--activity-warning-bg);
-        }
-
-        .activity-item.timeout {
-            border-left-color: var(--warning);
-            background: var(--activity-timeout-bg);
-            border-left-style: dashed;
         }
 
         .shortcut-hint {
@@ -629,8 +619,7 @@
         .activity-item.danger {
             border-inline-start-color: var(--danger);
             background: #fef2f2;
-            border-left-color: var(--danger);
-            background: var(--activity-danger-bg);
+            background: var(--activity-danger-bg, #fef2f2);
         }
 
         .activity-timestamp {
@@ -984,7 +973,7 @@
             #clear-activity-search,
             .refresh-bar .accent-color,
             .cc-footer a,
-            .a11y-audit-jump {
+            .a11y-audit-jump,
             .job-drawer .btn,
             .job-drawer-launch .btn {
                 min-height: 44px;
@@ -1377,10 +1366,12 @@
             }
             .cc-footer a {
                 color: LinkText;
+            }
             .activity-empty {
                 border: 1px dashed CanvasText;
                 color: CanvasText;
                 background: Canvas;
+            }
             .job-drawer {
                 border: 1px solid CanvasText;
                 background: Canvas;
@@ -1722,6 +1713,7 @@
                 --table-border: #cbd5e1;
                 --flash: #854d0e;
             }
+        }
         /* #998: job detail stub. A modal <dialog> pinned to the right edge.
            Width never exceeds the viewport, so 360px phones do not scroll sideways. */
         .job-drawer-launch {
