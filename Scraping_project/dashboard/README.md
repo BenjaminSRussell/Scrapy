@@ -74,6 +74,12 @@ the failure policy.
   return a plain 404 that never includes filesystem paths.
 - Version watermark: `CC_VERSION` env or `git describe` via `/version.js`.
 - Footer (#970): the same version string, the clock time of the last successful metrics fetch (stays put when a poll fails), and links to raw metrics (`http://127.0.0.1:9090/metrics`) and Compose Grafana (`http://127.0.0.1:3000/`). It is a row of the refresh bar, so it is on every tab. The observability-pack Grafana remains `http://127.0.0.1:3001` (see below).
+- Cache (#969): HTML, `/version.js`, and `/api/*` send `Cache-Control: no-store`
+  so a reload always sees the current page and live data. CSS, JS, images, and
+  fonts are `public, max-age=300` (reusable across a refresh, not pinned for a
+  deploy). A content hash in the file name (`app.a1b2c3d4.js`) or a `?v=`,
+  `?ver=`, `?version=`, or `?hash=` query is `public, max-age=31536000, immutable`.
+  Error and `OPTIONS` responses stay `no-store`.
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
