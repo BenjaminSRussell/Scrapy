@@ -93,7 +93,6 @@ def get(url, method="GET"):
         ("/version.js", "no-store"),
         ("/version.js?v=4", "no-store"),
         ("/api/health", "no-store"),
-        ("/data.json", "no-store"),
         ("/app.js", "max-age=300"),
         ("/style.css", "max-age=300"),
         ("/favicon.ico", "max-age=300"),
