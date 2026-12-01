@@ -215,6 +215,13 @@ yarn-error.log*
 !Scraping_project/tests/fixtures/**/*.jsonl
 # Grafana empty-state home dashboard (#980). Hand-written, not generated data.
 !Scraping_project/dashboard/grafana-home.json
+# Recorded stage-handoff fixtures (#686). Hand-written, not generated data.
+!Scraping_project/tests/fixtures/stage_handoff/*.json
+!Scraping_project/tests/fixtures/stage_handoff/*.jsonl
+!Scraping_project/tests/fixtures/stage_handoff/**/*.json
+!Scraping_project/tests/fixtures/stage_handoff/**/*.jsonl
+# rustmapper JSONL ↔ SeedManager contract fixtures (#936). Hand-written, not crawl output.
+!Scraping_project/tests/fixtures/rustmapper_seed/*.jsonl
 # Stage 3 → Stage 4 chunk handoff fixtures (#659). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/chunk_handoff/*.json
 # Stage 2 to Stage 3 summary payload fixtures (#668). Hand-written, not generated data.
@@ -279,3 +286,17 @@ Scraping_project/profiles/
 *.tfvars
 *.auto.tfvars
 !*.tfvars.example
+# ====================================
+# Terraform stub (infra/terraform)
+# ====================================
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
