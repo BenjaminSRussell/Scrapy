@@ -41,7 +41,7 @@ try:
     from src.utils.metric_labels import labels_for
 except Exception:  # prometheus_client missing
     URLS_SKIPPED = None
-    labels_for = None  # type: ignore[assignment]
+    labels_for = None
 
 try:  # batched seed MERGEs off the reactor thread (#1644)
     from prometheus_client import Counter as _ScoutCounter
@@ -385,7 +385,7 @@ class ScoutSpider(BaseSpider):
     def _initialize_discovery(self, response: Response) -> None:
 
         self._discovery_response = response
-        self._url_extractor = URLExtractor(base_url=response.url, allowed_domains=self.allowed_domains)
+        self._url_extractor = URLExtractor(base_url=response.url, allowed_domains=list(self.allowed_domains))
 
     def discover_all_urls(self) -> Iterable[str]:
 

@@ -2703,7 +2703,7 @@ class LakehouseManager:
             return []
 
         table = DeltaTable(str(table_path))
-        return table.history()
+        return list(table.history())
 
     # =====================================================================================
     # =====================================================================================

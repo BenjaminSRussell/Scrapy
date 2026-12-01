@@ -486,20 +486,20 @@ class Stage2Worker:
 
     def _http_policy(self) -> HttpPolicy:
         """Stage 1's USER_AGENT / ROBOTSTXT_OBEY / PROXY_* policy, resolved once per worker."""
-        policy = getattr(self, "_policy", None)
+        policy: HttpPolicy | None = getattr(self, "_policy", None)
         if policy is None:
             policy = self._policy = HttpPolicy.from_settings()
         return policy
 
     def _egress(self) -> EgressProxies:
-        egress = getattr(self, "_egress_pool", None)
+        egress: EgressProxies | None = getattr(self, "_egress_pool", None)
         if egress is None:
             egress = self._egress_pool = EgressProxies(self._http_policy())
         return egress
 
     def _robots_gate(self) -> RobotsGate:
         """robots.txt cache for this run (reset with the session, so each run re-reads robots)."""
-        gate = getattr(self, "_robots_obj", None)
+        gate: RobotsGate | None = getattr(self, "_robots_obj", None)
         if gate is None:
             policy = self._http_policy()
             gate = self._robots_obj = RobotsGate(
