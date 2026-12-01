@@ -11,19 +11,42 @@ Production deployment guide for the UConn Scraping Pipeline.
 
 ## Quick Start with Docker Compose
 
+Run these from `Scraping_project/`, where `docker-compose.yml` lives. Every service sits behind a profile, so a bare `docker compose up -d` starts nothing. Name the profiles you want:
+
 ```bash
-# Build and start all services
-docker-compose up -d
+# Build and start the pipeline plus monitoring
+docker compose --profile core --profile monitoring up -d
 
 # View logs
-docker-compose logs -f
+docker compose --profile core --profile monitoring logs -f
 
 # Check service status
-docker-compose ps
+docker compose --profile core --profile monitoring ps
 
 # Stop all services
-docker-compose down
+docker compose --profile core --profile monitoring down
 ```
+
+### Compose profiles
+
+| Profile | Starts |
+|---------|--------|
+| `core` | Redis, Postgres, scraper, stage 1–3 workers (there is no separate `workers` profile) |
+| `monitoring` | Prometheus, Grafana, redis-exporter, postgres-exporter, ops dashboard on `127.0.0.1:8080`. Redis and Postgres too, because the exporters read from them |
+| `streaming` | Kafka (KRaft). Postgres is also on `core` |
+| `ml`, `full` | stage4-worker (ML/OCR image). Redis is also on these profiles |
+
+The Loki / Jaeger / OTEL overlay is `docker-compose.observability.yml`; see [COMPOSE.md](COMPOSE.md).
+
+### Metrics only (existing data)
+
+To run Prometheus and Grafana against the Redis and Postgres data already in their named volumes, without the pipeline:
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+This starts `prometheus`, `grafana`, `redis-exporter`, `postgres-exporter`, `dashboard`, `redis` and `postgres`, and nothing from `core`, `streaming`, `ml` or `full`. The scraper and workers are not running, so their Prometheus targets report down until you add `--profile core`. The first start builds the dashboard image. `docker compose --profile monitoring down` keeps the named volumes unless you add `-v`.
 
 ## Kubernetes Deployment
 
@@ -62,6 +85,8 @@ kubectl autoscale deployment stage2-worker \
   --max=10 \
   -n uconn-scraper
 ```
+
+For Helm installs, Stage 2 can also scale on its queue backlog through KEDA. It is optional and off by default: see [k8s/README.md](k8s/README.md#queue-depth-autoscaling-with-keda-optional-512).
 
 ### Helm resource profiles
 
@@ -129,6 +154,8 @@ http://localhost:3000
 # Access Prometheus
 http://localhost:9090
 ```
+
+Metrics only, without the pipeline: see [Metrics only (existing data)](#metrics-only-existing-data).
 
 ### FinOps cost allocation (#545)
 
@@ -294,6 +321,45 @@ docker-compose exec redis redis-cli CONFIG SET appendonly yes
 # Backup RDB file
 docker cp uconn-redis:/data/dump.rdb ./backup/
 ```
+
+### Cross-region Delta mirror
+
+The Helm chart stores Delta on one PVC (`deltaLake.persistence`, default
+500Gi, `ReadWriteMany`, claim `*-delta-lake`). That is a single region.
+This repository does not create a second bucket, a VolumeSnapshot schedule,
+or a live rclone job.
+
+The lake root is `DELTA_LAKE_PATH` when that is set, otherwise
+`delta_lake.base_path` (`./data/delta_lake`). Mirror that directory, not one
+table. On the Helm claim the directory is `delta_lake/` at the volume root:
+workers mount the claim at `/app/data` (lake `/app/data/delta_lake`) and
+kafka-delta-ingest mounts the same claim at `/delta` (it writes the table
+`/delta/delta_lake/scraped_data`). Compose overrides the root to `/data/delta`
+inside the container (`./data/delta` on the host).
+
+`make delta-replicate` (or `./scripts/delta_replicate.sh`) prints an
+`rclone sync --dry-run` plan. It does not call rclone, read the lake, or
+contact a remote. `DRY_RUN=0` is refused. The default destination
+`dr:delta-lake` is a placeholder name, not a configured remote. Set
+`LAKE_SRC` and `RCLONE_DEST` to change the printed paths. Do not put
+credentials in either variable; configure the remote with `rclone config`.
+
+**Concurrent writers.** Scrapy, the stage workers, `LakehouseManager`, and
+kafka-delta-ingest commit to this lake. Stop them and let the write queue
+drain before a real copy. A sync taken while a commit is in flight can pair
+a new `_delta_log` entry with data files that were not copied, or the
+reverse. `rclone sync` also deletes destination files the source no longer
+has, so a vacuum shows up as deletions on the replica. This target does not
+check that writers are stopped.
+
+After writers are stopped, an operator (not Make) can run:
+
+```bash
+rclone sync /path/to/delta_lake remote:bucket/delta-lake
+```
+
+Restore is the reverse sync onto an empty lake, still with writers stopped.
+This is a file mirror, not Delta shallow clone or change-data capture.
 
 ## Maintenance
 

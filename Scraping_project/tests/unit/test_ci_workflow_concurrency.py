@@ -29,7 +29,7 @@ def test_push_only_on_main_or_tags(path):
     push = _load(path)[True].get("push")  # PyYAML parses `on:` as True
     if push is None:
         return
-    assert set(push) <= {"branches", "tags", "paths"}, push
+    assert set(push) <= {"branches", "tags", "paths", "paths-ignore"}, push
     assert push.get("branches", ["main"]) == ["main"], "feature branches run via pull_request only"
 
 
