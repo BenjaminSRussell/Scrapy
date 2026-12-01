@@ -31,3 +31,4 @@ a storage or messaging technology, cross-stage delivery semantics.
 | [0004](0004-terraform-stub-not-pulumi.md) | Cloud stub is Terraform, not Pulumi | Proposed |
 | [0004](0004-url-policy-yaml-and-redis.md) | URL allow/block is YAML plus a Redis overlay | Proposed |
 | [0005](0005-kafka-schema-registry-stub.md) | Scraped-item schema ids use a local stub | Proposed |
+| [0004](0004-kafka-consumer-groups-per-role.md) | Kafka consumer groups are per role | Proposed |
