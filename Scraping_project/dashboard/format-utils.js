@@ -578,8 +578,10 @@
         return REFRESH_INTERVAL_CHOICES.includes(v) ? v : fallback;
     }
     // #952/#1010: keyboard shortcuts. Digits 1..N pick the Nth visible tab, R
-    // refreshes. Ignored with modifier keys, during IME composition, or while
-    // typing in a form field / contenteditable.
+    // refreshes. #556: S starts a job (see jobStartShortcutDecision), P pauses or
+    // resumes auto-refresh, E exports the activity log as JSON and C as CSV.
+    // Ignored with modifier keys, during IME composition, or while typing in a
+    // form field / contenteditable.
     function shortcutAction(event, tabNames) {
         if (!event || event.defaultPrevented || event.isComposing) return null;
         if (event.ctrlKey || event.metaKey || event.altKey) return null;
@@ -592,7 +594,22 @@
             return tab ? { type: 'tab', tab } : null;
         }
         if (key === 'r' || key === 'R') return { type: 'refresh' };
+        // Holding a key must not repeat a job start, a pause toggle, or an export.
+        if (event.repeat) return null;
+        const letter = key.toLowerCase();
+        if (letter === 's') return { type: 'job-start' };
+        if (letter === 'p') return { type: 'pause' };
+        if (letter === 'e') return { type: 'export', format: 'json' };
+        if (letter === 'c') return { type: 'export', format: 'csv' };
         return null;
+    }
+    // #556: S runs only while the Start control is enabled, so it is off whenever
+    // the button is (the job API is not connected yet; a future role check will
+    // disable the button the same way). A blocked press returns the sentence to
+    // announce, so a keyboard user hears why nothing ran.
+    function jobStartShortcutDecision(startControl) {
+        if (startControl && !startControl.disabled) return { run: true };
+        return { run: false, message: 'Start is unavailable: it needs the job API (#147).' };
     }
     // #1034: a deep link (?tab= / #tab) wins; otherwise the remembered tab if it
     // still exists; otherwise null (keep the default tab).
@@ -710,6 +727,88 @@
             default: return null;
         }
     }
+    // #941: Stage 1 job mode copy. Status strings and next actions must match
+    // src/stage1/rustmapper_degraded_copy.py (and the runbook). No crawl.
+    const RUSTMAPPER_DEGRADED = {
+        intro: 'Stage 1 job mode (sitemap-first) prints one mode status and one reason status when rustmapper discovery degrades. The same words are used in Control Center and the CLI. Choosing the mode at runtime remains issue 587; this is the operator copy only.',
+        runbook: 'Scraping_project/docs/runbooks/rustmapper_discovery_degraded.md',
+        modes: [
+            {
+                status: 'abort',
+                label: 'Abort',
+                when: 'The Stage 1 job stops. An empty or crashed rustmapper run is not a successful discovery and must not seed Stage 2.',
+                nextAction: 'Leave the job failed. Read the reason string on the job. Do not resume, and do not start Python sitemap discovery, unless you switch this job to fallback_python.',
+            },
+            {
+                status: 'fallback_python',
+                label: 'Fallback Python',
+                when: 'Rustmapper is not the seed source for this job. Stage 1 continues with SitemapParser or Scout.',
+                nextAction: 'Confirm the handoff discovery_source is sitemap_parser or scout. A missing rustmapper sitemap.jsonl is not zero Python URLs. If Python is also empty, that is an empty handoff (ack or skip Stage 2), not a rustmapper success.',
+            },
+            {
+                status: 'resume_data_dir',
+                label: 'Resume data-dir',
+                when: 'The same rustmapper data-dir (WAL and sitemap.jsonl) should continue. A new directory is a different crawl.',
+                nextAction: 'Run rustmapper resume --data-dir <that dir> (from source: cargo run --release -- resume --data-dir <dir>). Use the job existing data-dir. Do not delete the WAL. Enqueue only after the handoff status is success.',
+            },
+        ],
+        reasons: [
+            {
+                status: 'install_missing',
+                label: 'Install missing',
+                mode: 'abort',
+                nextAction: 'Install rustmapper, or switch the job to fallback_python. Do not resume a data-dir that was never created.',
+            },
+            {
+                status: 'crawl_empty',
+                label: 'Empty frontier',
+                mode: 'abort',
+                nextAction: 'Do not enqueue. Empty discovery is not success. If sitemap.jsonl has URLs, the job is not empty; check the handoff. Otherwise fix seeds or switch to fallback_python.',
+            },
+            {
+                status: 'timeout_storm',
+                label: 'Timeout storm',
+                mode: 'resume_data_dir',
+                nextAction: 'Prefer sitemap seeding and a shorter timeout (--timeout 5, --seeding-strategy sitemap, per Rust-sitemap troubleshooting), then resume the same data-dir. Use fallback_python if this job cannot wait.',
+            },
+            {
+                status: 'oom',
+                label: 'Out of memory',
+                mode: 'resume_data_dir',
+                nextAction: 'Lower workers (--workers 64 is the Rust-sitemap relief valve) and resume the same data-dir. Do not raise workers first.',
+            },
+            {
+                status: 'crash',
+                label: 'Crash',
+                mode: 'resume_data_dir',
+                nextAction: 'Resume the same data-dir. If resume fails again, abort or switch to fallback_python. Do not start a second data-dir for this job.',
+            },
+            {
+                status: 'sitemap_jsonl_missing',
+                label: 'sitemap.jsonl missing',
+                mode: 'abort',
+                nextAction: 'Abort. fallback_python only when this job mode allows Python discovery. resume_data_dir only when that data-dir already exists.',
+            },
+        ],
+    };
+    function rustmapperDegradedModes() {
+        return {
+            intro: RUSTMAPPER_DEGRADED.intro,
+            runbook: RUSTMAPPER_DEGRADED.runbook,
+            modes: RUSTMAPPER_DEGRADED.modes.map(row => ({
+                status: row.status,
+                label: row.label,
+                when: row.when,
+                nextAction: row.nextAction,
+            })),
+            reasons: RUSTMAPPER_DEGRADED.reasons.map(row => ({
+                status: row.status,
+                label: row.label,
+                mode: row.mode,
+                nextAction: row.nextAction,
+            })),
+        };
+    }
     // #1033: side panel for one pipeline stage. Metrics are a subset of the
     // card (not every line). Job and queue hrefs are fragments only —
     // those views do not exist yet (`placeholder: true`).
@@ -758,6 +857,9 @@
                 { kind: 'jobs', label: `Stage ${spec.stage} jobs`, href: '#jobs', placeholder: true },
                 { kind: 'queue', label: `Stage ${spec.stage} queue`, href: '#queues', placeholder: true },
             ],
+            // #941: only Stage 1 has sitemap-first job-mode copy. Other stages
+            // keep the two placeholder links and nothing else.
+            jobMode: spec.stage === 1 ? rustmapperDegradedModes() : null,
         };
     }
     // Enter/Space activate a stage card; Escape closes the panel. Other keys
@@ -1141,6 +1243,53 @@
         const items = capActivityLog(parsed, cap);
         return { items, staleNote: activityStaleNote(items.length) };
     }
+    // #845: activity timestamps are ISO-8601 UTC (`2026-10-15T22:36:12.345Z`), the
+    // form addActivityLogItem writes. Each one is shown in this single zone, so
+    // every operator reads the same clock, labelled with its abbreviation.
+    const ACTIVITY_TIME_ZONE = 'America/New_York';
+    const ACTIVITY_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+    let activityTimeFormat = null;
+    // Epoch ms for a UTC stamp, or null for anything else. Local clock strings from
+    // older builds have no zone, so they get null rather than a guessed zone.
+    function activityTimeMs(stamp) {
+        if (typeof stamp !== 'string' || !ACTIVITY_UTC_RE.test(stamp)) return null;
+        const ms = Date.parse(stamp);
+        return Number.isFinite(ms) ? ms : null;
+    }
+    // Newest first by instant, the same in every zone. Array#sort is stable, so
+    // equal instants keep their order, and rows without a usable stamp sort last.
+    function compareActivityNewestFirst(a, b) {
+        const ta = activityTimeMs(a && a.timestamp);
+        const tb = activityTimeMs(b && b.timestamp);
+        if (ta === tb) return 0;
+        if (ta === null) return 1;
+        if (tb === null) return -1;
+        return tb - ta;
+    }
+    // { text, title, iso }: text is the time in ACTIVITY_TIME_ZONE with its label,
+    // e.g. "18:36:12 EDT". title is the UTC reading for the tooltip. A bad stamp
+    // is an em dash, as formatEpochTime shows for a missing value (#364).
+    function formatActivityTime(stamp) {
+        const ms = activityTimeMs(stamp);
+        if (ms === null) return { text: '\u2014', title: '', iso: '' };
+        if (!activityTimeFormat) {
+            activityTimeFormat = new Intl.DateTimeFormat('en-US', {
+                timeZone: ACTIVITY_TIME_ZONE,
+                hourCycle: 'h23',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                timeZoneName: 'short',
+            });
+        }
+        const d = new Date(ms);
+        const iso = d.toISOString();
+        return {
+            text: activityTimeFormat.format(d),
+            title: iso.slice(0, 10) + ' ' + iso.slice(11, 19) + ' UTC',
+            iso,
+        };
+    }
     // #1052: hosts in play, ranked from a small set of labelled series or from
     // an API stub of the same shape. The configured `domain` label on crawl
     // counters is not a request host (see metric_labels.py) and is ignored.
@@ -1437,5 +1586,5 @@
         return sampled;
     }
 
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, stageBadgeStates, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars };
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates };
 });

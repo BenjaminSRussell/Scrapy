@@ -213,6 +213,8 @@ yarn-error.log*
 # Recorded stage-handoff replay inputs (#686). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/**/*.json
 !Scraping_project/tests/fixtures/**/*.jsonl
+# Grafana empty-state home dashboard (#980). Hand-written, not generated data.
+!Scraping_project/dashboard/grafana-home.json
 # Recorded stage-handoff fixtures (#686). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/stage_handoff/*.json
 !Scraping_project/tests/fixtures/stage_handoff/*.jsonl
@@ -276,6 +278,14 @@ Scraping_project/profiles/
 .envrc
 .direnv/
 
+# Terraform wrapper (k8s/terraform). Local state and provider cache stay off the repo.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.auto.tfvars
+!*.tfvars.example
 # ====================================
 # Terraform stub (infra/terraform)
 # ====================================

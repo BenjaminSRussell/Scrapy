@@ -20,12 +20,18 @@ This directory contains scripts for managing, debugging, and resetting the scrap
 | `delta_replicate.sh` | Dry-run plan for an rclone mirror of the Delta lake root | `make delta-replicate`. Does not call rclone or copy files |
 | `anomaly_scan.py` | Offline z-score of a metrics fixture | `make anomaly-scan`. Prints an Alertmanager payload and does not POST |
 | `export_scoring_snapshot.py` | Daily URL-score Parquet snapshot | `python scripts/export_scoring_snapshot.py --urls FILE`. No crawl. See `docs/scoring_snapshot.md` (#1103) |
+| `airgap_install_pack.sh` | Checklist, `docker save`, and `docker load` for an air-gapped install | `./scripts/airgap_install_pack.sh`. Does not fetch images or start Compose (#956) |
+| `generate_public_roadmap.py` | Rewrite `docs/PUBLIC_ROADMAP.md` from open `[P1]`–`[P4]` issue titles | Weekly CI. Offline: `python scripts/generate_public_roadmap.py --input issues.json` |
 | `gdpr_erase.py` | Delete stage rows by `url_hash` and tombstone re-ingest | Dry-run by default. `--execute` deletes, audits, and blocks that hash until the TTL. Legal review is still required (#688) |
 | `check_links.py` | Relative links in tracked Markdown files resolve. http(s) is not fetched unless `--external` | `python3 Scraping_project/scripts/check_links.py` from the repo root. CI: `ci-markdown-links.yml` (#847) |
 
 > **Destructive operations** (`complete_reset.sh`, `reset_lake.py`, `../cli.py reset`,
 > `reseed.py --clear`, `drain_lake.py` drains) follow one safety policy; see
 > [Destructive operations: safety policy](#destructive-operations-safety-policy).
+
+## Air-gapped install (#956)
+
+`./scripts/airgap_install_pack.sh` prints the checklist and does not call Docker. `bundle --out` saves images that are already local (`docker save` only). `load --tar` imports that tar. Neither command fetches images or starts Compose. The image list is `scripts/airgap_images.txt`. The Compose overlay is `docker-compose.airgap.yml` (`pull_policy: never`). Stage 4 is excluded. See [the guide](../docs/guides/AIRGAP_INSTALL.md).
 
 ## Backup and restore (#300)
 
@@ -78,6 +84,9 @@ Fixtures live in `scripts/fixtures/anomaly/clean_metrics.json` and `scripts/fixt
 
 When the threshold is crossed, the target prints an Alertmanager webhook payload and does not POST it. There is no HTTP client. `ALERTMANAGER_URL`, if set, is not called.
 
+## Public roadmap (#972)
+
+`python scripts/generate_public_roadmap.py` (from `Scraping_project/`) rewrites `docs/PUBLIC_ROADMAP.md` with the open issues whose titles start with `[P1]`, `[P2]`, `[P3]`, or `[P4]`. It does not crawl, start Docker, or read the lake. `--input` is a JSON list and makes no network call. With no `--input`, it reads the GitHub issues API. The same backlog does not rewrite the file. `.github/workflows/ci-public-roadmap.yml` runs that command weekly and publishes only from `main`.
 ## GDPR erasure stub (#688)
 
 `scripts/gdpr_erase.py` deletes rows with a given `url_hash` from the stage tables and writes a tombstone. `LakehouseManager.write` and `merge_into` then drop that hash until the tombstone TTL (default 30 days). Dry-run is the default and writes nothing. `--execute` deletes, appends `gdpr_tombstones`, and appends one JSON line to `<lake>/_audit/gdpr_erasure.jsonl`.

@@ -15,6 +15,15 @@ renamed to the new version and date (see the release checklist).
 ## [Unreleased]
 
 ### Added
+- Control Center Stage 1 details and `python cli.py stage1 job-mode` list the rustmapper degraded-mode status strings (`abort`, `fallback_python`, `resume_data_dir`) and a next action for each, plus reason strings. Stage 1 job mode links the runbook. No crawl and no failure-policy change (#941).
+- Control Center keyboard shortcuts for the job and activity controls: `S` starts a job (only while Start is enabled, which needs the job API, #147), `P` pauses or resumes auto-refresh, `E` exports the activity log as JSON, and `C` as CSV. The keys never move focus and are ignored in form fields and while the stage panel is open. Documented in the dashboard README (#556).
+- Control Center confirms a job start with one CSS check on Start. `prefers-reduced-motion: reduce` skips the stroke animation and shows the finished check. There is no confetti (#1022).
+- Control Center accent picker (refresh bar) stores a `#rrggbb` choice in `localStorage` (`cc.accent`) and writes `--accent`, `--accent-ink`, and `--accent-border`. Buttons use the accent fill; the active tab underline uses the accent, darkened when it would be under 3:1 on the tab bar (#1017).
+- Terraform wrapper (`k8s/terraform/scraping-pipeline`) installs the Helm chart on an existing cluster with the dev, small, or prod values files. It does not create a cloud network or cluster and does not set `REDIS_URL`. Sizing stays the table in DEPLOYMENT.md (#943).
+- Offline air-gapped install pack (`scripts/airgap_install_pack.sh`, `scripts/airgap_images.txt`, `docker-compose.airgap.yml`). The checklist prints the bundle steps, `bundle` saves images that are already local, and `load` imports the tar. The overlay sets `pull_policy: never` and local tags so the air-gapped host does not contact a registry. Stage 4 stays out of the pack because that image installs torch (#956).
+- Public roadmap page ([docs/PUBLIC_ROADMAP.md](docs/PUBLIC_ROADMAP.md)) lists open `[P1]`–`[P4]` issue titles. `Scraping_project/scripts/generate_public_roadmap.py` writes it, and CI refreshes it weekly (#972).
+- Grafana's Compose home page stays a short empty-state panel when no org home is set, including when dashboard provisioning loaded nothing. It links the Control Center at `127.0.0.1:8080` and dashboard import from `monitoring/dashboards/`. The same steps are in `dashboard/grafana-empty.md` (#980).
+- Control Center head includes a meta description and a theme-color matching `--primary` (`#2563eb`) so bookmarks and mobile browser chrome pick up the page (#968).
 - Customer-success health per org: `0.4 * activity + 0.6 * success_rate` from metering `pages_crawled` and finished job-history rows. Full activity is 100 pages or 4 finished jobs. No finished jobs leaves the score unset. Grafana dashboard `org-customer-health` is the admin view. `OrgCustomerHealthLow` warns under 0.5 for 30m and is not an SLO (#966).
 - URL allow/block lists (`stage1.url_policy` in config.yml plus Redis sets `url_policy:block` and `url_policy:allow`). Scout drops a blocked URL before the request and before Stage 2 / JS enqueue. The Redis overlay is re-read every `reload_seconds` (default 5). `cli.py url-policy` adds and removes rules and writes an audit list (#633).
 - Control Center confirms a job start with one CSS check on Start. `prefers-reduced-motion: reduce` skips the stroke animation and shows the finished check. There is no confetti (#1022).
@@ -81,6 +90,7 @@ renamed to the new version and date (see the release checklist).
 - Grafana scraping-pipeline-health dashboard provisioned in compose and Helm.
 - Release images (crawler, metrics, kafka-delta-ingest) smoke-tested on PRs that touch the image recipe (#449).
 - Repository policies: SECURITY.md, CODE_OF_CONDUCT.md, this changelog, ADRs, devcontainer (#669 #746 #747 #715 #694).
+- Hidden URLs carry discovery provenance into Delta rows: `js_spider_queue` rows, `stage1_offsite_candidates` rows, and the `stage1_discovery` row of each page crawled from a hidden URL gain `discovery_source` (`depth_spider`) and `discovery_method` (`json_ld`, `data_attributes`, `iframes`, `meta_refresh`, `api_endpoints`, `sitemaps` or `javascript`; a URL found by several extractors takes the most specific). Ordinary links keep no provenance (#378).
 - Retracted URLs can be soft-deleted. `LakehouseManager.tombstone_urls` sets `is_deleted`, `deleted_at` and `deleted_reason` on Delta rows with a retracted `url_hash` through an update-only MERGE, so nothing is removed; the in-memory backend has the same method. Readers filter with `NOT COALESCE(is_deleted, FALSE)`, documented in `docs/contracts/README.md` (#417).
 - Sitemap discovery handoff lists the child sitemaps it could not read (`failed_sitemaps`) and the share it read (`coverage_pct`, 0-100; null without a sitemap index). Parsed URLs are still ingested. Scout writes the handoff to `stage1.discovery.handoff_path` when that key is set (#914).
 - Markdown link check: `Scraping_project/scripts/check_links.py` fails a pull request when a relative link in a tracked `.md` file points at a missing file or directory, or outside the repository. The `CI Markdown Links` workflow (`ci-markdown-links.yml`) runs it on Markdown changes. http(s) links are not fetched unless `--external` is passed (#847).
@@ -103,6 +113,8 @@ renamed to the new version and date (see the release checklist).
 - Kafka messages are keyed by `url_hash`, with an enforceable idempotent producer (#285).
 - Undomainable rows are quarantined instead of landing in a hot `domain=unknown` partition.
 - ASR no longer sends audio to Google by default (`ASR_PROVIDER` opt-in; local whisper).
+- `scrapy_hidden_urls_found_total` label `category` is renamed to `discovery_method` (same values). Update any PromQL that groups by `category` (#378).
+- Control Center activity log stores each entry's time as ISO-8601 UTC and shows it in America/New_York with the zone label (EDT or EST), with the UTC reading in the tooltip. Rows sort by that instant, and Export JSON and CSV write the UTC value. Rows saved by the previous build (local time, no zone) are not restored after a reload (#845).
 - Compose publishes Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3000`) on loopback only, not on every interface. Shared hosts reach them through the SSH tunnel in COMPOSE.md (#202).
 
 ### Deprecated
@@ -110,6 +122,7 @@ renamed to the new version and date (see the release checklist).
 
 ### Fixed
 - Control Center line charts plot at most 50 points (LTTB) while the raw chart history keeps 200 samples, so a shorter refresh interval does not turn the series into a solid line. Rates and overview sparklines read the raw buffer. The activity log stays on the 50-point ring (#1014).
+- Pipeline hops have one table contract (`src/core/pipeline_contract.py`). Stage 3 appends to `delta_lake.tables.stage3_summaries` (`stage3_summaries`). Startup warns when that map names a table no stage reads or writes, or when the unused Redis `message_queues` section is present; that section is removed. The legacy large-doc queue path and Stage 4 throughput use `stage4_large_doc_summaries`, not the Stage 3 legacy table `stage4_summaries` (#948).
 - Control Center keeps the last 50 activity-log entries in `sessionStorage` for this browser tab. A reload restores them and shows a note that they are from before the reload and may be stale. Clear drops the buffer (#1029).
 - Control Center bounds client time-series with a ring-buffer cap independent of the chart axis (50 for the activity log and any store without a raw cap) and cites that cap in the panel help text (#691).
 - `js_priority_queue_size` updates when items are dequeued, not only when bounds run on enqueue. `js_priority_queue_items_total{queue,op}` counts items accepted onto the queue and items returned by dequeue (#700).

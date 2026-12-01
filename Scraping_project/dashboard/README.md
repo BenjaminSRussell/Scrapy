@@ -56,6 +56,16 @@ python Scraping_project/dashboard/serve.py
 node --test Scraping_project/dashboard/tests/   # helper unit tests
 ```
 
+## Stage 1 job mode (#941)
+
+Pipeline Stages → Stage 1 shows the sitemap-first job mode copy when discovery
+degrades: mode status strings `abort`, `fallback_python`, and `resume_data_dir`,
+plus reason strings and the next action for each. The same text is
+`python cli.py stage1 job-mode`. The runbook is
+`docs/runbooks/rustmapper_discovery_degraded.md`, linked from
+`src/stage1/JOB_MODE.md`. The panel does not start a crawl and does not change
+the failure policy.
+
 - Bind address (#735): `127.0.0.1:8080` by default. Override with `--host/--port` or
   `CC_HOST`/`CC_PORT`. A wildcard bind (`--host 0.0.0.0`, e.g. inside a container) must be
   explicit and prints a warning.
@@ -73,6 +83,12 @@ node --test Scraping_project/dashboard/tests/   # helper unit tests
   keys; see Grafana for those. System Health links to Grafana home
   (`CC_GRAFANA_URL`, default `http://localhost:3000/`), not a `/d/<uid>` dashboard,
   so the card still works when that JSON is absent (#1040).
+
+## Grafana empty home (#980)
+
+`serve.py` does not serve markdown (`.md` is 404). [`grafana-empty.md`](grafana-empty.md) is the operator note for an empty Grafana at `http://localhost:3000`.
+
+Compose sets `GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH` to [`grafana-home.json`](grafana-home.json), mounted at `/etc/grafana/home.json`, so the Grafana home page lists the next steps even when `monitoring/dashboards/` did not provision. One click from that page: this Control Center at `http://127.0.0.1:8080`, or **Dashboards → New → Import** of `monitoring/dashboards/*.json`. Helm does not mount the home file; the note covers that gap. A home dashboard saved in Grafana overrides the file.
 
 ## Server settings
 
@@ -200,10 +216,30 @@ still apply on the same tab. The Overview feed is not filtered. Export JSON
 and Export CSV still download every buffered row, including ones the filter hides.
 The match count is text in `#activity-filter-status`, not HTML.
 
+## Activity log timestamps (#845)
+
+Each activity row stores its time as an ISO-8601 UTC instant (for example `2026-10-15T22:36:12.345Z`). The row shows that instant in America/New_York with its zone abbreviation (`18:36:12 EDT`, or `EST` in winter). Hovering a time shows the UTC reading. Rows are ordered by that instant, so every browser time zone sees the same order. Export JSON and Export CSV write the UTC value. Rows saved by the previous build (local clock time, no zone) are not restored after a reload.
+
 ## Job started (#1022)
 
 A confirmed start (`cc:job-started` on `#job-start`) draws one check on the Start control. There is no confetti. `prefers-reduced-motion: reduce` skips that stroke animation and shows the finished check. Start stays disabled until the job API exists (#147); the control does not launch a crawl.
 
+## Keyboard shortcuts (#556)
+
+Single keys work anywhere on the page, except while focus is in a text box, a search field, or a select, while the stage details panel is open, and with Ctrl, Cmd, or Alt. The keys for start, pause, and export leave focus where it is, so Tab still reaches every control. Each control names its key in `aria-keyshortcuts`.
+
+| Key | Action | Same as |
+|---|---|---|
+| `1`–`5` | Switch to that visible tab (#952) | the tab button |
+| `R` | Refresh metrics now (#1010) | Refresh now |
+| `P` | Pause or resume auto-refresh (stop and start the live feed) | Pause / Resume |
+| `S` | Start a job | Start. Disabled until the job API exists (#147); the status line says why. |
+| `E` | Export the activity log as JSON | Export JSON |
+| `C` | Export the activity log as CSV | Export CSV |
+
+- **Start (`S`).** Start stays disabled until the job API exists (#147). The dashboard has no role model yet: its auth is a shared-secret gate (`CC_AUTH_TOKEN` or `CC_BASIC_AUTH`), not per-user identity, so a disabled Start is the only gate. A future role check should disable the Start button, and `S` follows it.
+- **Stop a job** has no key, because the dashboard has no job stop control yet. #147 should add that control and its key.
+- Single-letter keys cannot be turned off or remapped yet (WCAG 2.1.4). That is a known gap for a later change.
 ## Main-thread budget (#1012)
 
 Each metrics poll runs `updateDashboard` on the main thread. The budget is **50ms**. The function records User Timing marks `updateDashboard:start` and `updateDashboard:end` and a measure named `updateDashboard` (visible in the browser Performance panel under User Timing). When that measure is over 50ms the console warns:

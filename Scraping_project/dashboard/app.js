@@ -291,8 +291,11 @@ function escapeHtml(s) {
 }
 
 function addActivityLogItem(type, message) {
-    const timestamp = new Date().toLocaleTimeString();
+    // #845: stored as ISO-8601 UTC, which carries no zone; formatActivityTime shows it.
+    const timestamp = new Date().toISOString();
     activityLog.unshift({ type, message, timestamp });
+    // Order by instant, not by push order: a wall-clock step cannot leave an older row above a newer one.
+    activityLog.sort(compareActivityNewestFirst);
     boundHistoryBuffer(activityLog, 'end');
     if (activityLog.length > ACTIVITY_LOG_CAP) {
         activityLog.length = ACTIVITY_LOG_CAP;
@@ -417,7 +420,13 @@ function renderActivityList(container, { maxItems = HISTORY_MAX_POINTS, levels =
         if (/^[a-z-]+$/.test(type)) li.classList.add(type);
         const ts = document.createElement('div');
         ts.className = 'activity-timestamp';
-        ts.textContent = String(item.timestamp ?? '');
+        // #845: zone-labelled time for the eye; the <time> element carries the UTC instant.
+        const when = formatActivityTime(item.timestamp);
+        const time = document.createElement('time');
+        time.textContent = when.text;
+        if (when.iso) time.setAttribute('datetime', when.iso);
+        if (when.title) time.title = when.title;
+        ts.appendChild(time);
         if (item.restored) {
             li.classList.add('restored');
             ts.appendChild(document.createTextNode(' \u00b7 '));
@@ -582,13 +591,16 @@ function syncActivityStaleNotes() {
 
 function restorePersistedActivityLog() {
     const restored = restoreActivityLog(sessionGet(ACTIVITY_STORE_KEY));
-    activityLog = restored.items.map((item) => ({
+    // #845: rows saved by the previous build have a local clock reading and no zone,
+    // so they cannot be labelled or ordered. They are dropped; the note counts the rest.
+    const rows = restored.items.filter((item) => activityTimeMs(item.timestamp) !== null);
+    activityLog = rows.map((item) => ({
         type: item.type,
         message: item.message,
         timestamp: item.timestamp,
         restored: true
-    }));
-    activityStaleText = restored.staleNote;
+    })).sort(compareActivityNewestFirst);
+    activityStaleText = activityStaleNote(rows.length);
     syncActivityStaleNotes();
     if (activityLog.length) updateActivityLog();
 }
@@ -1654,6 +1666,9 @@ function visibleTabNames() {
 }
 
 // #952/#1010: 1-5 switch tabs, R refreshes (see shortcutAction in format-utils.js).
+// #556: S starts a job, P pauses or resumes auto-refresh, E and C export the
+// activity log. Each one clicks or calls the same control the mouse uses, and
+// none of them moves focus.
 function setupShortcuts() {
     visibleTabNames().forEach((name, i) => {
         const btn = document.querySelector(`.tab-button[data-tab="${name}"]`);
@@ -1661,6 +1676,10 @@ function setupShortcuts() {
     });
     const manualBtn = document.getElementById('manual-refresh');
     if (manualBtn) manualBtn.setAttribute('aria-keyshortcuts', 'R');
+    for (const [id, key] of [['job-start', 'S'], ['pause-refresh', 'P'], ['export-activity-json', 'E'], ['export-activity-csv', 'C']]) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('aria-keyshortcuts', key);
+    }
     const hint = document.getElementById('shortcut-hint');
     if (hint) hint.textContent = shortcutHintText(visibleTabNames().length);  // #503
     document.addEventListener('keydown', (event) => {
@@ -1675,6 +1694,20 @@ function setupShortcuts() {
             if (btn) btn.focus();
         } else if (action.type === 'refresh' && refreshScheduler) {
             requestRefresh();
+        } else if (action.type === 'job-start') {
+            const startBtn = document.getElementById('job-start');
+            const decision = jobStartShortcutDecision(startBtn);
+            if (decision.run) {
+                startBtn.click();
+            } else {
+                const live = document.getElementById('job-start-status');
+                if (live) live.textContent = decision.message;
+            }
+        } else if (action.type === 'pause') {
+            const pauseBtn = document.getElementById('pause-refresh');
+            if (pauseBtn) pauseBtn.click();
+        } else if (action.type === 'export') {
+            exportActivityLog(action.format);
         }
     });
 }
@@ -1951,7 +1984,59 @@ async function fetchAndAnnounce() {
 
 // #1033: click or Enter/Space on a pipeline stage card opens a side panel
 // with a subset of that stage's metrics and placeholder job/queue links.
+// #941: Stage 1 also shows the sitemap-first job-mode copy (no crawl).
 let stageDrilldownReturnFocus = null;
+
+function appendJobModeRows(host, heading, rows, hintText) {
+    const title = document.createElement('h3');
+    title.className = 'stage-drilldown-links-title';
+    title.textContent = heading;
+    const list = document.createElement('ul');
+    list.className = 'stage-drilldown-links';
+    rows.forEach(row => {
+        const li = document.createElement('li');
+        const status = document.createElement('span');
+        status.className = 'stage-drilldown-status-token';
+        status.textContent = row.status;
+        const hint = document.createElement('p');
+        hint.className = 'stage-drilldown-note';
+        hint.textContent = hintText(row);
+        li.append(status, hint);
+        list.append(li);
+    });
+    host.append(title, list);
+}
+
+function renderStage1JobMode(spec) {
+    const host = document.getElementById('stage-drilldown-job-mode');
+    if (!host) return;
+    host.replaceChildren();
+    const copy = spec && spec.jobMode;
+    if (!copy) {
+        host.hidden = true;
+        return;
+    }
+    host.hidden = false;
+    const title = document.createElement('h3');
+    title.className = 'stage-drilldown-links-title';
+    title.id = 'stage1-job-mode';
+    title.textContent = 'Stage 1 job mode';
+    const intro = document.createElement('p');
+    intro.className = 'stage-drilldown-note';
+    intro.textContent = copy.intro;
+    host.append(title, intro);
+    appendJobModeRows(host, 'Mode status strings', copy.modes, row => row.when + ' Next: ' + row.nextAction);
+    appendJobModeRows(
+        host,
+        'Reason status strings',
+        copy.reasons,
+        row => 'Use mode ' + row.mode + '. Next: ' + row.nextAction
+    );
+    const where = document.createElement('p');
+    where.className = 'stage-drilldown-note';
+    where.textContent = 'Runbook: ' + copy.runbook + '. CLI: python cli.py stage1 job-mode';
+    host.append(where);
+}
 
 function stageDrilldownIsOpen() {
     const root = document.getElementById('stage-drilldown');
@@ -2000,6 +2085,13 @@ function renderStageDrilldown(stage) {
             links.append(li);
         });
     }
+    const note = document.getElementById('stage-drilldown-note');
+    if (note) {
+        note.textContent = spec.jobMode
+            ? 'Job and queue links are placeholders until those views exist. Degraded rustmapper discovery copy is under Stage 1 job mode. Press Escape to close.'
+            : 'Job and queue links are placeholders until those views exist. Press Escape to close.';
+    }
+    renderStage1JobMode(spec);
     root.dataset.stage = String(spec.stage);
     document.querySelectorAll('#tab-pipeline .stage-card').forEach(el => {
         el.setAttribute('aria-expanded', el === card ? 'true' : 'false');

@@ -691,6 +691,8 @@ Access at `http://localhost:3000` (admin/admin):
 - **Cache Performance**: Hit rates and latency
 - **Error Rates**: Error tracking and alerting
 
+If that home page has no pipeline dashboards, Compose still shows `dashboard/grafana-home.json` (`GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH`). Next step is one click: [Control Center](http://127.0.0.1:8080) or **Dashboards → New → Import** of `monitoring/dashboards/*.json`. Steps: [dashboard/grafana-empty.md](dashboard/grafana-empty.md) (#980).
+
 ### Health Checks
 
 ```bash
@@ -716,6 +718,10 @@ python start.py
 ```
 
 Same as Quick Start: profiles `core` and `monitoring`. See [COMPOSE.md](COMPOSE.md) and [docs/guides/RUNNING.md](docs/guides/RUNNING.md). A bare `docker compose up -d` starts no services.
+
+### Air-gapped install
+
+A host that cannot reach a registry uses [docs/guides/AIRGAP_INSTALL.md](docs/guides/AIRGAP_INSTALL.md). Save images on a connected machine, carry the tar, and load it. `docker-compose.airgap.yml` sets `pull_policy: never`. Stage 4 is not in the pack.
 
 ### Observability
 
@@ -746,6 +752,7 @@ Build one locally with
 See [DEPLOYMENT.md](DEPLOYMENT.md) for comprehensive deployment guide including:
 - Docker image building
 - Kubernetes deployment
+- Terraform wrapper for an existing cluster (`k8s/terraform/scraping-pipeline`)
 - Scaling strategies
 - Backup procedures
 - Security best practices

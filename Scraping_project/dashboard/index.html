@@ -5,6 +5,8 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Pipeline Control Center: live metrics, stage health, and activity for the UConn scraping pipeline.">
+    <meta name="theme-color" content="#2563eb">
     <title>Pipeline Control Center - UConn Scraping</title>
     <!-- #1023: job-history table (sticky header, optional zebra, sort buttons). -->
     <link rel="stylesheet" href="job-table.css">
@@ -492,6 +494,12 @@
             font-size: 0.8rem;
             color: var(--muted-text);
         }
+        .stage-drilldown-status-token {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-weight: 700;
+            color: var(--gray-800);
+        }
+        #stage-drilldown-job-mode[hidden] { display: none; }
 
         .chart-container {
             position: relative;
@@ -2142,7 +2150,7 @@
                     </div>
                     <p id="activity-filter-empty" class="activity-filter-empty" hidden>No activity at the selected levels.</p>
                     <p id="activity-filter-status" class="activity-filter-status" role="status" aria-live="polite" hidden></p>
-                    <p id="activity-log-cap" class="refresh-info" style="margin:-0.25rem 0 0.75rem">Activity log keeps the last 50 events (shared ring, not the chart raw buffer).</p>
+                    <p id="activity-log-cap" class="refresh-info" style="margin:-0.25rem 0 0.75rem">Activity log keeps the last 50 events (shared ring, not the chart raw buffer). Times show America/New_York with the zone label; hover a time for UTC.</p>
                     <!-- Rendered by app.js on init; no static seed (#978). -->
                     <div class="activity-feed" id="activity-log" role="log" aria-live="off" aria-describedby="activity-log-cap"></div>
                 </div>
@@ -2202,6 +2210,7 @@
                 </div>
                 <p id="stage-drilldown-status" class="stage-drilldown-status">Idle</p>
                 <div id="stage-drilldown-metrics" class="stage-metrics"></div>
+                <div id="stage-drilldown-job-mode" class="stage-drilldown-job-mode" hidden></div>
                 <h3 class="stage-drilldown-links-title">Related</h3>
                 <ul id="stage-drilldown-links" class="stage-drilldown-links"></ul>
                 <p id="stage-drilldown-note" class="stage-drilldown-note">Job and queue links are placeholders until those views exist. Press Escape to close.</p>
