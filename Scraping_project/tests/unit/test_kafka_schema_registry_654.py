@@ -95,6 +95,6 @@ def test_compose_profile_is_an_optional_example():
     assert "COMPOSE_PROFILES:-core,monitoring" in lib.replace(" ", "")
     shutdown = (ROOT / "shutdown.py").read_text(encoding="utf-8")
     assert '"schema-registry"' in shutdown
-    adr = (REPO / "docs" / "adr" / "0004-kafka-schema-registry-stub.md").read_text(encoding="utf-8")
+    adr = (REPO / "docs" / "adr" / "0005-kafka-schema-registry-stub.md").read_text(encoding="utf-8")
     assert "scraped-items-value" in adr and "schema_id" in adr
-    assert "0004-kafka-schema-registry-stub.md" in (REPO / "docs" / "adr" / "README.md").read_text(encoding="utf-8")
+    assert "0005-kafka-schema-registry-stub.md" in (REPO / "docs" / "adr" / "README.md").read_text(encoding="utf-8")

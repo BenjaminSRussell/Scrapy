@@ -77,7 +77,7 @@ def _note_deduplicated(count: int) -> None:
 
 
 def _minhash_for_text(text: str) -> MinHash:
-    sketch = MinHash(num_perm=_NUM_PERM)
+    sketch = MinHash(num_perm=_NUM_PERM, scheme="legacy")
     for word in text.lower().split()[:1000]:
         sketch.update(word.encode("utf-8"))
     return sketch
@@ -93,7 +93,7 @@ def _minhash_from_payload(payload: Any) -> MinHash:
     values = [int(part) for part in str(payload).split(",") if part]
     if len(values) != _NUM_PERM:
         raise ValueError(f"expected {_NUM_PERM} hash values, got {len(values)}")
-    return MinHash(num_perm=_NUM_PERM, hashvalues=values)
+    return MinHash(num_perm=_NUM_PERM, hashvalues=values, scheme="legacy")
 
 
 def _as_key(value: Any) -> str:
@@ -456,7 +456,10 @@ def _drain_requested(done: int, total: int) -> bool:
 
 async def run_stage3_worker(shutdown=None):
     from src.utils.graceful_shutdown import run_drain_loop
+    from src.utils.model_integrity import verify_stage_startup
 
+    # Refuse a cached Stage 3 weight file that does not match models.stage3 (#650).
+    logger.info(verify_stage_startup("stage3"))
     logger.info("Stage 3 Worker starting in continuous mode...")
 
     max_concurrent, batch_size = stage_worker_settings(3, 20, 50)

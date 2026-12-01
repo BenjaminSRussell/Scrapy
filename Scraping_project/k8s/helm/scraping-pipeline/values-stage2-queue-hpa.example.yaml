@@ -20,14 +20,14 @@
 # Prometheus query ingress in this chart allows Grafana only. Allow the
 # adapter (or KEDA) to query Prometheus before expecting a scale event.
 #
-# Do not also set keda.enabled. The alternate renders
-# templates/stage2-keda-scaledobject.yaml and skips the Stage 2 HPA:
+# Do not also set keda.enabled. That renders templates/keda-scaledobject.yaml
+# instead and skips the Stage 2 HPA (#512). Its keys are query, threshold, and
+# operatorNamespace; see k8s/README.md, "Queue-depth autoscaling":
 #
 # stage2Worker:
 #   autoscaling:
 #     keda:
 #       enabled: true
-#       prometheusServerAddress: ""  # chart Prometheus Service
 
 stage2Worker:
   autoscaling:

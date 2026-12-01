@@ -59,7 +59,7 @@ def test_adapter_example_is_not_a_chart_template():
 
 def test_hpa_and_keda_templates_are_mutually_exclusive():
     hpa = (TEMPLATES / "scrapy-hpa.yaml").read_text()
-    keda = (TEMPLATES / "stage2-keda-scaledobject.yaml").read_text()
+    keda = (TEMPLATES / "keda-scaledobject.yaml").read_text()
     helper = (TEMPLATES / "_helpers.tpl").read_text()
     assert "scraping-pipeline.stage2QueueScaleMode" in hpa
     assert 'ne $stage2ScaleMode "keda"' in hpa
@@ -71,7 +71,7 @@ def test_hpa_and_keda_templates_are_mutually_exclusive():
     assert "kind: ScaledObject" in keda
     assert "type: prometheus" in keda
     assert "type: cpu" in keda
-    assert 'eq (include "scraping-pipeline.stage2QueueScaleMode" .) "keda"' in keda
+    assert "keda.enabled" in keda
     assert "enable only one (#653)" in helper
 
 

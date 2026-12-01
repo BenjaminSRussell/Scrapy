@@ -795,6 +795,26 @@ function applyStageActivity(rates) {
     });
 }
 
+// #384: Overview stage-card badges and the System Health stage rows track the
+// live sample: Running when the stage moved work in the last interval (or has
+// a queue backlog), Standby when idle with an empty queue, Unknown when the
+// stage's counter is not exported. The fetch-failure path repaints both as
+// Unknown/danger.
+const STAGE_BADGE_LABELS = { running: 'Running', standby: 'Standby', unknown: 'Unknown' };
+const STAGE_BADGE_CLASSES = { running: 'badge-success', standby: 'badge-info', unknown: 'badge-danger' };
+function applyStageBadges(metrics, rates) {
+    const states = stageBadgeStates(metrics, rates);
+    states.forEach((state, i) => {
+        const badge = document.getElementById(`overview-s${i + 1}-badge`);
+        if (badge) {
+            badge.textContent = STAGE_BADGE_LABELS[state];
+            badge.classList.remove('badge-info', 'badge-success', 'badge-danger');
+            badge.classList.add(STAGE_BADGE_CLASSES[state]);
+        }
+        setHealthTile(`stage${i + 1}-health`, `Stage ${i + 1}`, state !== 'unknown', STAGE_BADGE_LABELS[state]);
+    });
+}
+
 function calculateRates(metrics, now = Date.now()) {
     // #141: all rates are per minute, from the actual time since the last sample.
     const prev = previousMetrics;
@@ -1005,6 +1025,7 @@ function updateDashboard(metrics) {
     setFlashingText(document.getElementById('pipeline-s4-rate'), rates.largeDocs.toFixed(1) + '/min');
 
     applyStageActivity(rates);
+    applyStageBadges(metrics, rates);
 
     setMetricText('perf-s1-rate', rates.urls.toFixed(1) + ' URLs/min');
     setMetricText('perf-s2-rate', rates.pages.toFixed(1) + ' pages/min');
@@ -1282,6 +1303,8 @@ async function fetchMetrics() {
         if (typeof setHealthTile === 'function') {
             setHealthTile('metrics-health', 'Metrics', false, 'Fetch failed');
             setHealthTile('redis-health', 'Redis', false, 'Unknown');
+            // #384: stage rows are live too; a failed fetch means Unknown.
+            for (let i = 1; i <= 4; i++) setHealthTile(`stage${i}-health`, `Stage ${i}`, false, 'Unknown');
         }
     } finally {
         if (main) main.setAttribute('aria-busy', 'false');
@@ -1758,15 +1781,16 @@ function setupTabs() {
         });
     });
 
-    // #153: WAI-ARIA tabs pattern. Arrow keys / Home / End move between the
-    // visible tabs and select them (automatic activation); Tab moves into the panel.
+    // #153 / #1026: WAI-ARIA tabs. Arrows / Home / End move between the
+    // visible tabs and select them. In RTL, ArrowLeft is forward.
     const tablist = document.querySelector('[role="tablist"]');
     if (tablist) {
         tablist.addEventListener('keydown', (event) => {
             const tabs = Array.from(tablist.querySelectorAll('[role="tab"]')).filter(t => !t.hidden && t.style.display !== 'none');
             const current = tabs.indexOf(document.activeElement);
             if (current < 0) return;
-            const next = tabKeyTarget(event.key, current, tabs.length);
+            const rtl = getComputedStyle(tablist).direction === 'rtl';
+            const next = tabKeyTarget(event.key, current, tabs.length, rtl);
             if (next === null) return;
             event.preventDefault();
             const target = tabs[next];
@@ -1884,7 +1908,25 @@ function renderCountdown() {
     }
     const rel = document.getElementById('last-updated-rel');
     if (rel) rel.textContent = formatRelative(lastMetricsAt);
+    renderFooterSuccess();
     renderStale();
+}
+
+// #970: absolute time of the last successful metrics fetch. Failures leave
+// lastMetricsAt alone, so this stays on the previous success (or Never).
+function renderFooterSuccess() {
+    const ok = document.getElementById('cc-footer-last-success');
+    if (!ok) return;
+    if (!lastMetricsAt) {
+        if (ok.textContent !== 'Never') ok.textContent = 'Never';
+        ok.removeAttribute('datetime');
+        return;
+    }
+    const d = new Date(lastMetricsAt);
+    const text = d.toLocaleTimeString();
+    if (ok.textContent !== text) ok.textContent = text;
+    const iso = d.toISOString();
+    if (ok.getAttribute('datetime') !== iso) ok.setAttribute('datetime', iso);
 }
 
 function startCountdown() {
@@ -2173,8 +2215,12 @@ function applyFeatureFlags() {
 }
 
 function applyVersionWatermark() {
-    const el = document.getElementById('cc-version');
-    if (el) el.textContent = 'v' + (window.__CC_VERSION__ || 'dev');
+    // /version.js (serve.py) sets __CC_VERSION__ from CC_VERSION or git describe.
+    const label = 'v' + (window.__CC_VERSION__ || 'dev');
+    ['cc-version', 'cc-footer-version'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = label;
+    });
 }
 
 /** System Health card: Grafana home from CC_GRAFANA_URL (#1040). */

@@ -1,4 +1,4 @@
-# ADR-0004: Scraped-item schema ids use a local registry stub
+# ADR-0005: Scraped-item schema ids use a local registry stub
 
 - **Status:** Proposed
 - **Date:** 2026-10-14

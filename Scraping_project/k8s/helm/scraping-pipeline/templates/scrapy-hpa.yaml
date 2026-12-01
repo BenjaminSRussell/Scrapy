@@ -52,6 +52,7 @@ spec:
       selectPolicy: Max
 {{- end }}
 
+{{- /* #512: keda-scaledobject.yaml owns stage2 scaling when keda.enabled; two HPAs on one Deployment fight. */}}
 {{- if and .Values.stage2Worker.enabled .Values.stage2Worker.autoscaling.enabled (ne $stage2ScaleMode "keda") }}
 ---
 apiVersion: autoscaling/v2

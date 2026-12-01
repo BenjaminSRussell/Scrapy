@@ -1,6 +1,8 @@
 # Pipeline Control Center dashboard
 
-Static dashboard served by `serve.py` (port 8080). The browser only talks to that
+Static dashboard served by `serve.py` (port 8080). The browser tab icon is
+`favicon.svg` (the title-mark spider on the blue-to-purple tile) so the tab is
+distinct from Grafana and Prometheus (#944). The browser only talks to that
 origin: metrics come from **`/api/metrics`**, which `serve.py` fetches server-side
 from `METRICS_UPSTREAM` (default `http://127.0.0.1:9090/metrics`) (#400). That also
 works when the page is opened via a LAN IP or hostname. Precedence (#1020):
@@ -61,6 +63,7 @@ node --test Scraping_project/dashboard/tests/   # helper unit tests
   Missing files, directory listings, dotfiles, `tests/` and source/docs (`serve.py`, `*.md`)
   return a plain 404 that never includes filesystem paths.
 - Version watermark: `CC_VERSION` env or `git describe` via `/version.js`.
+- Footer (#970): the same version string, the clock time of the last successful metrics fetch (stays put when a poll fails), and links to raw metrics (`http://127.0.0.1:9090/metrics`) and Compose Grafana (`http://127.0.0.1:3000/`). It is a row of the refresh bar, so it is on every tab. The observability-pack Grafana remains `http://127.0.0.1:3001` (see below).
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
@@ -104,6 +107,7 @@ nginx/Traefik with OAuth2 Proxy, or a Kubernetes ingress with an auth annotation
 `CC_CORS_ORIGINS` only if another site really needs to read the API.
 - Contributor styleguide: [`styleguide.html`](styleguide.html)
 - Accessibility checklist for PRs: [`A11Y_CHECKLIST.md`](A11Y_CHECKLIST.md)
+- Manual keyboard-only smoke checklist (run by hand, not part of `node --test`): [`KEYBOARD_SMOKE.md`](KEYBOARD_SMOKE.md)
 
 ## Accent color (#1017)
 
@@ -230,6 +234,28 @@ Keyboard (also listed on the styleguide):
 | Home / End | Focus the first or last sort button |
 
 The button's accessible name includes the column and the next action. Arrow keys only move focus.
+## RTL layout stub (#1026)
+
+The UI is English-only. Topbar and tab chrome use logical properties
+(`margin-inline-start`, `inset-inline-end`, `border-inline-start`,
+`text-align: start`) so a right-to-left writing direction does not pin
+badges, the tab overflow fade, activity actions, or metric tables to the
+physical left. Flex rows (topbar stats, metric rows, tab buttons) already
+follow `direction`.
+
+Smoke test, with the dashboard open:
+
+```js
+document.documentElement.dir = 'rtl'
+```
+
+Then check:
+
+- Topbar: title, env badge, and Status / Total URLs / Summaries stay readable. The badge keeps its gap on the inline-start side. Below 1024px the stats wrap under the title instead of disappearing.
+- Tabs: all five tabs stay clickable. ArrowLeft moves to the next tab and ArrowRight to the previous (WAI-ARIA for RTL). Home and End still jump to the first and last tab. On a narrow viewport the overflow fade sits on the inline-end edge.
+- Metrics: label/value rows and fallback tables stay aligned to the writing direction. Activity export actions sit at the inline-end; the activity stripe stays on the inline-start edge.
+
+Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore the normal layout. This is not a translation.
 
 ## Threat model notes (#1046)
 
