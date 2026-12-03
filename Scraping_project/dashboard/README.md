@@ -22,6 +22,11 @@ tab (#1029). A reload restores them and shows a note that they came from before
 the reload and may be stale. Closing the tab drops them; Clear drops them
 immediately.
 
+Printing or saving a PDF (#974) uses the print stylesheet: the purple top bar and
+tab buttons are left off the page, every section is expanded with black text, and
+charts keep a fixed height instead of being clipped. Use the browser print dialog.
+The server does not send anything to a printer.
+
 All throughput figures are per minute, computed from the real time between samples (#141).
 Line charts plot at most 50 of those samples (LTTB). The raw buffer keeps 200
 so rates and the overview sparklines still see every poll. The activity log

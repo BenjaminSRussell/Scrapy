@@ -17,6 +17,8 @@ Use for every dashboard PR:
 - [x] Works at 360px width without horizontal page scroll — checked at 360/375/768/1024 on every tab; topbar stats wrap instead of hiding (#155)
 - [x] Forced-colors / Windows High Contrast: cards, tabs, active stage and status stay distinguishable via borders and system colours (`@media (forced-colors: active)`, #982)
 - [x] Landmarks (`header`, `nav`, `main`, `footer`) and an h1 → h2 heading outline (#332). The operator footer lives in the refresh bar, outside the tab panels, so it stays visible on every tab (#970).
+- [x] Print / PDF snapshot drops the purple top bar and tab chrome, expands every section in black text, and keeps charts at a fixed height (`@media print`, #974)
+- [x] Landmarks (`header`, `nav`, `main`) and an h1 → h2 heading outline (#332)
 - [x] Decorative icons are inline SVG with `aria-hidden`; tabs, health tiles, and the title mark do not use emoji glyphs (#1049)
 - [x] Loading, stale and error states are text, not just colour or zeros (#351, #352, #362)
 - [x] Job-history sort headers are buttons inside `<th>` with `aria-sort`. Tab to a header; Enter or Space cycles ascending, then descending, then unsorted; Arrow Left/Right move between headers without wrapping; Home/End jump to the ends. Empty tables keep the header and a text row (#1023).
