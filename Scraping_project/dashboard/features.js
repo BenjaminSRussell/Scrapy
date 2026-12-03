@@ -4,7 +4,7 @@
 // to hide that tab again (#1047). Flags are UI hints, not authorization.
 window.__CC_FEATURES__ = window.__CC_FEATURES__ || {
     // Job API (#147). Start-crawl Submit stays disabled until this is true (#999).
-    jobs: false,
+    jobs: true,
     dark: true,
     // #1005: cache the shell (html/css/js) for an offline hard refresh.
     // Metrics are never cached. Set false to skip service-worker registration.
