@@ -787,19 +787,19 @@ function updatePerformanceCharts() {
     if (charts.urls) {
         charts.urls.data.labels = labels;
         charts.urls.data.datasets[0].data = projectAt(historicalData.urls, idx);
-        charts.urls.update('none');
+        scheduleMetricsChartPaint(charts.urls);
     }
 
     if (charts.pages) {
         charts.pages.data.labels = labels;
         charts.pages.data.datasets[0].data = projectAt(historicalData.pages, idx);
-        charts.pages.update('none');
+        scheduleMetricsChartPaint(charts.pages);
     }
 
     if (charts.summaries) {
         charts.summaries.data.labels = labels;
         charts.summaries.data.datasets[0].data = projectAt(historicalData.summaries, idx);
-        charts.summaries.update('none');
+        scheduleMetricsChartPaint(charts.summaries);
     }
 
     if (charts.throughput && historicalData.timestamps.length > 1) {
@@ -820,7 +820,7 @@ function updatePerformanceCharts() {
         charts.throughput.data.labels = projectAt(rateLabels, rateIdx);
         charts.throughput.data.datasets[0].data = projectAt(urlsRate, rateIdx);
         charts.throughput.data.datasets[1].data = projectAt(pagesRate, rateIdx);
-        charts.throughput.update('none');
+        scheduleMetricsChartPaint(charts.throughput);
     }
     applyComparisonBaselines();
     syncAllChartTables();
@@ -1097,6 +1097,28 @@ function renderJobProgress(metrics, rates) {
     set('job-progress-urls-min', fmt(p.state === 'empty' ? null : p.urlsPerMinute));
     set('job-progress-queue', fmt(p.queueDepth));
     p.stages.forEach((s, i) => set(`job-progress-stage${i + 1}`, fmt(s.total)));
+}
+
+// #666: one Chart.js update per frame. Data is already the latest snapshot;
+// a second sample before the frame runs only joins this set.
+let chartPaintScheduled = false;
+const chartsPendingPaint = new Set();
+
+function scheduleMetricsChartPaint(chart) {
+    if (chart && typeof chart.update === 'function') chartsPendingPaint.add(chart);
+    if (chartPaintScheduled || chartsPendingPaint.size === 0) return;
+    chartPaintScheduled = true;
+    const flush = () => {
+        chartPaintScheduled = false;
+        const pending = Array.from(chartsPendingPaint);
+        chartsPendingPaint.clear();
+        for (const ch of pending) {
+            try { ch.update('none'); } catch (_) {}
+        }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+    else if (typeof setTimeout === 'function') setTimeout(flush, 0);
+    else flush();
 }
 
 function updateDashboard(metrics) {
@@ -1409,7 +1431,9 @@ async function fetchQueueDepths() {
     }
 }
 
+let metricsApplySeq = 0; // #666: newest in-flight fetchMetrics owns the snapshot
 async function fetchMetrics() {
+    const applySeq = ++metricsApplySeq;
     const main = document.getElementById('main') || document.querySelector('.container');
     if (main) main.setAttribute('aria-busy', 'true');
     try {
@@ -1418,6 +1442,8 @@ async function fetchMetrics() {
             metricsFetcher = createMetricsFetcher({ fetch: (u, init) => fetch(u, init), timeoutMs: METRICS_TIMEOUT_MS });
         }
         const text = await metricsFetcher.fetchText(METRICS_URL);
+        // #666: a slower overlapping response must not paint over a newer snapshot.
+        if (applySeq !== metricsApplySeq) return;
         const parseStarted = clockMs();
         const metrics = parseMetrics(text);
         lastParsedMetrics = metrics;
