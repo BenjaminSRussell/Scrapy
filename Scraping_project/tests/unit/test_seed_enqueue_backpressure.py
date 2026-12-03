@@ -44,7 +44,11 @@ def _metric() -> float:
 
 def _client():
     fakeredis = pytest.importorskip("fakeredis")
-    return fakeredis.FakeRedis(decode_responses=True)
+    client = fakeredis.FakeRedis(decode_responses=True)
+    # The gate reads INFO memory (#569). Newer fakeredis rejects INFO, so answer it here:
+    # maxmemory 0 means "no limit", i.e. a memory ratio of 0.
+    client.info = lambda section=None, *args, **kwargs: {"maxmemory": 0, "used_memory": 0}
+    return client
 
 
 def _fill(client, n: int) -> None:
