@@ -404,6 +404,7 @@ metrics-exporter services run only in the Helm chart):
 | Prometheus | 9090 | http://localhost:9090 (targets: http://localhost:9090/targets) |
 | Redis | 6379 | `localhost:6379` (`REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD`, see README "Redis connection contract") |
 | PostgreSQL | 5432 | postgres://localhost:5432 |
+| OpenSearch | 9200 | http://127.0.0.1:9200 (profile `search` only; not started by default) |
 
 `redis-exporter` (9121) and `postgres-exporter` (9187) are reachable only
 inside the compose network, where Prometheus scrapes them.

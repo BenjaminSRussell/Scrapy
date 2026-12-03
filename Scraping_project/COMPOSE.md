@@ -13,6 +13,7 @@ One Compose file (`docker-compose.yml`) plus an observability overlay. The obsol
 | `schema-registry` | Confluent Schema Registry (`confluentinc/cp-schema-registry:7.7.1` on `127.0.0.1:8081`). Optional example for scraped-item contracts. Not started by `start.py`. Needs `streaming` so `kafka` is up. The in-process stub does not call it |
 | `ml`, `full` | `stage4-worker` only (torch / OCR image). Redis is on these profiles too so the worker can start |
 | `observability` | Loki, Jaeger, OpenTelemetry collector in `docker-compose.observability.yml`. Prometheus, Grafana, and StatsD in that file have no profile and start on a bare `up` |
+| `search` | OpenSearch on `127.0.0.1:9200` for the gold-summary index (#687). The exporter stays off until `SEARCH_EXPORT_ENABLED=1` or `--enable` |
 
 All services share `scraper-network`. The overlay is not a second copy of those services inside `docker-compose.yml`.
 
@@ -67,6 +68,9 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml \
 
 # Stage 4 (ML + OCR image). Not started by core.
 docker compose --profile ml up -d stage4-worker
+
+# OpenSearch only. Does not export summaries (that script stays off).
+docker compose --profile search up -d opensearch
 ```
 
 ## Secrets
