@@ -30,7 +30,9 @@ so rates and the overview sparklines still see every poll. The activity log
 stays on the 50-point ring (#1014).
 Labelled series such as `errors_total{stage="stage1"}` are kept under their full key and
 also summed under the bare name (`errors_total`) unless an unlabelled series of that name
-exists (#365).
+exists (#365). The Overview **Error rate** card uses that sum of `pipeline_errors_total`
+as errors per second between polls, with a sparkline (#1003). When the counter is absent
+the card shows an em dash, not zero.
 
 ## Metrics flood (#690)
 
