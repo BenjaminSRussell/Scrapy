@@ -1605,5 +1605,33 @@
         return sampled;
     }
 
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, EXTERNAL_LINK_REL, applyExternalLink };
+    // #1013: time to first meaningful metrics. Local warm-cache budget is
+    // under 2s from navigation to the first successful metrics paint.
+    const TTFM_MARK = 'cc:ttfm';
+    const TTFM_TARGET_MS = 2000;
+    function timeToFirstMeaningful(durationMs) {
+        if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) return null;
+        return {
+            name: TTFM_MARK,
+            durationMs: durationMs,
+            targetMs: TTFM_TARGET_MS,
+            withinTarget: durationMs < TTFM_TARGET_MS,
+        };
+    }
+    // Schedules `onPaint` once, after the next paint (two animation frames).
+    // With no requestAnimationFrame, runs it immediately. `already` skips so
+    // only the first successful fetch is measured.
+    function scheduleFirstMeaningfulMark(opts) {
+        const o = opts || {};
+        if (o.already) return false;
+        if (typeof o.onPaint !== 'function') return false;
+        const raf = o.requestAnimationFrame;
+        if (typeof raf !== 'function') {
+            o.onPaint();
+            return true;
+        }
+        raf(() => { raf(() => { o.onPaint(); }); });
+        return true;
+    }
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, EXTERNAL_LINK_REL, applyExternalLink, TTFM_MARK, TTFM_TARGET_MS, timeToFirstMeaningful, scheduleFirstMeaningfulMark };
 });
