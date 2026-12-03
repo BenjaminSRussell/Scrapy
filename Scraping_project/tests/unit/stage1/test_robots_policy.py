@@ -91,7 +91,7 @@ CRAWL = textwrap.dedent('''
 
     class S(scrapy.Spider):
         name = "robots_probe"
-        def start_requests(self):
+        async def start(self):
             for p in ("/public/1", "/private/secret", "/public/2"):
                 yield scrapy.Request(base + p, dont_filter=True)
         def parse(self, response):
