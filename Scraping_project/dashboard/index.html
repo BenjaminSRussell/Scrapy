@@ -653,6 +653,54 @@
             color: var(--gray-600, #4b5563);
         }
 
+        /* #1008: ? opens this dialog; Esc (and Close) dismiss it. margin:auto
+           recenters it — the universal margin reset beats the UA dialog rule. */
+        .shortcut-map {
+            margin: auto;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 0.5rem;
+            max-width: 28rem;
+            width: calc(100vw - 2rem);
+            background: #fff;
+            color: var(--gray-900);
+            box-shadow: 0 12px 40px rgba(17, 24, 39, 0.28);
+        }
+        .shortcut-map::backdrop {
+            background: rgba(17, 24, 39, 0.55);
+        }
+        .shortcut-map-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .shortcut-map-head h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .shortcut-map-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .shortcut-map-table th,
+        .shortcut-map-table td {
+            text-align: left;
+            padding: 0.45rem 0.25rem;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 0.95rem;
+        }
+        .shortcut-map-table kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            border-radius: 0.25rem;
+            padding: 0.1rem 0.45rem;
+            font-size: 0.85rem;
+            color: var(--gray-900);
+        }
+
         @media (pointer: coarse) {
             .shortcut-hint { display: none; }
         }
@@ -1029,7 +1077,8 @@
             .chart-png-btn,
             .job-controls .btn,
             .job-stop-dialog .btn,
-            .density-toggle {
+            .density-toggle,
+            .shortcut-map .btn {
                 min-height: 44px;
                 min-width: 44px;
             }
@@ -1421,6 +1470,10 @@
             }
             .card-badge,
             .status-indicator {
+                border: 1px solid CanvasText;
+            }
+            .shortcut-map,
+            .shortcut-map kbd {
                 border: 1px solid CanvasText;
             }
             .status-dot {
@@ -2255,7 +2308,7 @@
                 <button type="button" class="tab-button" data-tab="activity" role="tab" id="tabbtn-activity" aria-controls="tab-activity" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> Activity Log</button>
                 <button type="button" class="tab-button" data-tab="jobs" role="tab" id="tabbtn-jobs" aria-controls="tab-jobs" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg> Jobs</button>
             </div></nav>
-            <p class="shortcut-hint" id="shortcut-hint">Shortcuts: 1–6 switch tabs · R refresh</p>
+            <p class="shortcut-hint" id="shortcut-hint">Shortcuts: 1–5 switch tabs · R refresh · ? list</p>
 
             <!-- Overview Tab -->
             <div class="tab-content active" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview" tabindex="0">
@@ -3097,6 +3150,15 @@
             <button type="button" class="btn" id="job-stop-cancel">Cancel</button>
             <button type="button" class="btn btn-danger" id="job-stop-confirm-btn" disabled aria-describedby="job-stop-confirm-reason">Confirm stop</button>
         </div>
+    <dialog id="shortcut-map" class="shortcut-map" aria-labelledby="shortcut-map-title">
+        <div class="shortcut-map-head">
+            <h2 id="shortcut-map-title">Keyboard shortcuts</h2>
+            <button type="button" class="btn" id="shortcut-map-close">Close</button>
+        </div>
+        <table class="shortcut-map-table">
+            <caption class="visually-hidden">Keyboard shortcuts</caption>
+            <tbody id="shortcut-map-rows"></tbody>
+        </table>
     </dialog>
 
     <script src="features.js"></script>
