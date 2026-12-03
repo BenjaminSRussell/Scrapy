@@ -87,10 +87,15 @@ def _run_spiders(spider_names) -> int:
     from scrapy.spiderloader import SpiderLoader
     from scrapy.utils.log import configure_logging
     from scrapy.utils.project import get_project_settings
-    from twisted.internet import defer, reactor
+    from scrapy.utils.reactor import install_reactor
+    from twisted.internet import defer
 
     settings = get_project_settings()
     configure_logging(settings)
+    # Install the project's reactor before anything imports twisted.internet.reactor;
+    # importing it first installs the platform default and Scrapy then refuses to run.
+    install_reactor(settings.get("TWISTED_REACTOR") or "twisted.internet.asyncioreactor.AsyncioSelectorReactor")
+    from twisted.internet import reactor
 
     available = SpiderLoader.from_settings(settings).list()
     unknown = [name for name in spider_names if name not in available]

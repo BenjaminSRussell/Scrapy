@@ -261,7 +261,7 @@ def _parse_schema_id(schema_id: int | str | bytes) -> int:
     return int(text)
 
 
-def schema_id_headers(schema_id: int = SCRAPED_ITEM_SCHEMA_ID) -> list[tuple[str, bytes]]:
+def schema_id_headers(schema_id: int = SCRAPED_ITEM_SCHEMA_ID) -> list[tuple[str, str | bytes | None]]:
     """Header carrying the published JSON schema id for one scraped-item message."""
     parsed = _parse_schema_id(schema_id)
     if parsed not in SCRAPED_ITEM_SCHEMA_REGISTRY:

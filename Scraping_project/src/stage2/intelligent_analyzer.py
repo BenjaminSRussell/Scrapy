@@ -208,7 +208,7 @@ def _prop_text(root: Any, prop: str) -> str:
             when = node.get("datetime")
             if isinstance(when, str) and when.strip():
                 return when.strip()
-        text = node.get_text(" ", strip=True)
+        text = str(node.get_text(" ", strip=True))
         if text:
             return text
     return ""
@@ -248,7 +248,7 @@ def _mf_text(root: Any, class_name: str) -> str:
             href = node.get("href")
             if isinstance(href, str) and href.strip():
                 return href.strip()
-        text = node.get_text(" ", strip=True)
+        text = str(node.get_text(" ", strip=True))
         if text:
             return text
     return ""
