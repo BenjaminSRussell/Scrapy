@@ -1029,6 +1029,46 @@ function updateDashboard(metrics) {
     setPrefixedMetric(tilePrefixes, '-s3-summaries', formatNumber(s3Summaries));
     setPrefixedMetric(tilePrefixes, '-s3-dedup', formatNumber(s3Dedup));
     setPrefixedMetric(tilePrefixes, '-s4-summaries', formatNumber(s4Summaries));
+    // #989: same counters as the top bar, repeated in the overview strip so
+    // they stay on screen when the stage grid wraps.
+    setMetricText('overview-kpi-urls', formatNumber(s1Discovered));
+    setMetricText('overview-kpi-summaries', formatNumber(s3Summaries));
+
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s1-discovered`);
+        if (elem) { const __n = formatNumber(s1Discovered); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s1-queued`);
+        if (elem) { const __n = formatNumber(s1Queued); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s2-analyzed`);
+        if (elem) { const __n = formatNumber(s2Analyzed); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s2-quality`);
+        if (elem) { const __n = formatNumber(s2Quality); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+
+    const s2MassiveElem = document.getElementById('pipeline-s2-massive');
+    if (s2MassiveElem) { const __n = formatNumber(s2Massive); if (s2MassiveElem.textContent !== String(__n)) { s2MassiveElem.textContent = __n; s2MassiveElem.classList.remove('flash'); void s2MassiveElem.offsetWidth; s2MassiveElem.classList.add('flash'); } else { s2MassiveElem.textContent = __n; } }
+
+    const s2WordsElem = document.getElementById('pipeline-s2-words');
+    if (s2WordsElem) { const __n = formatNumber(s2Words); if (s2WordsElem.textContent !== String(__n)) { s2WordsElem.textContent = __n; s2WordsElem.classList.remove('flash'); void s2WordsElem.offsetWidth; s2WordsElem.classList.add('flash'); } else { s2WordsElem.textContent = __n; } }
+
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s3-summaries`);
+        if (elem) { const __n = formatNumber(s3Summaries); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s3-dedup`);
+        if (elem) { const __n = formatNumber(s3Dedup); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
+    ['overview', 'pipeline'].forEach(prefix => {
+        const elem = document.getElementById(`${prefix}-s4-summaries`);
+        if (elem) { const __n = formatNumber(s4Summaries); if (elem.textContent !== String(__n)) { elem.textContent = __n; elem.classList.remove('flash'); void elem.offsetWidth; elem.classList.add('flash'); } else { elem.textContent = __n; } }
+    });
 
     const compressionRatio = s4Compression > 0 ? (1 / s4Compression).toFixed(0) + 'x' : '0x';
     setPrefixedMetric(tilePrefixes, '-s4-compression', compressionRatio);
