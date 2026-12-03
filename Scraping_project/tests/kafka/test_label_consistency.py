@@ -35,7 +35,8 @@ class TestKafkaLabelConsistency(unittest.TestCase):
                         for target in panel["targets"]:
                             if "expr" in target:
                                 for metric in KAFKA_CONSUMER_METRICS:
-                                    if metric in target["expr"]:
+                                    # The *_max series is the per-group aggregate (group label by design).
+                                    if metric in target["expr"] and f"{metric}_max" not in target["expr"]:
                                         is_kafka_panel = True
                                         break
                             if is_kafka_panel:

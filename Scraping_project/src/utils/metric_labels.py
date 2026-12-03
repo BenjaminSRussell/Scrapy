@@ -275,6 +275,10 @@ def sample_labels(family: str, **specific: Any) -> dict[str, str]:
     return labels
 
 
+# Single-series gauges that carry no labels (#645). Listed so the family check knows them.
+UNLABELED_FAMILIES = frozenset({"pipeline_js_queue_pending"})
+
+
 def scrapy_family_errors(metrics: dict[str, tuple[str, ...]]) -> list[str]:
     """Differences between the live registry and ``SCRAPY_FAMILIES``.
 
@@ -292,6 +296,9 @@ def scrapy_family_errors(metrics: dict[str, tuple[str, ...]]) -> list[str]:
             if name in SITE_ID_FAMILIES and "site_id" not in labels:
                 errors.append(f"{name} dropped site_id")
         elif name.startswith("delta_manager"):
+            if tuple(labels) != ():
+                errors.append(f"{name} label set changed: {tuple(labels)}")
+        elif name in UNLABELED_FAMILIES:
             if tuple(labels) != ():
                 errors.append(f"{name} label set changed: {tuple(labels)}")
         else:

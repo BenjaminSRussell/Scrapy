@@ -93,7 +93,7 @@ try:  # async write durability (#225) and queue backpressure (#167)
 
     DELTA_WRITE_FAILURES = _WCounter(
         "delta_write_failures_total",
-        "Failed Delta write attempts, by table and outcome (retry|spilled|refused).",
+        "Failed Delta write attempts, by table and outcome (retry|spilled|lost: spill also failed).",
         ["table", "outcome"],
     )
     DELTA_WRITE_QUEUE_FULL = _WCounter(
@@ -1141,6 +1141,8 @@ class LakehouseManager:
             tmp.replace(path)
         except Exception as e:  # last line of defence: make the loss loud
             logger.critical(f"DATA LOSS: could not spill {len(data)} rows for {table_name} ({reason}): {e}")
+            if DELTA_WRITE_FAILURES is not None:
+                DELTA_WRITE_FAILURES.labels(table=table_name, outcome="lost").inc()
             return None
         if DELTA_WRITE_FAILURES is not None:
             DELTA_WRITE_FAILURES.labels(table=table_name, outcome="spilled").inc()
