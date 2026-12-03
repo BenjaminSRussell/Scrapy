@@ -1772,6 +1772,8 @@ function visibleTabNames() {
 // #556: S starts a job, P pauses or resumes auto-refresh, E and C export the
 // activity log. Each one clicks or calls the same control the mouse uses, and
 // none of them moves focus.
+// #952/#1010: digits switch visible tabs (1-6 with Jobs), R refreshes
+// (see shortcutAction in format-utils.js).
 function setupShortcuts() {
     visibleTabNames().forEach((name, i) => {
         const btn = document.querySelector(`.tab-button[data-tab="${name}"]`);

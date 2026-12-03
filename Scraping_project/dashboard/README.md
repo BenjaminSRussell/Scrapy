@@ -81,6 +81,9 @@ the failure policy.
   deploy). A content hash in the file name (`app.a1b2c3d4.js`) or a `?v=`,
   `?ver=`, `?version=`, or `?hash=` query is `public, max-age=31536000, immutable`.
   Error and `OPTIONS` responses stay `no-store`.
+- Jobs tab (#996): empty state copy "Job API not connected" and a disabled Start
+  button. The panel does not list or start crawl jobs. `jobs: false` in
+  `features.js` hides the tab (#1047). The default is on so the shell is visible.
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
