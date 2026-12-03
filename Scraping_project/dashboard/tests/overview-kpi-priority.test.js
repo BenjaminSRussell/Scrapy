@@ -29,8 +29,9 @@ test('overview KPI strip is the first content in the overview tab (#989)', () =>
 });
 
 test('KPI strip reads the same counters as the top bar (#989)', () => {
-    assert.match(app, /setMetricText\('overview-kpi-urls', formatNumber\(s1Discovered\)\)/);
-    assert.match(app, /setMetricText\('overview-kpi-summaries', formatNumber\(s3Summaries\)\)/);
+    // #987: the KPI strip goes through paintStageMetric, so a missing series shows a dash here too.
+    assert.match(app, /paintStageMetric\('overview-kpi-urls', s1Discovered, formatNumber\(s1DiscoveredN\)\)/);
+    assert.match(app, /paintStageMetric\('overview-kpi-summaries', s3Summaries, formatNumber\(s3SummariesN\)\)/);
 });
 
 test('medium widths keep four overview columns, then prioritize Stage 3 (#989)', () => {
