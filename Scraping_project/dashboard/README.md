@@ -356,3 +356,13 @@ CORS headers unless `CC_CORS_ORIGINS` is set.
 
 **Feature flags / env.** `window.__CC_FEATURES__` and `__CC_ENV__` are UI hints,
 not authorization. Anything sensitive must be enforced server-side.
+
+## Live metrics stream (#656, opt-in)
+
+Off by default: the page polls `/api/metrics` as before. Set `CC_SSE=1` on the
+server and open the page with `?sse=1` (or set `window.CC_SSE = true`) to receive
+`/api/metrics/stream` as Server-Sent Events instead. While samples arrive, the
+scheduled metrics poll is skipped; an upstream error or a closed stream hands
+back to polling. `CC_SSE_INTERVAL` (seconds, default 2, clamped 0.5-60) sets the
+push period and `CC_SSE_MAX` (default 8) caps open streams; one more gets 503.
+Each open stream holds a server thread for up to 10 minutes, then reconnects.

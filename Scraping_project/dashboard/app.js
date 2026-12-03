@@ -1428,6 +1428,56 @@ function noteFirstMeaningfulMetrics() {
     if (scheduled) ttfmRecorded = true;
 }
 
+// One metrics sample, from a poll or from the opt-in stream (#656).
+function acceptMetricsText(text) {
+    const parseStarted = clockMs();
+    const metrics = parseMetrics(text);
+    const decision = advanceMetricsFlood(metricsFlood, {
+        seriesCount: metricSeriesCount(metrics),
+        parseMs: clockMs() - parseStarted,
+    }, readMetricsFloodLimits());
+    applyMetricsFlood(decision);
+    updateDashboard(metrics);
+    hasEverSucceeded = true;
+    lastMetricsAt = Date.now();
+    consecutiveFetchFailures = 0;
+    finishLoading(false);
+    hideFetchError();
+    hideOfflineBanner();
+    renderStale();
+    setConnectionStatus('online', metrics['pipeline_running']);
+    notePollOutcome(true);
+    noteFirstMeaningfulMetrics();
+}
+
+// #656 (opt-in): while the stream delivers samples, scheduled polls skip the
+// metrics request. An upstream error or a closed stream hands back to polling.
+let metricsStream = null;
+let sseLive = false;
+
+function startMetricsStream() {
+    if (metricsStream || typeof EventSource === 'undefined') return;
+    const search = typeof location !== 'undefined' ? location.search : '';
+    const flag = typeof window !== 'undefined' ? window.CC_SSE : undefined;
+    if (!metricsStreamOptIn(search, flag)) return;
+    if (METRICS_ENDPOINT.source !== 'default') return; // same-origin proxy only
+    let es;
+    try { es = new EventSource('/api/metrics/stream'); } catch (_) { return; }
+    metricsStream = es;
+    es.addEventListener('metrics', ev => {
+        if (refreshPaused) return;
+        let text;
+        try { text = JSON.parse(ev.data); } catch (_) { return; }
+        sseLive = true;
+        try { acceptMetricsText(text); } catch (err) { console.error('Live metrics sample failed:', err); }
+    });
+    es.addEventListener('upstream', () => { sseLive = false; });
+    es.onerror = () => {
+        sseLive = false;
+        if (es.readyState === EventSource.CLOSED) metricsStream = null;
+    };
+}
+
 async function fetchMetrics() {
     const main = document.getElementById('main') || document.querySelector('.container');
     if (main) main.setAttribute('aria-busy', 'true');
@@ -1437,24 +1487,7 @@ async function fetchMetrics() {
             metricsFetcher = createMetricsFetcher({ fetch: (u, init) => fetch(u, init), timeoutMs: METRICS_TIMEOUT_MS });
         }
         const text = await metricsFetcher.fetchText(METRICS_URL);
-        const parseStarted = clockMs();
-        const metrics = parseMetrics(text);
-        const decision = advanceMetricsFlood(metricsFlood, {
-            seriesCount: metricSeriesCount(metrics),
-            parseMs: clockMs() - parseStarted,
-        }, readMetricsFloodLimits());
-        applyMetricsFlood(decision);
-        updateDashboard(metrics);
-        hasEverSucceeded = true;
-        lastMetricsAt = Date.now();
-        consecutiveFetchFailures = 0;
-        finishLoading(false);
-        hideFetchError();
-        hideOfflineBanner();
-        renderStale();
-        setConnectionStatus('online', metrics['pipeline_running']);
-        notePollOutcome(true);
-        noteFirstMeaningfulMetrics();
+        acceptMetricsText(text);
     } catch (error) {
         if (error && error.superseded) return; // a newer request owns the result (#1031)
         metricsWasDown = true;
@@ -2212,7 +2245,7 @@ async function fetchAndAnnounce() {
     const before = lastMetricsAt;
     setRefreshBusy(true);
     try {
-        await Promise.all([fetchMetrics(), fetchQueueDepths()]);
+        await Promise.all([sseLive ? Promise.resolve() : fetchMetrics(), fetchQueueDepths()]);
     } finally {
         setRefreshBusy(false);
     }
@@ -2747,6 +2780,7 @@ function initialize() {
     addActivityLogItem(line.type, line.message);
 
     refreshScheduler.start();
+    startMetricsStream();
 
     const chartHeightMql = window.matchMedia('(max-width: 640px)');
     const onChartBreak = () => {
