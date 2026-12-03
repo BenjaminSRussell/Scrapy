@@ -10,7 +10,7 @@
   "x-writers": [
     {
       "path": "Scraping_project/src/lakehouse/seed_manager.py",
-      "qualname": "SeedManager.add_urls_to_seeds",
+      "qualname": "SeedManager.add_seed_pairs",
       "covers": ["url", "url_hash", "status"]
     },
     {

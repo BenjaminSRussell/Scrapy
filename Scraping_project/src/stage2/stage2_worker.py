@@ -796,6 +796,9 @@ class Stage2Worker:
 
     def _merge_queue_status(self, urls: list[str], table_name: str, status: str) -> None:
         """One MERGE attempt against the current table version (re-read every call)."""
+        # A re-crawl can enqueue the same URL twice in one batch; a MERGE source with
+        # duplicate keys fails ("matched a target row with multiple source rows").
+        urls = list(dict.fromkeys(urls))
         updates_table = pa.Table.from_pydict(
             {
                 "url": pa.array(urls, type=pa.string()),
@@ -804,6 +807,14 @@ class Stage2Worker:
             }
         )
         target_table = DeltaTable(self.delta.get_table_path(table_name))
+        # A queue table created by an earlier writer can predate completed_at; add it
+        # (additive, nullable) so the MERGE below has a target column to set.
+        if "completed_at" not in {f.name for f in target_table.schema().fields}:
+            from deltalake import Field
+            from deltalake.schema import PrimitiveType
+
+            target_table.alter.add_columns([Field("completed_at", PrimitiveType("timestamp"))])
+            target_table = DeltaTable(self.delta.get_table_path(table_name))
         (
             target_table.merge(
                 source=updates_table,

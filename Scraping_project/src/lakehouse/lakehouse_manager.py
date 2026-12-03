@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
 from src.core.config import Config
+from src.core.schemas import SCHEMA_REGISTRY
 from src.schemas import TombstoneRecord
 from src.scrapy_prometheus import (
     DELTA_MANAGER_CONTEXT_ENTER_TOTAL,
@@ -1620,15 +1621,41 @@ class LakehouseManager:
             logger.warning(f"No data found in {table_name}")
             return []
 
-        table = DeltaTable(str(table_path), version=version)
+        try:
+            table = DeltaTable(str(table_path), version=version)
+        except Exception as e:
+            if version is None:
+                raise
+            from deltalake.exceptions import DeltaError
+
+            raise DeltaError(f"version {version} of {table_name} is not available: {e}") from e
         referenced = _filter_columns(filters)
         wanted = set(columns or ()) | (referenced or set())
+        declared = {f.name: f for f in SCHEMA_REGISTRY.get(table_name, [])}
+        absent_declared: list[str] = []
         if wanted:
             available = [f.name for f in table.schema().fields]
             missing = sorted(wanted - set(available))
+            # A declared column the table predates (its first batch had only nulls for it)
+            # reads as nulls; any other unknown column is an error.
+            absent_declared = [m for m in missing if m in declared]
+            missing = [m for m in missing if m not in declared]
             if missing:
                 raise MissingColumnsError(table_name, missing, available, version)
-        pa_table = table.to_pyarrow_table(filters=filters, columns=columns)
+            if set(absent_declared) & (referenced or set()):
+                return []  # a filter on an absent column matches no row (null never equals)
+        read_columns = [c for c in columns if c not in absent_declared] if columns else columns
+        # Filtered reads use the datafusion engine: the pyarrow dataset engine fails on
+        # string_view columns that appear after a MERGE (pyarrow 26 kernel gap).
+        engine_kwargs: dict[str, Any] = {"engine": "datafusion"} if filters else {}
+        pa_table = table.to_pyarrow_table(filters=filters, columns=read_columns, **engine_kwargs)
+        if absent_declared:
+            import pyarrow as pa
+
+            for name in absent_declared:
+                pa_table = pa_table.append_column(
+                    declared[name], pa.nulls(pa_table.num_rows, type=declared[name].type)
+                )
         rows: list[dict] = pa_table.to_pylist()
         return rows
 
