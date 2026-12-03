@@ -235,6 +235,9 @@ The topbar **Density** control switches `.card` and `.stage-card` between comfor
 (default, `1.5rem` padding) and compact (30% less padding, `calc(1.5rem * 0.7)`).
 Compact sets the `compact` class on `<html>`. The choice is stored as `cc.density`
 in `localStorage` and restored on the next visit. A missing or unknown value stays comfortable.
+## First visit (#1021)
+
+On the first load, a checklist coach-marks the Overview tab, the System Health tab, and the Grafana link in the top bar. Compose publishes that dashboard at `http://localhost:3000/d/scraping-pipeline-health` (separate from this page). Skip, Done, Finish, or Escape writes `onboardingDone` in `localStorage` so the tour does not show again. The Grafana link stays after the tour.
 
 ## Connection state in the tab title (#945)
 

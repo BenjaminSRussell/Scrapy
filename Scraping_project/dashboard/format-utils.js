@@ -1923,5 +1923,60 @@
         }
         return { levels: QUEUE_DEPTH_LEVELS, bars: bars, summary: queueDepthSummary(bars) };
     }
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT, START_CRAWL_API_TITLE, jobApiEnabled, validateSeedUrl, startCrawlSubmitState, metricsSnapshotJson, metricsCopyToast, copyMetricsSnapshot, offlineShellStale, queueDepthView, queueDepthLevel, QUEUE_DEPTH_LEVELS, QUEUE_DEPTH_HOPS, parseDensity, nextDensity, shortcutMapEntries };
+    // #1021: first-visit coach marks. `onboardingDone` in localStorage hides the
+    // checklist after Skip, Done, or Finish. Steps point at Overview, System
+    // Health, and the Grafana link.
+    const ONBOARDING_STORAGE_KEY = 'onboardingDone';
+    const ONBOARDING_STEPS = Object.freeze([
+        { id: 'overview', targetId: 'tabbtn-overview', tab: 'overview', title: 'Overview' },
+        { id: 'system', targetId: 'tabbtn-system', tab: 'system', title: 'System Health' },
+        { id: 'grafana', targetId: 'grafana-link', tab: null, title: 'Grafana' },
+    ]);
+    function onboardingIsDone(stored) {
+        if (stored == null) return false;
+        const s = String(stored).trim().toLowerCase();
+        return s !== '' && s !== '0' && s !== 'false';
+    }
+    function onboardingShouldShow(stored) {
+        return !onboardingIsDone(stored);
+    }
+    function onboardingClamp(index) {
+        const n = ONBOARDING_STEPS.length;
+        const i = Math.floor(Number(index));
+        if (!Number.isFinite(i) || i < 0) return 0;
+        if (i >= n) return n - 1;
+        return i;
+    }
+    function onboardingView(index, show, persist) {
+        const i = onboardingClamp(index);
+        const step = ONBOARDING_STEPS[i];
+        return {
+            show: !!show,
+            persist: !!persist,
+            index: i,
+            stepId: show ? step.id : null,
+            targetId: show ? step.targetId : null,
+            tab: show ? step.tab : null,
+            title: show ? step.title : null,
+            total: ONBOARDING_STEPS.length,
+        };
+    }
+    // action.type: show | next | prev | goto | skip | done.
+    // Skip, Done, and Next on the last step persist so the tour shows once.
+    function onboardingReduce(state, action) {
+        const index = onboardingClamp(state && state.index);
+        const kind = action && action.type;
+        if (kind === 'skip' || kind === 'done') return onboardingView(index, false, true);
+        if (kind === 'next') {
+            if (index >= ONBOARDING_STEPS.length - 1) return onboardingView(index, false, true);
+            return onboardingView(index + 1, true, false);
+        }
+        if (kind === 'prev') return onboardingView(index - 1, true, false);
+        if (kind === 'goto') {
+            const found = ONBOARDING_STEPS.findIndex(s => s.id === (action && action.id));
+            return onboardingView(found < 0 ? index : found, true, false);
+        }
+        return onboardingView(index, true, false);
+    }
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT, START_CRAWL_API_TITLE, jobApiEnabled, validateSeedUrl, startCrawlSubmitState, metricsSnapshotJson, metricsCopyToast, copyMetricsSnapshot, offlineShellStale, queueDepthView, queueDepthLevel, QUEUE_DEPTH_LEVELS, QUEUE_DEPTH_HOPS, parseDensity, nextDensity, shortcutMapEntries, ONBOARDING_STORAGE_KEY, ONBOARDING_STEPS, onboardingShouldShow, onboardingReduce };
 });
