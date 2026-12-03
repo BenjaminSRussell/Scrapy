@@ -305,6 +305,11 @@ Control Center records **TTFM** once: milliseconds from navigation until the fir
 - `window.__CC_TTFM__`: `{ name, durationMs, targetMs, withinTarget }`
 
 **Local target: under 2 seconds (2000ms) on a warm cache.** Warm cache means the dashboard HTML, CSS, and JS are already cached; metrics are still fetched from `/api/metrics`. A sample under 2000ms has `withinTarget: true`. A sample at or over 2000ms does not, and one console info line is logged. This is a local regression guard for the page, not a server SLO. Without `performance.now()`, the duration falls back to time since `app.js` started and no User Timing entries are written.
+## Language (#1007)
+
+The page footer has a language `<select>`. English (`en`) is the only enabled
+option; choosing it does not navigate, store a preference, or change
+`<html lang>`. Other languages are visible but disabled, labelled Coming soon.
 
 ## Threat model notes (#1046)
 
