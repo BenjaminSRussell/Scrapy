@@ -349,6 +349,8 @@ Do not introduce `innerHTML` writes of unescaped data.
 **CSP and headers (#245).** `serve.py` sends an enforcing
 `Content-Security-Policy`: `default-src 'self'`, scripts only from this origin and
 jsDelivr (Chart.js on load, and axe-core only if Accessibility audit is turned on; both pinned with an SRI `integrity` hash), `connect-src 'self'`,
+jsDelivr (Chart.js, pinned with an SRI `integrity` hash), `worker-src 'self'`
+(optional shell service worker, #1005), `connect-src 'self'`,
 `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Inline `<script>` is
 not allowed (feature flags live in `features.js`). Inline style attributes are, via
 `style-src 'unsafe-inline'`, until they move to CSS classes. It also sends
@@ -374,3 +376,16 @@ only) and keeps Submit disabled, with tooltip `Requires job API (#147)`, until
 `jobs` is strictly `true`. The profile select lists the sample profiles
 `uconn` and `example`. Turning the flag on does not POST a job; this page is
 still a stub and does not start a crawl.
+
+## Offline shell (#1005)
+
+`window.__CC_FEATURES__.sw` defaults to true. `app.js` then registers `/sw.js`
+(secure contexts only: localhost or HTTPS). The worker caches same-origin HTML,
+CSS, and JS, network-first, and falls back to that cache when the network fails,
+so a hard refresh still shows the last shell. `/api/metrics`, `/api/queues`,
+`/api/health`, and any `/metrics` URL are fetched with `cache: 'no-store'` and
+are never written to the Cache API. While `navigator.onLine` is false the page
+shows the offline banner and the stale-data badges, including before the first
+successful metrics fetch. Set `sw: false` in `features.js` (or set
+`__CC_FEATURES__.sw` before `app.js` loads) to skip registration. The cached
+shell is the static UI only; it does not include metric samples.

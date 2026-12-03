@@ -6,6 +6,8 @@ window.__CC_FEATURES__ = window.__CC_FEATURES__ || {
     // Job API (#147). Start-crawl Submit stays disabled until this is true (#999).
     jobs: false,
     dark: true,
-    sw: false,
+    // #1005: cache the shell (html/css/js) for an offline hard refresh.
+    // Metrics are never cached. Set false to skip service-worker registration.
+    sw: true,
     env: (window.__CC_ENV__ || 'local')
 };
