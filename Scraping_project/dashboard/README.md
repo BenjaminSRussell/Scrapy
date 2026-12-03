@@ -198,6 +198,13 @@ Control Center does not embed Grafana. The page is served from this origin (`:80
 
 The same uid is provisioned on the monitoring-profile Grafana at http://localhost:3000/d/ops-lag-depth-commits. Redis depth on the System tab (`/api/queues`) is the live key length. The Grafana panel is `redis_queue_length` from StatsD. They are the same frontier, two views.
 
+## Chart PNG export (#1018)
+
+Each chart card has a **Download PNG** button. The click reads that canvas with
+`canvas.toDataURL('image/png')` and saves a file named
+`<canvas-id>-YYYYMMDDTHHMMSSZ.png` (UTC). The refresh status region announces
+the filename. If the canvas cannot be read, nothing is downloaded.
+
 ## Connection state in the tab title (#945)
 
 The browser tab title is prefixed with the live state so a background tab still signals trouble:
