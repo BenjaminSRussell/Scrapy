@@ -370,6 +370,13 @@ Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore 
 ## Job detail drawer (#998)
 
 **Job details** (above the tabs) opens a right-side drawer. Status, Profile, Timestamps, and Actions are labeled placeholders only: nothing calls a jobs API, and Pause / Stop / Retry do not start or stop a crawl. Escape, Close, or a click on the backdrop dismisses it and returns focus to the button that opened it. The jobs list (#996) is a separate stub and is not wired up yet. Opening this drawer closes the stage drill-down panel if that panel is open.
+## Crawl profile picker (#1001)
+
+Above the tabs, a combobox chooses the crawl profile before a job is started.
+The list is **mock** (UConn, UConn Today, Sandbox) and each row plus the field
+carries a `mock` badge until `GET /api/profiles` exists. The picker does not
+call that path and does not start a crawl. Arrow keys, Home, End, Enter, Space,
+and Escape operate it; the choice is stored in `localStorage` as `cc.siteProfile`.
 
 ## Threat model notes (#1046)
 

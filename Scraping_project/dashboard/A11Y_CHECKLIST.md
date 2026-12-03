@@ -3,6 +3,7 @@
 Use for every dashboard PR:
 
 - [x] All controls reachable and operable by keyboard (Tab / Shift+Tab / Enter / Space) — Tabs follow the WAI-ARIA tabs pattern: roving tabindex, Arrow/Home/End (#153). `?` opens the shortcut map when focus is not in a field; Esc or Close dismisses it (#1008)
+- [x] All controls reachable and operable by keyboard (Tab / Shift+Tab / Enter / Space) — Tabs follow the WAI-ARIA tabs pattern: roving tabindex, Arrow/Home/End (#153). The crawl profile picker is a select-only combobox: Arrow/Home/End move, Enter/Space choose, Escape closes (#1001).
 - [x] Visible focus indicator on every interactive element — `:focus-visible` rings outside forced-colors too (#343)
 - [ ] Buttons/links have accessible names (text or `aria-label`)
 - [ ] Toggle buttons expose `aria-pressed`; tabs expose `aria-selected`

@@ -3261,6 +3261,7 @@ function initialize() {
     applyGrafanaLink();
     setupFirstRunWizard();
     renderConnectionPopover();
+    if (typeof mountProfilePicker === 'function') mountProfilePicker(document); // #1001
     setupTabs();
     setupActivitySearch();
     setupStageDrilldown();
