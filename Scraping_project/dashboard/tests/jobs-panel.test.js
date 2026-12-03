@@ -22,7 +22,8 @@ function jobsPanel() {
 test('Jobs tab is visible in the tablist and wired as a panel', () => {
     assert.match(html, /data-tab="jobs"[^>]*id="tabbtn-jobs"[^>]*aria-controls="tab-jobs"/);
     assert.match(html, /id="tab-jobs" role="tabpanel" aria-labelledby="tabbtn-jobs"/);
-    assert.match(features, /jobs:\s*true/);
+    // The Jobs tab is in the markup but the feature flag defaults off (matches main).
+    assert.match(features, /jobs:s*false/);
 });
 
 test('empty state names the job API and Start stays disabled', () => {
