@@ -35,7 +35,10 @@ class TestKafkaLabelConsistency(unittest.TestCase):
                         for target in panel["targets"]:
                             if "expr" in target:
                                 for metric in KAFKA_CONSUMER_METRICS:
-                                    # The *_max series is the per-group aggregate (group label by design).
+                                    # kafka_consumergroup_lag_max is a recording rule,
+                                    # `max by (topic, group)` over kafka_consumer_records_lag
+                                    # (monitoring/recording_rules.yml). It has no client_id;
+                                    # group is its only consumer label, so it is exempt.
                                     if metric in target["expr"] and f"{metric}_max" not in target["expr"]:
                                         is_kafka_panel = True
                                         break
