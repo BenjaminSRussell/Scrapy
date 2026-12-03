@@ -369,6 +369,48 @@ def queue_depths(client, keys) -> list[dict]:
     return out
 
 
+# #656 (opt-in): live metrics over Server-Sent Events. Off unless CC_SSE is set,
+# so the default server opens no long-lived threads. Each open stream holds one
+# request thread; CC_SSE_MAX caps them and SSE_MAX_LIFETIME_S ends a stream so
+# EventSource reconnects and the count is re-checked.
+SSE_MAX_LIFETIME_S = 600.0
+_SSE_LOCK = threading.Lock()
+_sse_open = 0
+
+
+def sse_enabled_from_env(env) -> bool:
+    return str(env.get("CC_SSE", "")).strip().lower() in ("1", "on", "true", "yes")
+
+
+def sse_interval_from_env(env) -> float:
+    return min(max(_env_float(env, "CC_SSE_INTERVAL", 2.0), 0.5), 60.0)
+
+
+def sse_max_from_env(env) -> int:
+    try:
+        n = int(env.get("CC_SSE_MAX", 8))
+    except (TypeError, ValueError):
+        raise SystemExit(f"invalid CC_SSE_MAX: {env.get('CC_SSE_MAX')!r}") from None
+    if n < 1:
+        raise SystemExit(f"invalid CC_SSE_MAX: {env.get('CC_SSE_MAX')!r}")
+    return min(n, 1000)
+
+
+def _sse_acquire(limit: int) -> bool:
+    global _sse_open
+    with _SSE_LOCK:
+        if _sse_open >= limit:
+            return False
+        _sse_open += 1
+        return True
+
+
+def _sse_release() -> None:
+    global _sse_open
+    with _SSE_LOCK:
+        _sse_open = max(0, _sse_open - 1)
+
+
 class DashboardHandler(http.server.SimpleHTTPRequestHandler):
     """Custom request handler for dashboard files."""
 
@@ -385,6 +427,9 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
     queue_keys: tuple[str, ...] | None = None
     grafana_url: str | None = None
     alert_webhook: str | None = None
+    sse_enabled: bool = False
+    sse_interval: float = 2.0
+    sse_max: int = 8
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(self.root), **kwargs)
@@ -402,6 +447,9 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         cls.queue_keys = queue_keys(env)
         cls.grafana_url = grafana_base_url(env)
         cls.alert_webhook = alert_webhook_url(env)
+        cls.sse_enabled = sse_enabled_from_env(env)
+        cls.sse_interval = sse_interval_from_env(env)
+        cls.sse_max = sse_max_from_env(env)
 
     def _cfg(self):
         if self.auth is None:
@@ -513,6 +561,33 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             return
         self._send_bytes(200, body, "text/plain; version=0.0.4; charset=utf-8")
 
+    def _api_metrics_stream(self) -> None:
+        if not self.sse_enabled:
+            self._send_bytes(404, b"Live metrics stream is off (set CC_SSE=1)\n", "text/plain; charset=utf-8")
+            return
+        if not _sse_acquire(self.sse_max):
+            self._send_bytes(503, b"Too many live metrics streams\n", "text/plain; charset=utf-8")
+            return
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            deadline = time.monotonic() + SSE_MAX_LIFETIME_S
+            while time.monotonic() < deadline:
+                try:
+                    body = fetch_upstream(self.metrics_upstream or DEFAULT_METRICS_UPSTREAM, self.upstream_timeout)
+                    event, data = "metrics", body.decode("utf-8", "replace")
+                except (OSError, ValueError, urllib.error.URLError) as e:
+                    event, data = "upstream", type(e).__name__
+                self.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+                time.sleep(self.sse_interval)
+        except OSError:
+            pass  # client went away; EventSource reconnects on its own
+        finally:
+            _sse_release()
+
     def _api_health(self) -> None:
         try:
             fetch_upstream(self.metrics_upstream or DEFAULT_METRICS_UPSTREAM, self.upstream_timeout)
@@ -568,7 +643,8 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         self._send_json(200 if delivered else 502, {"ok": delivered, "status": status})
 
     API_ROUTES = {"/api/metrics": "_api_metrics", "/api/health": "_api_health", "/api/queues": "_api_queues",
-                  "/api/first-run": "_api_first_run"}
+                  "/api/first-run": "_api_first_run",
+                  "/api/metrics/stream": "_api_metrics_stream"}
 
     # #404: first-run wizard state and actions.
     first_run_flag = FIRST_RUN_FLAG
@@ -785,6 +861,8 @@ def main(argv=None):
     print(f"🔐 Auth:       {'on' if DashboardHandler.auth and DashboardHandler.auth.enabled else 'off (CC_AUTH_TOKEN / CC_BASIC_AUTH)'}")
     print(f"📉 Analytics:  Grafana {GRAFANA_MONITORING_URL} (monitoring profile)")
     print(f"📉 Pack:       Grafana {GRAFANA_PACK_URL} (observability pack; not {GRAFANA_MONITORING_URL})")
+    sse_note = "on (CC_SSE=1)" if DashboardHandler.sse_enabled else "off (set CC_SSE=1)"
+    print(f"📡 Live:       /api/metrics/stream  ({sse_note})")
     print()
     print("Purpose:")
     print("  - Real-time pipeline monitoring")
