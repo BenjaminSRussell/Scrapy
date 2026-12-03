@@ -22,6 +22,7 @@ Use for every dashboard PR:
 - [x] Forced-colors / Windows High Contrast: cards, tabs, active stage and status stay distinguishable via borders and system colours (`@media (forced-colors: active)`, #982)
 - [x] Landmarks (`header`, `nav`, `main`, `footer`) and an h1 → h2 heading outline (#332). The operator footer lives in the refresh bar, outside the tab panels, so it stays visible on every tab (#970).
 - [x] Decorative icons are inline SVG with `aria-hidden`; tabs, health tiles, and the title mark do not use emoji glyphs (#1049)
+- [x] Job/config text inputs and selects are 44px tall, and each label is tied with `for`/`id` (#993)
 - [x] Loading, stale and error states are text, not just colour or zeros (#351, #352, #362)
 - [x] Job-history sort headers are buttons inside `<th>` with `aria-sort`. Tab to a header; Enter or Space cycles ascending, then descending, then unsorted; Arrow Left/Right move between headers without wrapping; Home/End jump to the ends. Empty tables keep the header and a text row (#1023).
 - [x] `dir=rtl` keeps the topbar and tabs usable — logical inline margins; arrow keys follow the writing direction. Smoke test in README (#1026)
