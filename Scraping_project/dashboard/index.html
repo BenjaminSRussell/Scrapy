@@ -1401,7 +1401,10 @@
                 background: Canvas;
                 color: CanvasText;
             }
-            .jobs-empty {
+            .jobs-empty,
+            .metrics-copy-toast {
+                background: Canvas;
+                color: CanvasText;
                 border: 1px solid CanvasText;
             }
             /* Chart.js paints fixed colours on canvas; keep its light backdrop
@@ -2005,6 +2008,28 @@
         .job-stop-dialog::backdrop {
             background: rgba(17, 24, 39, 0.55);
         }
+        /* #1019: transient confirmation after copying the metrics snapshot. */
+        .metrics-copy-toast {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 5.5rem;
+            z-index: 1100;
+            max-width: min(24rem, calc(100vw - 2rem));
+            padding: 0.65rem 0.9rem;
+            border-radius: 0.5rem;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #047857;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .metrics-copy-toast.is-error {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border-color: #b91c1c;
+        }
+        .metrics-copy-toast[hidden] { display: none; }
     </style>
 </head>
 <body>
@@ -2774,6 +2799,7 @@
             <button type="button" id="pause-refresh" class="btn" aria-pressed="false" aria-label="Pause auto-refresh">Pause</button>
             <a class="refresh-info plans-link" href="plans.html">Plans</a>
             <span class="refresh-info" id="cc-version" title="Control Center build">v—</span>
+            <button type="button" id="copy-metrics-json" class="btn" aria-label="Copy last metrics snapshot as JSON">Copy metrics JSON</button>
             <button type="button" id="manual-refresh" class="btn" aria-label="Refresh metrics now">Refresh now</button>
             <footer class="cc-footer" id="cc-footer">
                 <span id="cc-footer-version" title="Control Center version and build (CC_VERSION or git describe)">v—</span>
@@ -2821,6 +2847,7 @@
                 </label>
             </div>
         </div>
+        <div id="metrics-copy-toast" class="metrics-copy-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     </main>
 
     <footer class="cc-product-note">
