@@ -14,6 +14,8 @@ One Compose file (`docker-compose.yml`) plus an observability overlay. The obsol
 | `ml`, `full` | `stage4-worker` only (torch / OCR image). Redis is on these profiles too so the worker can start |
 | `observability` | Loki, Jaeger, OpenTelemetry collector in `docker-compose.observability.yml`. Prometheus, Grafana, and StatsD in that file have no profile and start on a bare `up` |
 | `search` | OpenSearch on `127.0.0.1:9200` for the gold-summary index (#687). The exporter stays off until `SEARCH_EXPORT_ENABLED=1` or `--enable` |
+| `observability` | Loki, Jaeger, OpenTelemetry collector in `docker-compose.observability.yml` |
+| `backup` | MinIO only (#706). S3 API on `127.0.0.1:9000`, console on `127.0.0.1:9001`. Not started by core, `python start.py`, or `make docker-up` |
 
 All services share `scraper-network`. The overlay is not a second copy of those services inside `docker-compose.yml`.
 
@@ -71,6 +73,9 @@ docker compose --profile ml up -d stage4-worker
 
 # OpenSearch only. Does not export summaries (that script stays off).
 docker compose --profile search up -d opensearch
+# MinIO for off-box backups (#706). Does not start the pipeline.
+# Credentials and restore: scripts/README.md and .env.example.
+docker compose --profile backup up -d minio
 ```
 
 ## Secrets
@@ -88,6 +93,8 @@ docker compose --profile search up -d opensearch
 | Postgres | 5432 |
 | Kafka | `127.0.0.1:9092` |
 | Schema Registry | `127.0.0.1:8081` |
+| MinIO S3 (`backup` profile) | `127.0.0.1:9000` |
+| MinIO console (`backup` profile) | `127.0.0.1:9001` |
 | Loki | 3100 |
 | Jaeger UI | 16686 |
 | OTLP gRPC/HTTP | 4317 / 4318 |
