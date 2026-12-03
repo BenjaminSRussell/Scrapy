@@ -2,8 +2,12 @@
 """
 Pipeline Control Center - Dashboard Server
 
-Serves the custom monitoring dashboard on port 8080.
-This is completely separate from Grafana (CC_GRAFANA_URL, default http://localhost:3000/).
+Serves the ops Control Center on port 8080. It is not Grafana.
+
+Documented Grafana origins (COMPOSE.md / root README), one pair for both
+this banner and the page chrome (#947):
+- Monitoring profile (python start.py): http://localhost:3000
+- Observability pack: http://127.0.0.1:3001
 
 Purpose:
 - Real-time operational monitoring
@@ -11,11 +15,7 @@ Purpose:
 - System health checks
 - Activity logging
 
-Grafana Purpose (Different):
-- Historical analytics
-- Custom queries
-- Advanced visualizations
-- Alert management
+Grafana is analytics (history, queries, alerts), on the URLs above.
 """
 
 import argparse
@@ -35,25 +35,31 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 
 # #735: loopback by default. Containers/LAN must opt in explicitly
 # (CC_HOST=0.0.0.0 or --host 0.0.0.0), which prints a warning.
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080
 PORT = DEFAULT_PORT  # kept for backwards compatibility
+# #947: same strings as the Control Center chrome. Monitoring-profile Grafana
+# is the product URL (root README, start.py, COMPOSE.md). The pack is the other.
+GRAFANA_MONITORING_URL = "http://localhost:3000"
+GRAFANA_PACK_URL = "http://127.0.0.1:3001"
 WILDCARD_HOSTS = frozenset({"", "0.0.0.0", "::", "[::]"})
 DASHBOARD_DIR = Path(__file__).parent
-# #721: only dashboard assets are served; source, tests, docs and dotfiles are 404.
-ALLOWED_SUFFIXES = frozenset({".html", ".js", ".css", ".map", ".png", ".svg", ".ico", ".jpg", ".jpeg",
-                              ".gif", ".webp", ".woff", ".woff2", ".json", ".txt"})
+# #721/#990: only these static types are served. Backups, docs, source, and
+# other extensions are 404 so a guessed path cannot read them.
+ALLOWED_SUFFIXES = frozenset({".html", ".js", ".css", ".svg", ".png", ".ico", ".map"})
 DENIED_DIRS = frozenset({"tests", "__pycache__", "node_modules"})
 
 # #245: enforcing CSP. index.html has no inline <script> (feature flags live in
 # features.js); inline style attributes remain, hence style-src 'unsafe-inline'.
-# Chart.js is the only third-party script. connect-src is same-origin: metrics go
-# through /api/metrics (#400). Extra origins (e.g. a cross-origin ?metrics= URL)
-# must be allowed explicitly with CC_CONNECT_SRC.
+# Chart.js loads from jsDelivr. Accessibility audit mode (#950) may also load
+# axe-core from that host when an operator turns it on; the page still audits
+# with built-in checks if that script is blocked. connect-src is same-origin:
+# metrics go through /api/metrics (#400). Extra origins (e.g. a cross-origin
+# ?metrics= URL) must be allowed explicitly with CC_CONNECT_SRC.
 CSP_BASE = {
     "default-src": "'self'",
     "script-src": "'self' https://cdn.jsdelivr.net",
@@ -73,6 +79,19 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Cross-Origin-Opener-Policy": "same-origin",
 }
+
+# #969: HTML, the generated version script, and /api/* stay uncached. Other CSS/JS/
+# images/fonts are reusable across a refresh. A content hash in the file name
+# (app.a1b2c3d4.js) or ?v= / ?ver= / ?version= / ?hash= is immutable for a year.
+NO_STORE = "no-cache, no-store, must-revalidate"
+SHORT_CACHE = "public, max-age=300"
+IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
+_CACHEABLE_SUFFIXES = frozenset({
+    ".js", ".css", ".map", ".png", ".svg", ".ico", ".jpg", ".jpeg",
+    ".gif", ".webp", ".woff", ".woff2",
+})
+_VERSION_QUERY_KEYS = frozenset({"v", "ver", "version", "hash"})
+_HASH_SPLIT = ".-_"
 
 # #400: Prometheus-format metrics are fetched server-side, so the browser only
 # talks to this origin.
@@ -296,6 +315,46 @@ def queue_keys(env=None) -> tuple[str, ...]:
     return tuple(k.strip() for k in raw.split(",") if k.strip())
 
 
+def _filename_has_hash(name: str) -> bool:
+    """True when a bundler token in the stem is 8+ hex digits (app.a1b2c3d4.js)."""
+    stem = Path(name).stem
+    token: list[str] = []
+    tokens: list[str] = []
+    for ch in stem:
+        if ch in _HASH_SPLIT:
+            if token:
+                tokens.append("".join(token))
+                token = []
+        else:
+            token.append(ch)
+    if token:
+        tokens.append("".join(token))
+    hexdigits = set("0123456789abcdef")
+    return any(len(part) >= 8 and set(part.lower()) <= hexdigits for part in tokens)
+
+
+def _versioned_query(query: str) -> bool:
+    for key, values in parse_qs(query, keep_blank_values=True).items():
+        if key.lower() in _VERSION_QUERY_KEYS and any(v.strip() for v in values):
+            return True
+    return False
+
+
+def cache_control_for(url_path: str) -> str:
+    """Cache-Control for one dashboard URL. Does not apply to error responses."""
+    split = urlsplit(url_path or "/")
+    path = split.path or "/"
+    if path == "/":
+        path = "/index.html"
+    name = path.rsplit("/", 1)[-1]
+    suffix = Path(name).suffix.lower()
+    if path.startswith("/api/") or suffix == ".html" or name == "version.js" or suffix not in _CACHEABLE_SUFFIXES:
+        return NO_STORE
+    if _versioned_query(split.query) or _filename_has_hash(name):
+        return IMMUTABLE_CACHE
+    return SHORT_CACHE
+
+
 def queue_depths(client, keys) -> list[dict]:
     """Type-aware depth per key (LLEN/ZCARD/SCARD/XLEN/HLEN); a missing key is 0."""
     out = []
@@ -346,14 +405,22 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         if self.auth is None:
             type(self).configure()
 
-    def list_directory(self, path):  # noqa: ARG002 - no directory listings (#721)
+    def list_directory(self, path):  # noqa: ARG002 - no directory listings (#721/#990)
         self.send_error(404, "Not Found")
         return None
 
     def _is_servable(self, url_path: str) -> bool:
-        parts = [p for p in url_path.split("?", 1)[0].split("#", 1)[0].split("/") if p]
+        # Decode first so %2Esecret.html is still a dotfile (#990).
+        raw = url_path.split("?", 1)[0].split("#", 1)[0]
+        try:
+            decoded = unquote(raw, errors="strict")
+        except UnicodeDecodeError:
+            return False
+        if "\x00" in decoded:
+            return False
+        parts = [p for p in decoded.split("/") if p]
         if not parts:
-            return True
+            return True  # "/" is rewritten to /index.html
         if any(p.startswith(".") or p in DENIED_DIRS for p in parts):
             return False
         return Path(parts[-1]).suffix.lower() in ALLOWED_SUFFIXES
@@ -370,6 +437,11 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             return None
         return super().send_head()
 
+    def send_response(self, code, message=None):
+        # A 404/401 must not be stored as if it were a fingerprinted asset (#969).
+        self._status_code = int(code)
+        super().send_response(code, message)
+
     def end_headers(self):
         self._cfg()
         origin = (self.headers.get("Origin") or "").rstrip("/") if self.headers else ""
@@ -381,7 +453,12 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         if self.cors_origins:
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        code = getattr(self, "_status_code", 200)
+        if code >= 400 or getattr(self, "command", "") == "OPTIONS":
+            cache = NO_STORE
+        else:
+            cache = cache_control_for(getattr(self, "path", "/") or "/")
+        self.send_header("Cache-Control", cache)
         self.send_header("Content-Security-Policy", self.csp or build_csp({}))
         for name, value in SECURITY_HEADERS.items():
             self.send_header(name, value)
@@ -701,10 +778,11 @@ def main(argv=None):
     print("🎛️  PIPELINE CONTROL CENTER")
     print("=" * 80)
     print()
-    print(f"📊 Dashboard:  http://{shown}:{port}")
+    print(f"📊 Dashboard:  http://{shown}:{port}  (ops Control Center, not Grafana)")
     print(f"📈 Metrics:    /api/metrics -> {DashboardHandler.metrics_upstream}  (METRICS_UPSTREAM)")
     print(f"🔐 Auth:       {'on' if DashboardHandler.auth and DashboardHandler.auth.enabled else 'off (CC_AUTH_TOKEN / CC_BASIC_AUTH)'}")
-    print(f"📉 Grafana:    {DashboardHandler.grafana_url or grafana_base_url()} (separate analytics)")
+    print(f"📉 Analytics:  Grafana {GRAFANA_MONITORING_URL} (monitoring profile)")
+    print(f"📉 Pack:       Grafana {GRAFANA_PACK_URL} (observability pack; not {GRAFANA_MONITORING_URL})")
     print()
     print("Purpose:")
     print("  - Real-time pipeline monitoring")
@@ -712,7 +790,7 @@ def main(argv=None):
     print("  - System health indicators")
     print("  - Activity logging")
     print()
-    print("Note: This dashboard is for OPERATIONS, Grafana is for ANALYTICS")
+    print("Note: This dashboard is for OPERATIONS. Grafana is for ANALYTICS.")
     print()
     print("Press Ctrl+C to stop the server")
     print("=" * 80)

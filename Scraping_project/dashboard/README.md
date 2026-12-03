@@ -69,11 +69,18 @@ the failure policy.
 - Bind address (#735): `127.0.0.1:8080` by default. Override with `--host/--port` or
   `CC_HOST`/`CC_PORT`. A wildcard bind (`--host 0.0.0.0`, e.g. inside a container) must be
   explicit and prints a warning.
-- Only dashboard assets are served (#721): `.html/.js/.css/images/fonts/.json/.map/.txt`.
-  Missing files, directory listings, dotfiles, `tests/` and source/docs (`serve.py`, `*.md`)
-  return a plain 404 that never includes filesystem paths.
+- Only these static types are served (#721, #990): `.html`, `.js`, `.css`, `.svg`, `.png`, `.ico`, `.map`.
+  Other extensions (including `.json`, `.txt`, fonts, images outside that list, and backups),
+  missing files, directory listings, dotfiles, `tests/`, and source/docs (`serve.py`, `*.md`)
+  return a plain 404 that never includes filesystem paths. A percent-encoded leading dot is still a dotfile.
 - Version watermark: `CC_VERSION` env or `git describe` via `/version.js`.
 - Footer (#970): the same version string, the clock time of the last successful metrics fetch (stays put when a poll fails), and links to raw metrics (`http://127.0.0.1:9090/metrics`) and Compose Grafana (`http://127.0.0.1:3000/`). It is a row of the refresh bar, so it is on every tab. The observability-pack Grafana remains `http://127.0.0.1:3001` (see below).
+- Cache (#969): HTML, `/version.js`, and `/api/*` send `Cache-Control: no-store`
+  so a reload always sees the current page and live data. CSS, JS, images, and
+  fonts are `public, max-age=300` (reusable across a refresh, not pinned for a
+  deploy). A content hash in the file name (`app.a1b2c3d4.js`) or a `?v=`,
+  `?ver=`, `?version=`, or `?hash=` query is `public, max-age=31536000, immutable`.
+  Error and `OPTIONS` responses stay `no-store`.
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
@@ -142,6 +149,12 @@ gate (fonts and Chrome builds differ), and it is not part of `node --test`.
 | Where it is produced | Optional workflow [`.github/workflows/ci-dashboard-visual.yml`](../../.github/workflows/ci-dashboard-visual.yml): pull requests that touch this directory, or Actions → Run workflow. `continue-on-error: true`, so a capture failure does not fail the dashboard unit tests. The artifact is kept 14 days. It does not run on every push to `main`. |
 | Regenerate locally | `python Scraping_project/dashboard/overview_screenshot.py --channel chrome` (or bundled Chromium after `python -m playwright install chromium`). Default path: `Scraping_project/dashboard/visual/overview.png` (gitignored). Needs `playwright==1.55.0`, already pinned for the JS spider. |
 
+## Color scheme (#946)
+
+The page is light unless the operating system asks for dark (`prefers-color-scheme: dark`). **Dark mode** in the top bar is a toggle (`aria-pressed`) that stores `light` or `dark` in `localStorage` under `cc.colorScheme`. With no stored value, changing the system scheme updates the page, including chart colours. A stored value wins over the system until it is changed again.
+
+`features.js` can force the light scheme with `dark: false` (the toggle is hidden). Chart.js does not read CSS variables, so series, axis ticks, grid lines, and the previous-hour baseline are repainted from `chartPalette()` when the scheme changes. The top bar gradient stays the same blue-to-purple in both schemes.
+
 ## Comparison mode (#1035)
 
 The refresh-bar toggle **Compare to previous hour** overlays a dashed baseline on the throughput, URLs, pages, and summaries line charts (not the stage bar or routing doughnut). The choice is remembered in `localStorage` (`cc.comparePrevHour`).
@@ -156,9 +169,19 @@ The metrics feed does not publish hour averages yet, so the overlay is a labeled
 | URLs/min | `stage1_urls_per_min_prev_hour_avg` |
 | Pages/min | `stage2_pages_per_min_prev_hour_avg` |
 
+## Accessibility audit (#950)
+
+The refresh-bar toggle **Accessibility audit** is off until an operator turns it on. It does not run on a timer and it does not scrape.
+
+Turning it on scans the current page once and outlines each flagged node (`.cc-a11y-hit`). Serious and critical findings use a red outline; other findings use an amber outline. The impact word is also text in the list under the bar, so the result is not colour alone. `#a11y-audit-status` (polite) announces the count. Choose a row to scroll that node into view. Turn the toggle off to clear the outlines. The scan is a snapshot: turn it off and on to run it again.
+
+**axe-core is optional.** The first scan tries to load `axe-core@4.14.0` from jsDelivr (`axe.min.js`, pinned with SRI). That host is already allowed by `script-src`. If the script is missing, blocked, or `axe.run` throws, the outline and the list still show the built-in checks (missing alt, unnamed buttons and links, unlabelled fields, empty headings, `tabindex` greater than 0, duplicate ids, focusable `aria-hidden`, untitled documents and frames). The status line says whether axe-core was included.
+
+**Export audit report** stays disabled until a scan finishes, then downloads `a11y-audit.json` (count, axe-core state, and one object per finding). Nothing is stored in `localStorage`.
+
 ## Grafana deep links (#1097)
 
-Control Center does not embed Grafana. The page is served from this origin (`:8080`) and Grafana is another origin (`:3000` for the monitoring profile, `:3001` for the observability pack), so an iframe would fight the CSP and would not be a supported embed. Open the pack in the browser instead:
+Control Center does not embed Grafana. The page is served from this origin (`:8080`) and Grafana is another origin (`:3000` for the monitoring profile, `:3001` for the observability pack), so an iframe would fight the CSP and would not be a supported embed. The topbar link **Analytics: Grafana** is http://localhost:3000, the same URL as the root README and `python start.py`. The links below are the observability pack at http://127.0.0.1:3001, a second Grafana, not a substitute for port 3000 and not this page (#947):
 
 | Panel | URL |
 |---|---|
@@ -189,6 +212,10 @@ The System tab Settings panel lists every Prometheus series the page reads and t
 ## Danger sound (#1037)
 
 The Activity log has a **Sound on danger** checkbox. It is unchecked until an operator turns it on, and that choice is stored in `localStorage` under `cc.dangerSound`. When it is on, a new `danger` activity row plays a short tone (Web Audio, no audio file). The same message is not chimed again inside the screen-reader repeat window. Success, warning, info, and timeout rows never play a sound. `prefers-reduced-motion: reduce`, or a `prefers-muted` media preference, keeps the page silent even if the box is checked.
+
+## Leave guard (#973)
+
+The Activity log has a **Confirm before leaving on error** checkbox. It is unchecked until an operator turns it on, and that choice is stored in `localStorage` under `cc.leaveGuard`. When it is on, leaving the tab shows the browser's confirmation dialog while the metrics connection is ERROR (`never` or `offline` in `connectionState()`), or while one of the newest 10 activity rows is a live `danger` item. Rows restored from before a reload do not count. Success, warning, info, and timeout rows do not count on their own. The dialog is the browser's generic leave prompt; the page does not choose the wording.
 
 ## Scrape targets (#1052)
 
@@ -292,6 +319,9 @@ Then check:
 - Metrics: label/value rows and fallback tables stay aligned to the writing direction. Activity export actions sit at the inline-end; the activity stripe stays on the inline-start edge.
 
 Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore the normal layout. This is not a translation.
+## Job detail drawer (#998)
+
+**Job details** (above the tabs) opens a right-side drawer. Status, Profile, Timestamps, and Actions are labeled placeholders only: nothing calls a jobs API, and Pause / Stop / Retry do not start or stop a crawl. Escape, Close, or a click on the backdrop dismisses it and returns focus to the button that opened it. The jobs list (#996) is a separate stub and is not wired up yet. Opening this drawer closes the stage drill-down panel if that panel is open.
 
 ## Threat model notes (#1046)
 
@@ -304,7 +334,7 @@ Do not introduce `innerHTML` writes of unescaped data.
 
 **CSP and headers (#245).** `serve.py` sends an enforcing
 `Content-Security-Policy`: `default-src 'self'`, scripts only from this origin and
-jsDelivr (Chart.js, pinned with an SRI `integrity` hash), `connect-src 'self'`,
+jsDelivr (Chart.js on load, and axe-core only if Accessibility audit is turned on; both pinned with an SRI `integrity` hash), `connect-src 'self'`,
 `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Inline `<script>` is
 not allowed (feature flags live in `features.js`). Inline style attributes are, via
 `style-src 'unsafe-inline'`, until they move to CSS classes. It also sends

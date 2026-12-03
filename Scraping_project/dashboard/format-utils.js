@@ -254,6 +254,13 @@
         if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
         return Math.round(num).toLocaleString('en-US');
     }
+    // #965: chart hover keeps the full value. Axis ticks use formatNumber (K/M).
+    function formatPreciseNumber(num) {
+        if (num === null || num === undefined || num === '') return '';
+        const n = Number(num);
+        if (!Number.isFinite(n)) return '';
+        return n.toLocaleString('en-US', { maximumFractionDigits: 20, useGrouping: true });
+    }
     function formatBytes(bytes) {
         bytes = Number(bytes) || 0;
         if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + ' GB';
@@ -638,6 +645,35 @@
         if (o.announced === false) return { play: false, reason: 'repeat' };
         return { play: true, reason: 'danger' };
     }
+    // #973: confirm-before-leave is opt-in. Missing or unrecognised storage stays off.
+    function parseLeaveGuardEnabled(stored) {
+        return parseDangerSoundEnabled(stored);
+    }
+    // Newest-first activity log. A danger row inside this window is live error
+    // context. Rows restored from before a reload are stale and do not count.
+    const LEAVE_GUARD_RECENT = 10;
+    function leaveGuardStatusIsError(status) {
+        const s = String(status == null ? '' : status).trim();
+        if (s === 'never' || s === 'offline' || s === 'error') return true;
+        return s.indexOf('ERROR') === 0;
+    }
+    function leaveGuardShouldPrompt(opts) {
+        const o = opts || {};
+        if (!parseLeaveGuardEnabled(o.enabled)) return { prompt: false, reason: 'off' };
+        if (leaveGuardStatusIsError(o.status)) return { prompt: true, reason: 'error' };
+        const items = Array.isArray(o.activityLog) ? o.activityLog : [];
+        let windowSize = LEAVE_GUARD_RECENT;
+        if (o.recent != null) {
+            const n = Math.floor(Number(o.recent));
+            windowSize = Number.isFinite(n) && n >= 0 ? n : LEAVE_GUARD_RECENT;
+        }
+        for (let i = 0; i < items.length && i < windowSize; i++) {
+            const item = items[i];
+            if (!item || item.restored) continue;
+            if (String(item.type || '') === 'danger') return { prompt: true, reason: 'danger' };
+        }
+        return { prompt: false, reason: 'clear' };
+    }
     // #767: a timed-out metrics request is its own activity type, not a generic error.
     function metricsFailureActivity(error, timeoutMs) {
         if (error && error.timedOut) {
@@ -700,6 +736,13 @@
         const t = Math.max(0, Math.floor(Number(total) || 0));
         if (n === 0) return `No activity matches "${q}".`;
         return `Showing ${n} of ${t}`;
+    }
+    // #961: cleared or unused feeds. A non-empty log that a chip or a search
+    // filters down to nothing is not this case.
+    const ACTIVITY_EMPTY_COPY = 'No activity yet';
+    function activityEmptyCopy(logLength) {
+        if (typeof logLength !== 'number' || !Number.isFinite(logLength) || logLength > 0) return null;
+        return ACTIVITY_EMPTY_COPY;
     }
     // #503: on-screen hint text for the digit shortcuts.
     function shortcutHintText(tabCount) {
@@ -1586,5 +1629,52 @@
         return sampled;
     }
 
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates };
+    // #946: explicit "light" / "dark" wins; anything else follows the system.
+    function parseStoredColorScheme(value) {
+        return value === 'dark' || value === 'light' ? value : null;
+    }
+    function resolveColorScheme(stored, systemDark, featureEnabled) {
+        if (featureEnabled === false) return 'light';
+        const explicit = parseStoredColorScheme(stored);
+        if (explicit) return explicit;
+        return systemDark ? 'dark' : 'light';
+    }
+    // Light series are the original Chart.js colours. On a #1e293b card the
+    // light blue and purple are under 3:1, so the dark palette is lighter.
+    const CHART_PALETTE_LIGHT = {
+        blue: 'rgb(37, 99, 235)',
+        blueFill: 'rgba(37, 99, 235, 0.1)',
+        purple: 'rgb(124, 58, 237)',
+        purpleFill: 'rgba(124, 58, 237, 0.1)',
+        green: 'rgb(16, 185, 129)',
+        greenFill: 'rgba(16, 185, 129, 0.1)',
+        amber: 'rgb(245, 158, 11)',
+        blueBar: 'rgba(37, 99, 235, 0.7)',
+        purpleBar: 'rgba(124, 58, 237, 0.7)',
+        greenBar: 'rgba(16, 185, 129, 0.7)',
+        amberBar: 'rgba(245, 158, 11, 0.7)',
+        tick: '#374151',
+        grid: 'rgba(55, 65, 81, 0.2)',
+        baseline: '#475569',
+    };
+    const CHART_PALETTE_DARK = {
+        blue: '#93c5fd',
+        blueFill: 'rgba(147, 197, 253, 0.22)',
+        purple: '#c4b5fd',
+        purpleFill: 'rgba(196, 181, 253, 0.22)',
+        green: '#6ee7b7',
+        greenFill: 'rgba(110, 231, 183, 0.22)',
+        amber: '#fcd34d',
+        blueBar: 'rgba(147, 197, 253, 0.85)',
+        purpleBar: 'rgba(196, 181, 253, 0.85)',
+        greenBar: 'rgba(110, 231, 183, 0.85)',
+        amberBar: 'rgba(252, 211, 77, 0.85)',
+        tick: '#e2e8f0',
+        grid: 'rgba(226, 232, 240, 0.28)',
+        baseline: '#cbd5e1',
+    };
+    function chartPalette(theme) {
+        return Object.assign({}, theme === 'dark' ? CHART_PALETTE_DARK : CHART_PALETTE_LIGHT);
+    }
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT };
 });
