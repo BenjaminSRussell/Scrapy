@@ -2,7 +2,8 @@
 
 Use for every dashboard PR:
 
-- [x] All controls reachable and operable by keyboard (Tab / Shift+Tab / Enter / Space) — Tabs follow the WAI-ARIA tabs pattern: roving tabindex, Arrow/Home/End (#153)
+- [x] All controls reachable and operable by keyboard (Tab / Shift+Tab / Enter / Space) — Tabs follow the WAI-ARIA tabs pattern: roving tabindex, Arrow/Home/End (#153). `?` opens the shortcut map when focus is not in a field; Esc or Close dismisses it (#1008)
+- [x] All controls reachable and operable by keyboard (Tab / Shift+Tab / Enter / Space) — Tabs follow the WAI-ARIA tabs pattern: roving tabindex, Arrow/Home/End (#153). The crawl profile picker is a select-only combobox: Arrow/Home/End move, Enter/Space choose, Escape closes (#1001).
 - [x] Visible focus indicator on every interactive element — `:focus-visible` rings outside forced-colors too (#343)
 - [ ] Buttons/links have accessible names (text or `aria-label`)
 - [ ] Toggle buttons expose `aria-pressed`; tabs expose `aria-selected`
@@ -22,7 +23,9 @@ Use for every dashboard PR:
 - [x] Forced-colors / Windows High Contrast: cards, tabs, active stage and status stay distinguishable via borders and system colours (`@media (forced-colors: active)`, #982)
 - [x] Landmarks (`header`, `nav`, `main`, `footer`) and an h1 → h2 heading outline (#332). The operator footer lives in the refresh bar, outside the tab panels, so it stays visible on every tab (#970).
 - [x] Decorative icons are inline SVG with `aria-hidden`; tabs, health tiles, and the title mark do not use emoji glyphs (#1049)
+- [x] Job/config text inputs and selects are 44px tall, and each label is tied with `for`/`id` (#993)
 - [x] Loading, stale and error states are text, not just colour or zeros (#351, #352, #362)
 - [x] Job-history sort headers are buttons inside `<th>` with `aria-sort`. Tab to a header; Enter or Space cycles ascending, then descending, then unsorted; Arrow Left/Right move between headers without wrapping; Home/End jump to the ends. Empty tables keep the header and a text row (#1023).
 - [x] `dir=rtl` keeps the topbar and tabs usable — logical inline margins; arrow keys follow the writing direction. Smoke test in README (#1026)
 - [x] Job detail drawer is a modal dialog with a name, labelled placeholder fields, and keyboard dismiss that returns focus to the opener (#998)
+- [x] First-visit tour (#1021) is keyboard operable (Next, Back, Skip, Done, Escape) and is not required to use the dashboard. The coach mark is a ring plus the checklist text, not colour alone.

@@ -11,6 +11,7 @@
     <!-- #1023: job-history table (sticky header, optional zebra, sort buttons). -->
     <link rel="stylesheet" href="job-table.css">
     <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+    <link rel="stylesheet" href="form-fields.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js" integrity="sha384-FcQlsUOd0TJjROrBxhJdUhXTUgNJQxTMcxZe6nHbaEfFL1zjQ+bq/uRoBQxb0KMo" crossorigin="anonymous"></script>
     <style>
         * {
@@ -185,6 +186,25 @@
             background: #fff;
             color: #1e3a8a;
         }
+        /* #1016: density control sits on the gradient; white text stays >= 4.5:1
+           on both ends. Pressed (compact) is blue on white. */
+        .density-toggle {
+            margin-top: 0.25rem;
+            background: transparent;
+            color: #fff;
+            border: 1px solid #fff;
+            border-radius: 999px;
+            padding: 0.2rem 0.7rem;
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+        .density-toggle[aria-pressed="true"] {
+            background: #fff;
+            color: #1e40af;
+        }
 
         .container {
             max-width: 1600px;
@@ -283,6 +303,17 @@
         .card:hover {
             transform: translateY(-2px);
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Chart-history strip: tighter than a metric card, same in both densities
+           until .compact scales it (#1016). */
+        .card-toolbar {
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
         }
 
         .card-header {
@@ -432,6 +463,16 @@
         .stage-card.active {
             border-color: var(--accent);
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        /* #1016: compact cuts card padding 30% (1.5rem stays the comfortable size). */
+        html.compact .card,
+        html.compact .stage-card {
+            padding: calc(1.5rem * 0.7);
+        }
+
+        html.compact .card.card-toolbar {
+            padding: calc(0.75rem * 0.7) calc(1rem * 0.7);
         }
 
         .stage-number {
@@ -610,6 +651,54 @@
             margin: 0.25rem 0 0.75rem;
             font-size: 0.8rem;
             color: var(--gray-600, #4b5563);
+        }
+
+        /* #1008: ? opens this dialog; Esc (and Close) dismiss it. margin:auto
+           recenters it — the universal margin reset beats the UA dialog rule. */
+        .shortcut-map {
+            margin: auto;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 0.5rem;
+            max-width: 28rem;
+            width: calc(100vw - 2rem);
+            background: #fff;
+            color: var(--gray-900);
+            box-shadow: 0 12px 40px rgba(17, 24, 39, 0.28);
+        }
+        .shortcut-map::backdrop {
+            background: rgba(17, 24, 39, 0.55);
+        }
+        .shortcut-map-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .shortcut-map-head h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .shortcut-map-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .shortcut-map-table th,
+        .shortcut-map-table td {
+            text-align: left;
+            padding: 0.45rem 0.25rem;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 0.95rem;
+        }
+        .shortcut-map-table kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            border-radius: 0.25rem;
+            padding: 0.1rem 0.45rem;
+            font-size: 0.85rem;
+            color: var(--gray-900);
         }
 
         @media (pointer: coarse) {
@@ -960,9 +1049,17 @@
             color: var(--primary-dark);
             font-weight: 600;
         }
+        .refresh-bar a.plans-link {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: underline;
+        }
 
         /* #953: >=44px touch targets wherever the pointer is coarse (phones/tablets). */
         @media (pointer: coarse) {
+            .onboarding-step,
+            .onboarding .btn,
+            .grafana-link,
             .tab-button,
             .refresh-bar .btn,
             .refresh-bar select,
@@ -975,7 +1072,16 @@
             .cc-footer a,
             .a11y-audit-jump,
             .job-drawer .btn,
-            .job-drawer-launch .btn {
+            .job-drawer-launch .btn,
+            #start-crawl-submit,
+            .start-crawl-field input,
+            .start-crawl-field select,
+            .refresh-bar a,
+            .chart-png-btn,
+            .job-controls .btn,
+            .job-stop-dialog .btn,
+            .density-toggle,
+            .shortcut-map .btn {
                 min-height: 44px;
                 min-width: 44px;
             }
@@ -1148,6 +1254,7 @@
             .title-short { display: inline; }
         }
         .overview-spark { height: 28px; width: 100%; margin-top: 0.35rem; }
+        .overview-spark-error { color: var(--danger); }
         .overview-spark-dir { font-size: 0.75rem; color: var(--muted-text); }
         
         .tab-buttons-wrap {
@@ -1222,6 +1329,38 @@
         @media (min-width: 641px) and (max-width: 1024px) { :root { --chart-height: var(--chart-h-md); } }
         .chart-container { height: var(--chart-height); min-height: var(--chart-height); }
         .env-badge { font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 999px; margin-inline-start: 0.5rem; vertical-align: middle; }
+        .chart-card-header { flex-wrap: wrap; gap: 0.5rem; }
+        .chart-png-btn { font: inherit; font-size: 0.8rem; white-space: nowrap; }
+        /* #1002: queue-depth bars. Fill colour is paired with a level word. */
+        .qd-legend { margin: 0 0 0.75rem; line-height: 1.45; }
+        .qd-swatch {
+            display: inline-block; width: 0.75rem; height: 0.75rem;
+            margin: 0 0.2rem 0 0.15rem; border: 1px solid var(--gray-700);
+            border-radius: 2px; vertical-align: -1px;
+        }
+        .qd-ok { background: #10b981; }
+        .qd-warn { background: #f59e0b; }
+        .qd-critical { background: #ef4444; }
+        .qd-unknown { background: #64748b; }
+        .qd-row {
+            display: grid;
+            grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr) auto;
+            gap: 0.5rem 0.75rem; align-items: center; margin: 0.45rem 0;
+        }
+        .qd-name { font-size: 0.875rem; color: var(--gray-800); }
+        .qd-track {
+            background: var(--gray-200); border: 1px solid var(--gray-300);
+            border-radius: 4px; height: 0.75rem; overflow: hidden;
+        }
+        .qd-fill { display: block; height: 100%; width: 0; }
+        .qd-fill.qd-warn { box-shadow: inset 0 0 0 2px #92400e; }
+        .qd-fill.qd-critical { box-shadow: inset 0 0 0 2px #7f1d1d; }
+        .qd-meta { font-size: 0.8rem; color: var(--gray-700); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        @media (max-width: 640px) {
+            .qd-row { grid-template-columns: 1fr auto; }
+            .qd-track { grid-column: 1 / -1; }
+        }
+        .env-badge { font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 999px; margin-inline-start: 0.5rem; vertical-align: middle; }
         .env-badge.env-local { background: #334155; color: #e2e8f0; }
         .env-badge.env-staging { background: #ca8a04; color: #111; }
         .env-badge.env-prod { background: #b91c1c; color: #fff; font-weight: 700; }
@@ -1257,7 +1396,8 @@
         @media (forced-colors: active) {
             .card,
             .health-item,
-            .topbar {
+            .topbar,
+            .job-stop-dialog {
                 border: 1px solid CanvasText;
             }
             .stage-card {
@@ -1278,12 +1418,31 @@
             }
             .ui-icon { stroke: CanvasText; }
             .tab-button.active .ui-icon { stroke: HighlightText; }
+            .field-control {
+                border: 1px solid CanvasText;
+                background: Canvas;
+                color: CanvasText;
+            }
+            .density-toggle {
+                border: 1px solid ButtonText;
+                background: ButtonFace;
+                color: ButtonText;
+            }
+            .density-toggle[aria-pressed="true"] {
+                forced-color-adjust: none;
+                background: Highlight;
+                color: HighlightText;
+                border-color: HighlightText;
+            }
             .tab-button:focus-visible,
             .btn:focus-visible,
             .stage-card:focus-visible,
             .activity-chip:focus-visible,
             input:focus-visible,
-            .skip-to-main:focus {
+            .skip-to-main:focus,
+            .field-control:focus-visible,
+            .field-checkbox:focus-visible,
+            .density-toggle:focus-visible {
                 outline: 3px solid Highlight;
                 outline-offset: 2px;
             }
@@ -1313,8 +1472,21 @@
             .cc-a11y-hit {
                 outline: 3px solid Highlight;
             }
+            .onboarding-step:focus-visible,
+            .skip-to-main:focus {
+                outline: 3px solid Highlight;
+                outline-offset: 2px;
+            }
+            .is-coach-target {
+                outline: 3px solid Highlight;
+                outline-offset: -3px;
+            }
             .card-badge,
             .status-indicator {
+                border: 1px solid CanvasText;
+            }
+            .shortcut-map,
+            .shortcut-map kbd {
                 border: 1px solid CanvasText;
             }
             .status-dot {
@@ -1334,6 +1506,10 @@
             }
             .connection-popover > summary {
                 color: CanvasText;
+            }
+            .offline-shell-banner,
+            .stale-badge {
+                border: 1px solid CanvasText;
             }
             .health-item.unhealthy {
                 border: 3px dashed CanvasText;  /* state without colour */
@@ -1377,6 +1553,12 @@
                 background: Canvas;
                 color: CanvasText;
             }
+            .jobs-empty,
+            .metrics-copy-toast {
+                background: Canvas;
+                color: CanvasText;
+                border: 1px solid CanvasText;
+            }
             /* Chart.js paints fixed colours on canvas; keep its light backdrop
                so axis text and series stay legible under a dark system theme. */
             .chart-container canvas {
@@ -1385,6 +1567,26 @@
             }
             .job-started-check path {
                 stroke: CanvasText;
+            }
+            /* #1002: bar level stays visible when author colours are dropped. */
+            .qd-track {
+                border: 1px solid CanvasText;
+                background: Canvas;
+            }
+            .qd-fill.qd-ok {
+                outline: 1px solid CanvasText;
+                forced-color-adjust: none;
+            }
+            .qd-fill.qd-warn {
+                outline: 2px dotted CanvasText;
+                forced-color-adjust: none;
+            }
+            .qd-fill.qd-critical {
+                outline: 2px dashed CanvasText;
+                forced-color-adjust: none;
+            }
+            .qd-swatch {
+                border: 1px solid CanvasText;
             }
         }
 
@@ -1435,6 +1637,25 @@
             to { stroke-dashoffset: 0; }
         }
 
+        .start-crawl-field input,
+        .start-crawl-field select,
+        #start-crawl-submit {
+            border: 1px solid CanvasText;
+            .profile-picker,
+            .profile-picker-list,
+            .profile-picker-input {
+                border: 1px solid CanvasText;
+            }
+            .profile-picker-option.is-active {
+                outline: 2px solid Highlight;
+            }
+            .profile-picker-input:focus-visible,
+            .profile-picker-toggle:focus-visible {
+                outline: 3px solid Highlight;
+                outline-offset: 2px;
+            }
+        }
+
         /* #343: visible keyboard focus everywhere (mouse clicks do not show it).
            Tabs draw the ring inside the button: .tabs clips overflow. */
         .tab-button:focus-visible {
@@ -1444,11 +1665,15 @@
         .btn:focus-visible,
         .stage-card:focus-visible,
         .activity-chip:focus-visible,
+        .density-toggle:focus-visible,
         select:focus-visible,
         input:focus-visible,
+        .field-control:focus-visible,
+        .field-checkbox:focus-visible,
         a:focus-visible,
         summary:focus-visible,
         .legend-toggles button:focus-visible,
+        .onboarding-step:focus-visible,
         [role="tabpanel"]:focus-visible {
             outline: 3px solid var(--primary-dark);
             outline-offset: 2px;
@@ -1608,6 +1833,17 @@
             outline: 3px solid var(--primary-dark);
             outline-offset: 2px;
         }
+        /* #1005: offline shell. Hidden until the browser reports offline. */
+        .offline-shell-banner {
+            margin: 0 0 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #b45309;
+            font-weight: 600;
+        }
+        .offline-shell-banner[hidden] { display: none; }
 
         /* #362: fetch error banner with Retry. */
         .fetch-error-banner {
@@ -1832,6 +2068,315 @@
             gap: 0.5rem;
             margin-top: 0.75rem;
         }
+        /* #999: start-crawl stub. Submit stays off until the job API flag. */
+        .start-crawl-card { margin-bottom: 1.5rem; }
+        .start-crawl-note,
+        .start-crawl-status {
+            font-size: 0.85rem;
+            color: var(--gray-700);
+            margin: 0 0 0.75rem;
+        }
+        .start-crawl-status:empty { margin: 0; }
+        .start-crawl-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-width: 40rem;
+        }
+        .start-crawl-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+        .start-crawl-field label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+        .start-crawl-field input,
+        .start-crawl-field select {
+            font: inherit;
+            width: 100%;
+            max-width: 100%;
+            padding: 0.5rem 0.65rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--gray-900);
+        }
+        .start-crawl-error {
+            font-size: 0.85rem;
+            color: #991b1b;
+            margin: 0;
+        }
+        .start-crawl-error[hidden] { display: none; }
+        #start-crawl-submit {
+            align-self: flex-start;
+            font: inherit;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--primary-dark);
+            background: var(--primary);
+            color: #fff;
+            cursor: pointer;
+        }
+        #start-crawl-submit:disabled {
+            background: var(--gray-200);
+            color: var(--gray-700);
+            border-color: var(--gray-300);
+        }
+        /* #996: Jobs tab is a shell. No rows until the job API exists. */
+        .jobs-empty {
+            margin: 0 0 1rem;
+            padding: 1.25rem 1rem;
+            border: 1px dashed var(--gray-300);
+            border-radius: 0.5rem;
+            background: var(--gray-50);
+            color: var(--gray-700);
+        }
+        .jobs-empty-title {
+            margin: 0 0 0.35rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+        .jobs-empty-detail {
+            margin: 0;
+            max-width: 42rem;
+        }
+        #jobs-start:disabled {
+            min-height: 44px;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            border: 1px solid var(--gray-300);
+            background: var(--gray-100);
+            color: var(--gray-700);
+            font: inherit;
+            font-weight: 600;
+            cursor: not-allowed;
+        }
+        /* #1000: Stop / Pause / Resume stub. Uses .btn; stays disabled. */
+        .job-controls { margin-bottom: 1.5rem; }
+        .job-controls-reason {
+            font-size: 0.9rem;
+            color: var(--gray-700);
+            margin: 0 0 0.75rem;
+        }
+        .job-controls-cluster,
+        .job-stop-dialog-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .job-stop-dialog-actions { justify-content: flex-end; margin-top: 1rem; }
+        .job-controls .btn,
+        .job-stop-dialog .btn {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.375rem;
+            font: inherit;
+            cursor: pointer;
+        }
+        .job-controls .btn:disabled,
+        .job-stop-dialog .btn:disabled {
+            background: #e5e7eb;
+            color: #374151;
+            border-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .job-controls .btn.btn-danger:disabled,
+        .job-stop-dialog .btn.btn-danger:disabled {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border-color: #991b1b;
+        }
+        .job-stop-dialog {
+            border: 1px solid var(--gray-300);
+            border-radius: 0.5rem;
+            padding: 1.25rem 1.5rem;
+            max-width: 28rem;
+            background: #fff;
+            color: var(--gray-900);
+        }
+        .job-stop-dialog::backdrop {
+            background: rgba(17, 24, 39, 0.55);
+        }
+        /* #1019: transient confirmation after copying the metrics snapshot. */
+        .metrics-copy-toast {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 5.5rem;
+            z-index: 1100;
+            max-width: min(24rem, calc(100vw - 2rem));
+            padding: 0.65rem 0.9rem;
+            border-radius: 0.5rem;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #047857;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .metrics-copy-toast.is-error {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border-color: #b91c1c;
+        }
+        .metrics-copy-toast[hidden] { display: none; }
+        /* #1021: first-visit checklist. The ring is the coach mark; the card
+           names Overview, System Health, and the Grafana link. */
+        .grafana-link {
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-decoration: underline;
+            text-underline-offset: 0.15em;
+            align-self: center;
+            padding: 0.35rem 0.6rem;
+            border-radius: 0.375rem;
+            white-space: nowrap;
+        }
+        .onboarding[hidden] { display: none; }
+        .onboarding { margin: 0 0 1rem; }
+        .onboarding-card {
+            background: #fff;
+            color: var(--gray-900);
+            border: 2px solid var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .onboarding-card h2 { font-size: 1.15rem; margin-bottom: 0.35rem; }
+        .onboarding-card p { color: var(--gray-700); font-size: 0.9rem; margin: 0.2rem 0 0.6rem; }
+        .onboarding-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0.5rem 0 0.75rem; }
+        .onboarding-step {
+            background: var(--gray-50);
+            color: var(--gray-900);
+            border: 2px solid var(--gray-300);
+            border-radius: 0.375rem;
+            font: inherit;
+            font-weight: 600;
+            padding: 0.4rem 0.75rem;
+            cursor: pointer;
+        }
+        .onboarding-step.is-current {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+        .onboarding-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .onboarding .btn {
+            font: inherit;
+            font-weight: 600;
+            padding: 0.4rem 0.85rem;
+            border-radius: 0.375rem;
+            border: 1px solid var(--gray-300);
+            background: #fff;
+            color: var(--gray-900);
+            cursor: pointer;
+        }
+        #onboarding-skip { margin-right: auto; }
+        .is-coach-target { box-shadow: inset 0 0 0 3px #92400e; }
+        .topbar .is-coach-target { box-shadow: inset 0 0 0 3px #fde68a; }
+        /* #1001: crawl profile combobox. Mock badge stays until /api/profiles. */
+        .profile-picker {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+            max-width: 100%;
+        }
+        .profile-picker-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem 0.75rem;
+        }
+        .profile-picker-field {
+            position: relative;
+            display: flex;
+            flex: 1 1 16rem;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .profile-picker-input {
+            font: inherit;
+            color: var(--gray-900);
+            background: white;
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            min-height: 44px;
+            padding: 0.4rem 2.75rem 0.4rem 0.65rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 0.375rem;
+            cursor: pointer;
+        }
+        .profile-picker-toggle {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            border: none;
+            background: transparent;
+            color: var(--gray-800);
+            cursor: pointer;
+        }
+        .profile-picker-list {
+            list-style: none;
+            margin: 0.35rem 0 0;
+            padding: 0.25rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 0.375rem;
+            background: white;
+            max-width: 100%;
+            max-height: 16rem;
+            overflow-y: auto;
+        }
+        .profile-picker-list[hidden] { display: none; }
+        .profile-picker-option {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 0.6rem;
+            padding: 0.45rem 0.6rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            min-height: 44px;
+        }
+        .profile-picker-option.is-active {
+            background: var(--gray-100);
+            outline: 2px solid var(--primary);
+            outline-offset: -2px;
+        }
+        .profile-picker-option[aria-selected="true"] .profile-picker-option-name {
+            font-weight: 700;
+        }
+        .profile-picker-domains {
+            color: var(--muted-text);
+            font-size: 0.8rem;
+        }
+        .profile-picker-hint {
+            margin: 0.4rem 0 0;
+            font-size: 0.8rem;
+            color: var(--muted-text);
+            overflow-wrap: anywhere;
+        }
+        .profile-picker-input:focus-visible,
+        .profile-picker-toggle:focus-visible {
+            outline: 3px solid var(--primary-dark);
+            outline-offset: 2px;
+        }
     </style>
 </head>
 <body>
@@ -1857,6 +2402,7 @@
                 <p class="title-short">Ops Control Center</p>
             </div>
             <a class="topbar-grafana" id="grafana-analytics-link" href="http://localhost:3000/" target="_blank" rel="noopener noreferrer" aria-describedby="cc-product-note">Analytics: Grafana</a>
+            <a id="grafana-link" class="grafana-link" href="http://localhost:3000/d/scraping-pipeline-health" target="_blank" rel="noopener noreferrer" title="Historical analytics in Grafana (Compose port 3000). Separate from these tabs.">Grafana<span class="visually-hidden">, opens in a new tab</span></a>
             <div class="topbar-stats">
                 <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">Dark mode</button>
                 <div class="topbar-stat">
@@ -1881,11 +2427,18 @@
                     <div class="topbar-stat-label">Summaries</div>
                     <div class="topbar-stat-value" id="topbar-summaries">0</div>
                 </div>
+                <div class="topbar-stat">
+                    <span class="topbar-stat-label" id="density-toggle-label">Density</span>
+                    <button type="button" id="density-toggle" class="density-toggle" aria-pressed="false" aria-labelledby="density-toggle-label density-toggle">Comfortable</button>
+                </div>
             </div>
         </div>
     </header>
 
     <main class="container" id="main">
+        <div id="offline-shell-banner" class="offline-shell-banner" role="status" hidden>
+            Offline: showing the last cached shell. Metrics are stale and are not served from cache.
+        </div>
         <div id="fetch-error-banner" class="fetch-error-banner" role="alert" hidden>
             <span id="fetch-error-text">Could not load metrics.</span>
             <button type="button" id="retry-fetch" class="btn" aria-label="Retry loading metrics now">Retry</button>
@@ -1923,6 +2476,53 @@
             <p class="job-drawer-launch-note" id="job-drawer-launch-note">Job detail is a placeholder until a crawl job is selected.</p>
             <button type="button" id="open-job-detail" class="btn" aria-haspopup="dialog" aria-controls="job-detail-drawer" aria-expanded="false" aria-describedby="job-drawer-launch-note">Job details</button>
         </div>
+        <p id="onboarding-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        <section id="onboarding" class="onboarding" aria-labelledby="onboarding-title" hidden>
+            <div class="onboarding-card">
+                <h2 id="onboarding-title">First visit</h2>
+                <p id="onboarding-desc">These tabs are live operations. Grafana is a separate analytics app. This checklist is shown once.</p>
+                <ol class="onboarding-steps">
+                    <li>
+                        <button type="button" class="onboarding-step" data-onboarding-step="overview" id="onboarding-step-overview">Overview</button>
+                        <p>Live totals and stage sparklines. Start here.</p>
+                    </li>
+                    <li>
+                        <button type="button" class="onboarding-step" data-onboarding-step="system" id="onboarding-step-system">System Health</button>
+                        <p>Queues, the metrics exporter, and host health.</p>
+                    </li>
+                    <li>
+                        <button type="button" class="onboarding-step" data-onboarding-step="grafana" id="onboarding-step-grafana">Grafana link</button>
+                        <p>Historical charts and alerts. Not these tabs.</p>
+                    </li>
+                </ol>
+                <div class="onboarding-actions">
+                    <button type="button" id="onboarding-skip" class="btn">Skip</button>
+                    <button type="button" id="onboarding-prev" class="btn">Back</button>
+                    <button type="button" id="onboarding-next" class="btn">Next</button>
+                    <button type="button" id="onboarding-done" class="btn">Done</button>
+                </div>
+            </div>
+        </section>
+        <!-- #1001: choose a crawl profile before start. Mock list until /api/profiles. -->
+        <div class="profile-picker" id="site-profile-picker" data-profile-source="mock">
+            <div class="profile-picker-row">
+                <label id="site-profile-label" for="site-profile-input">Crawl profile</label>
+                <div class="profile-picker-field">
+                    <input id="site-profile-input" class="profile-picker-input" type="text" role="combobox"
+                        aria-autocomplete="none" aria-expanded="false" aria-controls="site-profile-listbox"
+                        aria-haspopup="listbox" aria-describedby="site-profile-hint site-profile-badge"
+                        readonly autocomplete="off" value="UConn (mock)">
+                    <button type="button" id="site-profile-toggle" class="profile-picker-toggle btn"
+                        aria-label="Show crawl profiles" aria-expanded="false" aria-controls="site-profile-listbox">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                </div>
+                <span id="site-profile-badge" class="card-badge badge-warning profile-picker-badge">mock</span>
+            </div>
+            <ul id="site-profile-listbox" class="profile-picker-list" role="listbox" aria-labelledby="site-profile-label" hidden></ul>
+            <p id="site-profile-hint" class="profile-picker-hint">Mock profiles until /api/profiles is available. Choosing a profile does not start a crawl.</p>
+            <p id="site-profile-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        </div>
         <div class="tabs">
             <nav class="tab-buttons-wrap" aria-label="Dashboard sections"><div class="tab-buttons" role="tablist" aria-label="Dashboard sections">
                 <button type="button" class="tab-button active" data-tab="overview" role="tab" id="tabbtn-overview" aria-controls="tab-overview" aria-selected="true" tabindex="0"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16v-5M12 16V8M17 16v-3"/></svg> Overview</button>
@@ -1930,8 +2530,9 @@
                 <button type="button" class="tab-button" data-tab="performance" role="tab" id="tabbtn-performance" aria-controls="tab-performance" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg> Performance</button>
                 <button type="button" class="tab-button" data-tab="system" role="tab" id="tabbtn-system" aria-controls="tab-system" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg> System Health</button>
                 <button type="button" class="tab-button" data-tab="activity" role="tab" id="tabbtn-activity" aria-controls="tab-activity" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> Activity Log</button>
+                <button type="button" class="tab-button" data-tab="jobs" role="tab" id="tabbtn-jobs" aria-controls="tab-jobs" aria-selected="false" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg> Jobs</button>
             </div></nav>
-            <p class="shortcut-hint" id="shortcut-hint">Shortcuts: 1–5 switch tabs · R refresh</p>
+            <p class="shortcut-hint" id="shortcut-hint">Shortcuts: 1–5 switch tabs · R refresh · ? list</p>
 
             <!-- Overview Tab -->
             <div class="tab-content active" id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview" tabindex="0">
@@ -1952,6 +2553,41 @@
                     </div>
                     <p class="metric-label"><a id="job-progress-grafana" class="grafana-link" href="http://localhost:3000/" target="_blank" rel="noopener noreferrer">Deep dive in Grafana<span class="visually-hidden"> (opens in a new tab)</span></a></p>
                 </section>
+                <div class="card start-crawl-card" id="start-crawl-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Start crawl</h2>
+                        <span class="card-badge badge-info">Stub</span>
+                    </div>
+                    <p class="start-crawl-note" id="start-crawl-api-note">Requires job API (#147).</p>
+                    <form id="start-crawl-form" class="start-crawl-form" action="#" method="post" novalidate>
+                        <div class="start-crawl-field">
+                            <label for="start-crawl-seed">Seed URL</label>
+                            <input id="start-crawl-seed" name="seed" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.edu/" aria-describedby="start-crawl-seed-error start-crawl-api-note" aria-invalid="false">
+                            <p id="start-crawl-seed-error" class="start-crawl-error" hidden></p>
+                        </div>
+                        <div class="start-crawl-field">
+                            <label for="start-crawl-profile">Site profile</label>
+                            <select id="start-crawl-profile" name="profile">
+                                <option value="uconn" selected>uconn (uconn.edu)</option>
+                                <option value="example">example (example.com)</option>
+                            </select>
+                        </div>
+                        <p id="start-crawl-status" class="start-crawl-status" role="status" aria-live="polite"></p>
+                        <button type="submit" id="start-crawl-submit" class="btn" disabled title="Requires job API (#147)" aria-describedby="start-crawl-api-note">Submit</button>
+                    </form>
+                </div>
+                <div class="card job-controls" id="job-controls">
+                    <div class="card-header">
+                        <h2 class="card-title" id="job-controls-title">Job controls</h2>
+                        <span class="card-badge badge-warning">Stub</span>
+                    </div>
+                    <p id="job-controls-reason" class="job-controls-reason">Stop, pause, and resume stay disabled until a job-control API is available. No request is sent.</p>
+                    <div class="job-controls-cluster" role="group" aria-labelledby="job-controls-title">
+                        <button type="button" class="btn btn-danger" id="job-control-stop" disabled aria-describedby="job-controls-reason">Stop</button>
+                        <button type="button" class="btn" id="job-control-pause" disabled aria-describedby="job-controls-reason">Pause</button>
+                        <button type="button" class="btn" id="job-control-resume" disabled aria-describedby="job-controls-reason">Resume</button>
+                    </div>
+                </div>
                 <div class="grid grid-4">
                     <div class="card">
                         <div class="card-header">
@@ -2028,12 +2664,65 @@
                             <span class="metric-value" id="overview-s4-compression">0x</span>
                         </div>
                     </div>
+
+                    <div class="card" id="overview-error-card">
+                        <div class="card-header">
+                            <h2 class="card-title">Error rate</h2>
+                            <span class="card-badge badge-info" id="overview-error-badge">&mdash;</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label" title="Sum of pipeline_errors_total, including labelled series, per second since the previous poll">Errors / sec</span>
+                            <span class="metric-value" id="overview-error-rate">&mdash;</span>
+                        </div>
+                        <div class="overview-spark-wrap">
+                            <svg class="overview-spark overview-spark-error" id="spark-overview-error-rate" role="img" aria-label="Error rate trend, errors per second" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+                            <div class="overview-spark-dir" id="spark-dir-overview-error-rate" aria-live="polite">Trend: waiting for samples</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- #1002: bars from the Prometheus metric map, not /api/queues. -->
+                <div class="card" id="queue-depth-viz-card" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <h2 class="card-title" id="queue-depth-viz-title">Queue depth</h2>
+                    </div>
+                    <p class="metric-label qd-legend" id="queue-depth-viz-legend">
+                        Threshold colors:
+                        <span class="qd-swatch qd-ok" aria-hidden="true"></span>ok (#10b981) at or under the warning line;
+                        <span class="qd-swatch qd-warn" aria-hidden="true"></span>warning (#f59e0b) above the warning line through the backlog line;
+                        <span class="qd-swatch qd-critical" aria-hidden="true"></span>backlog (#ef4444) above the backlog line;
+                        <span class="qd-swatch qd-unknown" aria-hidden="true"></span>not reported (#64748b) when that series is absent (never shown as zero).
+                        Redis hops (Stage 1 → 2, Stage 1 → JS, Stage 2 → 3, Stage 2 → 4) warn above 8000 and backlog above 10000, the same comparison as QueueBacklog.
+                        Delta write warns above 50 and backlogs above 100, the same comparison as DeltaWriteQueueBacklog.
+                        Each bar fills toward its backlog line, and the word beside it repeats the level.
+                    </p>
+                    <p class="metric-label" id="queue-depth-viz-status" role="status" aria-live="polite">Waiting for metrics&hellip;</p>
+                    <div id="queue-depth-viz" aria-labelledby="queue-depth-viz-title"></div>
+                    <details class="chart-data-table" id="queue-depth-viz-details">
+                        <summary>View data table — Queue depth</summary>
+                        <div class="table-scroll" tabindex="0">
+                            <table id="queue-depth-viz-table" class="data-fallback-table">
+                                <caption class="visually-hidden">Queue depth by hop</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Queue</th>
+                                        <th scope="col">Depth</th>
+                                        <th scope="col">Level</th>
+                                        <th scope="col">Warning above</th>
+                                        <th scope="col">Backlog above</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="grid grid-2" style="margin-top: 1.5rem;">
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">Pipeline Throughput</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="throughput-chart" aria-label="Download Pipeline Throughput chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">Pipeline throughput over time</figcaption><canvas id="throughput-chart" role="img" aria-label="Pipeline throughput over time"></canvas></figure>
@@ -2164,8 +2853,9 @@
 
                 <div class="grid grid-2" style="margin-top: 2rem;">
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">Stage Progression</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="stage-progression-chart" aria-label="Download Stage Progression chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">Stage progression over time</figcaption><canvas id="stage-progression-chart" role="img" aria-label="Stage progression over time"></canvas></figure>
@@ -2184,8 +2874,9 @@
                     </div>
 
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">Document Routing</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="routing-chart" aria-label="Download Document Routing chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">Traffic routing breakdown</figcaption><canvas id="routing-chart" role="img" aria-label="Traffic routing breakdown"></canvas></figure>
@@ -2207,7 +2898,7 @@
 
             <!-- Performance Tab -->
             <div class="tab-content" id="tab-performance" role="tabpanel" aria-labelledby="tabbtn-performance" tabindex="0">
-                <div class="card" style="margin-bottom:1rem;padding:0.75rem 1rem;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <div class="card card-toolbar">
                     <span>Performance chart history</span>
                     <button type="button" id="reset-chart-history" class="btn" aria-describedby="chart-history-cap" aria-label="Reset chart history buffers">Reset chart history</button>
                     <span id="chart-history-cap" class="refresh-info" style="flex-basis:100%">In-memory history keeps a raw buffer of 200 samples per series. Line charts plot at most the last 50 samples (LTTB). This cap is independent of the chart axis.</span>
@@ -2215,8 +2906,9 @@
 
                 <div class="grid grid-2">
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">URLs Discovered Over Time</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="urls-chart" aria-label="Download URLs Discovered Over Time chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">URLs discovered over time</figcaption><canvas id="urls-chart" role="img" aria-label="URLs discovered over time"></canvas></figure>
@@ -2235,8 +2927,9 @@
                     </div>
 
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">Pages Analyzed Over Time</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="pages-chart" aria-label="Download Pages Analyzed Over Time chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">Pages analyzed over time</figcaption><canvas id="pages-chart" role="img" aria-label="Pages analyzed over time"></canvas></figure>
@@ -2255,8 +2948,9 @@
                     </div>
 
                     <div class="card">
-                        <div class="card-header">
+                        <div class="card-header chart-card-header">
                             <h2 class="card-title">Summaries Created Over Time</h2>
+                            <button type="button" class="btn chart-png-btn" data-chart-export="summaries-chart" aria-label="Download Summaries Created Over Time chart as PNG">Download PNG</button>
                         </div>
                         <div class="chart-container">
                             <figure class="chart-figure"><figcaption class="visually-hidden">Summaries produced over time</figcaption><canvas id="summaries-chart" role="img" aria-label="Summaries produced over time"></canvas></figure>
@@ -2504,6 +3198,21 @@
                     <div class="activity-feed" id="activity-log" role="log" aria-live="off" aria-describedby="activity-log-cap"></div>
                 </div>
             </div>
+
+            <!-- Jobs tab (#996): empty until the crawl job API exists. No sample rows. -->
+            <div class="tab-content" id="tab-jobs" role="tabpanel" aria-labelledby="tabbtn-jobs" tabindex="0">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Crawl jobs</h2>
+                        <span class="card-badge badge-info">Not connected</span>
+                    </div>
+                    <div class="jobs-empty" id="jobs-empty" role="status">
+                        <p class="jobs-empty-title">Job API not connected</p>
+                        <p class="jobs-empty-detail">This panel lists crawl jobs only after the job API is connected. It does not show running, queued, or finished jobs.</p>
+                    </div>
+                    <button type="button" id="jobs-start" class="btn" disabled aria-describedby="jobs-empty">Start</button>
+                </div>
+            </div>
         </div>
 
         <div class="refresh-bar">
@@ -2543,7 +3252,9 @@
             <p id="a11y-audit-status" class="a11y-audit-status" role="status" aria-live="polite" hidden></p>
             <ul id="a11y-audit-list" class="a11y-audit-list" aria-label="Accessibility audit results" hidden></ul>
             <button type="button" id="pause-refresh" class="btn" aria-pressed="false" aria-label="Pause auto-refresh">Pause</button>
+            <a class="refresh-info plans-link" href="plans.html">Plans</a>
             <span class="refresh-info" id="cc-version" title="Control Center build">v—</span>
+            <button type="button" id="copy-metrics-json" class="btn" aria-label="Copy last metrics snapshot as JSON">Copy metrics JSON</button>
             <button type="button" id="manual-refresh" class="btn" aria-label="Refresh metrics now">Refresh now</button>
             <footer class="cc-footer" id="cc-footer">
                 <span id="cc-footer-version" title="Control Center version and build (CC_VERSION or git describe)">v—</span>
@@ -2570,6 +3281,28 @@
                 <p id="stage-drilldown-note" class="stage-drilldown-note">Job and queue links are placeholders until those views exist. Press Escape to close.</p>
             </div>
         </div>
+
+        <!-- #993: labeled job/config controls. Hidden demo, not a dashboard tab. -->
+        <div id="form-field-styleguide" hidden>
+            <div class="field">
+                <label class="field-label" for="ff-job-name">Job name</label>
+                <input class="field-control" type="text" id="ff-job-name" name="job_name" autocomplete="off">
+            </div>
+            <div class="field">
+                <label class="field-label" for="ff-job-profile">Profile</label>
+                <select class="field-control" id="ff-job-profile" name="profile">
+                    <option value="core">core</option>
+                    <option value="full">full</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="field-check" for="ff-job-enabled">
+                    <input class="field-checkbox" type="checkbox" id="ff-job-enabled" name="enabled">
+                    Enabled
+                </label>
+            </div>
+        </div>
+        <div id="metrics-copy-toast" class="metrics-copy-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     </main>
 
     <footer class="cc-product-note">
@@ -2649,10 +3382,28 @@
             </section>
         </div>
     </dialog>
+    <dialog id="job-stop-confirm" class="job-stop-dialog" aria-labelledby="job-stop-confirm-title" aria-describedby="job-stop-confirm-reason">
+        <h2 class="card-title" id="job-stop-confirm-title">Stop the pipeline?</h2>
+        <p id="job-stop-confirm-reason" class="job-controls-reason">Confirming stop is disabled until a job-control API is available. No request is sent.</p>
+        <div class="job-stop-dialog-actions">
+            <button type="button" class="btn" id="job-stop-cancel">Cancel</button>
+            <button type="button" class="btn btn-danger" id="job-stop-confirm-btn" disabled aria-describedby="job-stop-confirm-reason">Confirm stop</button>
+        </div>
+    <dialog id="shortcut-map" class="shortcut-map" aria-labelledby="shortcut-map-title">
+        <div class="shortcut-map-head">
+            <h2 id="shortcut-map-title">Keyboard shortcuts</h2>
+            <button type="button" class="btn" id="shortcut-map-close">Close</button>
+        </div>
+        <table class="shortcut-map-table">
+            <caption class="visually-hidden">Keyboard shortcuts</caption>
+            <tbody id="shortcut-map-rows"></tbody>
+        </table>
+    </dialog>
 
     <script src="features.js"></script>
     <script src="job-table.js"></script>
     <script src="format-utils.js"></script>
+    <script src="profile-picker.js"></script>
     <script src="a11y-audit.js"></script>
     <script src="version.js"></script>
     <script src="app.js"></script>
