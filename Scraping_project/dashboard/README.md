@@ -229,6 +229,12 @@ Each chart card has a **Download PNG** button. The click reads that canvas with
 `canvas.toDataURL('image/png')` and saves a file named
 `<canvas-id>-YYYYMMDDTHHMMSSZ.png` (UTC). The refresh status region announces
 the filename. If the canvas cannot be read, nothing is downloaded.
+## Card density (#1016)
+
+The topbar **Density** control switches `.card` and `.stage-card` between comfortable
+(default, `1.5rem` padding) and compact (30% less padding, `calc(1.5rem * 0.7)`).
+Compact sets the `compact` class on `<html>`. The choice is stored as `cc.density`
+in `localStorage` and restored on the next visit. A missing or unknown value stays comfortable.
 
 ## Connection state in the tab title (#945)
 

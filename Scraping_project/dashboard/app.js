@@ -26,6 +26,7 @@ const STORE_THEME_KEY = 'cc.colorScheme'; // #946 light | dark; absent follows t
 let themeToggleBound = false;
 const ACTIVITY_STORE_KEY = 'cc.activityLog'; // #1029 sessionStorage ring
 const STORE_ACCENT_KEY = 'cc.accent'; // #1017
+const STORE_DENSITY_KEY = 'cc.density'; // #1016
 let refreshPaused = false;
 let metricsFetcher = null;
 let metricsWasDown = false;
@@ -2032,6 +2033,32 @@ function setupLeaveGuard() {
     }
     window.addEventListener('beforeunload', onLeaveGuard);
 }
+// #1016: comfortable (default) or compact. Compact is the `compact` class on <html>,
+// which cuts card padding 30%. Remembered in localStorage.
+function applyDensityMode(mode) {
+    const next = parseDensity(mode);
+    document.documentElement.classList.toggle('compact', next === 'compact');
+    const btn = document.getElementById('density-toggle');
+    if (btn) {
+        btn.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false');
+        btn.textContent = next === 'compact' ? 'Compact' : 'Comfortable';
+    }
+    return next;
+}
+
+function setupDensityControl() {
+    applyDensityMode(storeGet(STORE_DENSITY_KEY));
+    const btn = document.getElementById('density-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const current = btn.getAttribute('aria-pressed') === 'true' ? 'compact' : 'comfortable';
+        const next = nextDensity(current);
+        applyDensityMode(next);
+        storeSet(STORE_DENSITY_KEY, next);
+        const live = document.getElementById('refresh-status');
+        if (live) live.textContent = next === 'compact' ? 'Card density set to compact' : 'Card density set to comfortable';
+    });
+}
 
 // #1015: 5/10/30s interval picker, remembered in localStorage.
 function setupIntervalControl() {
@@ -3050,6 +3077,7 @@ function initialize() {
     setupStartCrawlForm();
     applyVersionWatermark();
     setupJobControls();
+    setupDensityControl();
     // #1038: Settings panel. A missing helper must not block the metrics poll.
     if (typeof renderMetricNameMap === 'function') {
         renderMetricNameMap(document.getElementById('metric-name-map-body'), document);
