@@ -1,0 +1,15 @@
+[package]
+name = "url_canon"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+description = "Rust port of Scraping_project/src/utils/url_canon.py: one canonical URL and url_hash (#728)."
+
+[dependencies]
+# IDNA (punycode) host encoding, UTS #46 mapping.
+idna = "1"
+# SHA-256 for url_hash.
+sha2 = "0.10"
+# NFKC normalization for hosts and non-ASCII paths (#207).
+unicode-normalization = "0.1"
