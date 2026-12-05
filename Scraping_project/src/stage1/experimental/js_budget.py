@@ -73,9 +73,11 @@ def resolve_js_budget(config: Any = None, env: Mapping[str, str] | None = None) 
         total = _cap(config.get("stage1.js_max_concurrent_pages"), "stage1.js_max_concurrent_pages")
 
     if total is not None:
-        contexts = min(values["max_contexts"], total)
+        # Pick the largest context count that divides the cap (so the product is the cap
+        # exactly), no more than the preset allows. Never exceeds the operator's cap.
+        contexts = next(c for c in range(min(values["max_contexts"], total), 0, -1) if total % c == 0)
         values["max_contexts"] = contexts
-        values["max_pages_per_context"] = max(1, total // contexts)
+        values["max_pages_per_context"] = total // contexts
     else:
         # Per-field env overrides, as before this preset existed.
         for env_name, key in (

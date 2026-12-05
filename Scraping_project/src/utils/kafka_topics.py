@@ -140,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
 
     from confluent_kafka.admin import AdminClient
 
-    result = ensure_topics(AdminClient(admin_config_from_env()), specs, timeout=args.timeout)
+    admin_conf: dict[str, str | int | float | bool] = dict(admin_config_from_env())
+    result = ensure_topics(AdminClient(admin_conf), specs, timeout=args.timeout)
     for name, status in sorted(result.items()):
         logger.info("%s: %s", name, status)
     return 1 if any(v.startswith("error") for v in result.values()) else 0

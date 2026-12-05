@@ -112,7 +112,7 @@ class JSPriorityQueue:
     def _evict_overflow(self) -> list[str]:
         if self.max_size <= 0:
             return []
-        over = cast(int, self.redis.zcard(self.queue_key)) - self.max_size
+        over = (self.redis.zcard(self.queue_key)) - self.max_size
         if over <= 0:
             return []
         # Highest score == lowest priority (score is -priority); ZPOPMAX is atomic.
@@ -327,7 +327,7 @@ class JSPriorityQueue:
 
     def size(self) -> int:
         try:
-            return cast(int, self.redis.zcard(self.queue_key))
+            return (self.redis.zcard(self.queue_key))
         except Exception as e:
             logger.error(f"[JS_QUEUE] Size check failed: {e}")
             return 0

@@ -112,7 +112,11 @@ def test_spill_failure_is_loud_and_counted(mgr, monkeypatch, caplog):
     """Disk full for the lake AND the spill dir: the batch is lost, so say so."""
     monkeypatch.setattr("deltalake.write_deltalake", _DiskFull(times=99))
     mgr.spill_path.mkdir(parents=True)
-    mgr.spill_path.chmod(stat.S_IRUSR | stat.S_IXUSR)
+    # Fail the spill's fsync directly: chmod is not enforced for root (CI runs as root).
+    def _enospc(fd):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "fsync", _enospc)
     before = _counter(table="t661", outcome="lost")
     with caplog.at_level(logging.CRITICAL):
         assert mgr._write_with_retry("t661", _rows("a"), "append") is False

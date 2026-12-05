@@ -47,7 +47,7 @@ def test_the_queried_gauge_is_served_by_the_stage2_worker():
 def test_native_stage2_hpa_yields_to_keda_and_stage3_is_untouched():
     assert (
         "{{- if and .Values.stage2Worker.enabled .Values.stage2Worker.autoscaling.enabled "
-        "(not .Values.stage2Worker.autoscaling.keda.enabled) }}"
+        '(ne $stage2ScaleMode "keda") }}'
     ) in HPA
     assert "{{- if and .Values.stage3Worker.enabled .Values.stage3Worker.autoscaling.enabled }}" in HPA
 
