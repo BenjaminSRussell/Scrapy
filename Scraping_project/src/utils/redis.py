@@ -588,7 +588,7 @@ class RedisHelper:
         """
         key = self.seen_key(key_prefix, site_id=site_id)
         try:
-            return int(cast(int, self.client.sadd(key, canonical_or_raw(url)))) == 1
+            return int((self.client.sadd(key, canonical_or_raw(url)))) == 1
         except Exception as e:
             # Fail-open treats the URL as unseen, i.e. claimed (old behaviour).
             return bool(self._seen_store_error("claim", e, fallback=True))
@@ -642,7 +642,7 @@ class RedisHelper:
             Number of values added
         """
         try:
-            return cast(int, self.client.sadd(key, *values))
+            return (self.client.sadd(key, *values))
         except Exception as e:
             logger.error(f"Failed to add to set {key}: {e}")
             return 0
@@ -674,7 +674,7 @@ class RedisHelper:
             Number of members in set
         """
         try:
-            return cast(int, self.client.scard(key))
+            return (self.client.scard(key))
         except Exception as e:
             logger.error(f"Failed to get set size for {key}: {e}")
             return 0
@@ -691,7 +691,7 @@ class RedisHelper:
             New counter value
         """
         try:
-            return cast(int, self.client.incrby(key, amount))
+            return (self.client.incrby(key, amount))
         except Exception as e:
             logger.error(f"Failed to increment counter {key}: {e}")
             return 0
@@ -721,7 +721,7 @@ class RedisHelper:
             Memory usage in bytes
         """
         try:
-            info = cast(dict[str, Any], self.client.info("memory"))
+            info = (self.client.info("memory"))
             return int(info.get("used_memory", 0))
         except Exception as e:
             logger.error(f"Failed to get memory usage: {e}")
@@ -735,7 +735,7 @@ class RedisHelper:
             Number of keys
         """
         try:
-            return cast(int, self.client.dbsize())
+            return (self.client.dbsize())
         except Exception as e:
             logger.error(f"Failed to get key count: {e}")
             return 0
@@ -830,7 +830,7 @@ class RedisHelper:
             True if the circuit is open (requests should be skipped)
         """
         try:
-            return cast(int, self.client.exists(f"circuit:{domain}")) > 0
+            return (self.client.exists(f"circuit:{domain}")) > 0
         except Exception as e:
             logger.error(f"Failed to check circuit for {domain}: {e}")
             return False
@@ -852,7 +852,7 @@ class RedisHelper:
     def incr_shared_circuit_failures(self, name: str, host: str, ttl_seconds: int) -> int:
         """Add one cluster-wide consecutive failure. The key expires with the breaker window."""
         _, fail_key = _shared_circuit_keys(name, host)
-        count = int(cast(int, self.client.incr(fail_key)))
+        count = int((self.client.incr(fail_key)))
         self.client.expire(fail_key, max(int(ttl_seconds), 1))
         return count
 

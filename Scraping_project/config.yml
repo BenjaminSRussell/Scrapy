@@ -40,7 +40,11 @@ pipeline:
 # Stage 1: Discovery Settings
 # ============================================
 stage1:
-  # Target domains (dynamically populated from start_urls if not specified)
+  # Target domains (dynamically populated from start_urls if not specified).
+  # Shared by the sitemap walk and SeedManager inject of sitemap_parser /
+  # rustmapper seeds (#940). Hosts match exactly or as a subdomain. A nested
+  # sitemap loc or a redirect onto any other host is dropped
+  # (cross_domain_sitemap_dropped) and is not seeded.
   allowed_domains:
     - uconn.edu
   # Domain URL side table (#317). Off unless a profile opts in; this bundled
@@ -435,7 +439,14 @@ kafka:
   # application configmap sets it to true.
   require_idempotence: false
   consumer:
+    # Retired shared id (#624). No processor joins this group. Per-role ids
+    # live in `groups` so ingest, DQ, and replay keep independent offsets.
+    # Reusing this id for a role fails config validation.
     group_id: scraping-pipeline
+    groups:
+      ingest: scrapy-ingestor   # kafka-delta-ingest --app-id; Helm appId. Do not change lightly: a new id re-reads the topic.
+      dq: scrapy-dq             # data-quality reader; must not be the ingest group
+      replay: scrapy-replay     # independent re-read; must not be the ingest or DQ group
     auto_offset_reset: earliest  # earliest or latest
     # Commit offsets only after the downstream write is durable (at-least-once).
     # kafka-delta-ingest always commits manually after its Delta commit (#282).
@@ -455,6 +466,11 @@ delta_lake:
   # this on. DELTA_TENANT_PATH_PREFIX overrides the flag. Upgrade and PVC
   # sizing: docs/guides/DATA_USAGE.md and docs/REDIS_CAPACITY.md.
   tenant_path_prefix: false
+  # Tenant stamped on every new lake row as nullable tenant_id (#670).
+  # DELTA_TENANT_ID overrides this. Blank or invalid values become "default".
+  # Rows written before the column existed stay null until backfill.
+  # See docs/TENANT_ID.md.
+  tenant_id: default
   # Delta log checkpoint every N commits (sets the delta.checkpointInterval table
   # property); checkpoint()/shutdown also writes one explicitly (#274).
   checkpoint_interval: 100
@@ -604,3 +620,23 @@ export:
 feature_flags:
   # #630: PNG per javascript-spider render. Files: data/screenshots/{url_hash}.png
   js_screenshots_enabled: false
+
+# ============================================
+# Crawl profile quotas (#672)
+# ============================================
+# Per-profile fairness so one crawl profile cannot starve another. A missing
+# crawl_profiles block, a null block, a null profile, or a null cap is
+# uncapped. A number is a hard ceiling. max_concurrent_jobs is how many
+# orchestrator runs may overlap. max_urls_per_day is how many URLs those runs
+# may reserve on the UTC day (the stage 1 URL limit is reserved up front; a
+# run with no URL limit cannot be admitted while this cap is set). The
+# orchestrator raises QuotaExceededError before any stage starts and
+# increments quota_exceeded_total{profile,reason}. A rejection does not take
+# a slot or spend the day's URLs, and it is not an authorization decision.
+# With no SITE_ID / TENANT_ID / REDIS_SITE_ID, the only profile listed here
+# is the one enforced. A set id selects that profile, or an uncapped profile
+# when the id is not listed.
+crawl_profiles:
+  uconn:
+    max_concurrent_jobs: null
+    max_urls_per_day: null
