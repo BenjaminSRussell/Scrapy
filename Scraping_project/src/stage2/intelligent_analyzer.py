@@ -10,6 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from src.core.config import stage2_quality_thresholds
+from src.stage2 import rust_analysis
 from src.stage2.people_directory import extract_people
 from src.utils.delta import get_delta
 from src.utils.feature_flags import get_bool
@@ -652,6 +653,14 @@ class IntelligentAnalyzer:
         html_length = len(html)
 
         text_to_html_ratio = content_length / html_length if html_length > 0 else 0
+        # Default off. Same values from the Rust crate; the soup is still built for citations.
+        rust = rust_analysis.metrics(html)
+        if rust is not None:
+            text = rust["text"]
+            word_count = rust["word_count"]
+            content_length = rust["content_length"]
+            html_length = rust["html_length"]
+            text_to_html_ratio = content_length / html_length if html_length > 0 else 0
 
         is_low_quality = word_count < self.MIN_WORD_COUNT or text_to_html_ratio < self.MIN_TEXT_TO_HTML_RATIO
 
@@ -667,6 +676,8 @@ class IntelligentAnalyzer:
 
         hrefs = [str(a["href"]) for a in soup.find_all("a", href=True)]
         pdf_links = [href for href in hrefs if _is_pdf_link(href)]
+        if rust is not None:
+            pdf_links = rust["pdf_links"]
         citations = extract_citations(html, text, soup)
 
         record: dict[str, Any] = {
