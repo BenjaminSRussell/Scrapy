@@ -487,20 +487,20 @@ class Stage2Worker:
 
     def _http_policy(self) -> HttpPolicy:
         """Stage 1's USER_AGENT / ROBOTSTXT_OBEY / PROXY_* policy, resolved once per worker."""
-        policy = getattr(self, "_policy", None)
+        policy: HttpPolicy | None = getattr(self, "_policy", None)
         if policy is None:
             policy = self._policy = HttpPolicy.from_settings()
         return policy
 
     def _egress(self) -> EgressProxies:
-        egress = getattr(self, "_egress_pool", None)
+        egress: EgressProxies | None = getattr(self, "_egress_pool", None)
         if egress is None:
             egress = self._egress_pool = EgressProxies(self._http_policy())
         return egress
 
     def _robots_gate(self) -> RobotsGate:
         """robots.txt cache for this run (reset with the session, so each run re-reads robots)."""
-        gate = getattr(self, "_robots_obj", None)
+        gate: RobotsGate | None = getattr(self, "_robots_obj", None)
         if gate is None:
             policy = self._http_policy()
             gate = self._robots_obj = RobotsGate(
@@ -801,6 +801,9 @@ class Stage2Worker:
 
     def _merge_queue_status(self, urls: list[str], table_name: str, status: str) -> None:
         """One MERGE attempt against the current table version (re-read every call)."""
+        # A re-crawl can enqueue the same URL twice in one batch; a MERGE source with
+        # duplicate keys fails ("matched a target row with multiple source rows").
+        urls = list(dict.fromkeys(urls))
         updates_table = pa.Table.from_pydict(
             {
                 "url": pa.array(urls, type=pa.string()),
@@ -809,6 +812,14 @@ class Stage2Worker:
             }
         )
         target_table = DeltaTable(self.delta.get_table_path(table_name))
+        # A queue table created by an earlier writer can predate completed_at; add it
+        # (additive, nullable) so the MERGE below has a target column to set.
+        if "completed_at" not in {f.name for f in target_table.schema().fields}:
+            from deltalake import Field
+            from deltalake.schema import PrimitiveType
+
+            target_table.alter.add_columns([Field("completed_at", PrimitiveType("timestamp"))])
+            target_table = DeltaTable(self.delta.get_table_path(table_name))
         (
             target_table.merge(
                 source=updates_table,
@@ -1300,7 +1311,7 @@ class Stage2Worker:
 
         quality_score = self._calculate_quality_score(word_count, text_to_html_ratio)
 
-        return {
+        record = {
             "url": url or "",
             "url_hash": url_hash or "",
             "title": title or "",
@@ -1316,6 +1327,13 @@ class Stage2Worker:
             "has_error": False,
             "processed_at": datetime.now().isoformat(),
         }
+        # Flag-gated. Off leaves the analysis row unchanged (#648).
+        from src.stage2.intelligent_analyzer import events_json_field
+
+        events = events_json_field(html)
+        if events is not None:
+            record["events"] = events
+        return record
 
     async def _extract_keywords_async(self, text: str, is_heavy: bool) -> list[str]:
         if not text or len(text) < 50:

@@ -71,13 +71,32 @@ def test_fallback_reads_only_massive_rows(tmp_path, monkeypatch):
     assert _selected("analysis_fallback") == before_sel + 1
 
 
-def test_unfilterable_table_falls_back_to_full_scan(tmp_path):
+def test_old_shape_table_is_filtered_without_full_scan(tmp_path):
     w = _worker(tmp_path)
-    # Old-shape table without is_massive_doc: the pushed-down filter can't bind.
+    # Old-shape table without is_massive_doc: the reader treats the declared but absent
+    # column as null, so the pushed-down filter matches nothing and no full scan runs.
     w.delta.write(s4.ANALYSIS_TABLE, [{"url": "https://ex.com/legacy", "has_error": False}], mode="append", async_write=False)
-    before = _rows_read("full_scan")
+    before_f, before_full = _rows_read("filtered"), _rows_read("full_scan")
     assert w._fallback_from_analysis(set()) == []
-    assert _rows_read("full_scan") == before + 1
+    assert _rows_read("full_scan") == before_full
+    assert _rows_read("filtered") == before_f
+
+
+def test_unfilterable_table_falls_back_to_full_scan(tmp_path, monkeypatch):
+    w = _worker(tmp_path)
+    _analysis(w.delta, n_small=3)
+    real_read = w.delta.manager.read
+
+    def no_pushdown(table, filters=None, columns=None, version=None):
+        if filters:
+            raise ValueError("filter cannot be pushed down")
+        return real_read(table, filters=filters, columns=columns, version=version)
+
+    monkeypatch.setattr(w.delta.manager, "read", no_pushdown)
+    before = _rows_read("full_scan")
+    docs = w._fallback_from_analysis(set())
+    assert [d["url"] for d in docs] == ["https://ex.com/big-1"]
+    assert _rows_read("full_scan") == before + 5
 
 
 def test_fallback_can_be_disabled(tmp_path, monkeypatch):

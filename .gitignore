@@ -227,6 +227,8 @@ yarn-error.log*
 !Scraping_project/tests/fixtures/chunk_handoff/*.json
 # Stage 2 to Stage 3 summary payload fixtures (#668). Hand-written, not generated data.
 !Scraping_project/tests/fixtures/stage2_stage3_summary/*.json
+# Kafka payload golden fixtures (#281). Hand-written wire examples, not generated data.
+!Scraping_project/tests/fixtures/kafka/*.json
 
 # ====================================
 # Jupyter Notebook
@@ -249,7 +251,8 @@ yarn-error.log*
 !Cargo.lock
 
 # ====================================
-# Crawl artifacts (#797): screenshots, WARC archives, profiler dumps, exports.
+# Crawl artifacts (#797, #630): screenshots, WARC archives, profiler dumps, exports.
+# JS spider PNGs are data/screenshots/{url_hash}.png (also Scraping_project/.gitignore).
 # Scraping_project/data/config/ and tests/**/fixtures/ stay tracked.
 # ====================================
 Scraping_project/data/screenshots/

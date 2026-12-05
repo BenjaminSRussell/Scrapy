@@ -129,8 +129,8 @@ import scrapy
 class RaisesSpider(scrapy.Spider):
     name = "raises"
 
-    def start_requests(self):
-        raise RuntimeError("boom from start_requests")
+    async def start(self):  # Scrapy >= 2.13 entry point; start_requests is legacy
+        raise RuntimeError("boom from start")
         yield  # pragma: no cover
 
 

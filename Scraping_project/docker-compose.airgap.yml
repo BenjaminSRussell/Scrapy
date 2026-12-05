@@ -25,6 +25,9 @@ services:
   dashboard:
     image: scraping-pipeline/crawler:airgap
     pull_policy: never
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.7.1
+    pull_policy: never
   redis:
     image: redis:7-alpine
     pull_policy: never
@@ -45,4 +48,10 @@ services:
     pull_policy: never
   kafka:
     image: apache/kafka:3.9.1
+    pull_policy: never
+  opensearch:
+    image: opensearchproject/opensearch:2.19.6
+    pull_policy: never
+  minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
     pull_policy: never

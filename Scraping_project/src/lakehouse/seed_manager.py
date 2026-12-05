@@ -31,6 +31,7 @@ from urllib.parse import urlparse
 from src.core.contracts import STAGE1_STAGE2
 from src.lakehouse.lakehouse_manager import LakehouseManager
 from src.utils.url_canon import canonical_or_raw, url_hash
+from src.utils.discovery_allowlist import DISCOVERY_SEED_SOURCES, record_cross_domain_drop
 from src.core.timeutil import utc_now_iso
 
 logger = logging.getLogger(__name__)
@@ -250,7 +251,7 @@ class SeedManager:
 
     def __init__(
         self,
-        lakehouse: LakehouseManager | object,
+        lakehouse: LakehouseManager | Any,
         url_hasher: Callable[[str], str] | None = None,
         *,
         write_domain_urls: bool | None = None,
@@ -471,6 +472,39 @@ class SeedManager:
             enqueue_stage2=enqueue_stage2,
         )
 
+    def _drop_cross_domain_pairs(
+        self, pairs: Iterable[tuple[str, str]], source_spider: str
+    ) -> tuple[list[tuple[str, str]], int]:
+        """Drop discovery seeds whose host is outside ``allowed_domains`` (#940).
+
+        With no configured list, the parent URL's host is the allowlist, so a
+        trap sitemap still cannot fan out. Returns ``(kept_pairs, dropped)``.
+        """
+        allow_cfg = tuple(self.allowed_domains or ())
+        kept: list[tuple[str, str]] = []
+        dropped = 0
+        for raw, source_url in pairs:
+            if allow_cfg:
+                allow = allow_cfg
+            else:
+                parent_host = urlparse(source_url or "").hostname or ""
+                allow = _normalize_domains((parent_host,)) if parent_host else ()
+            candidate = raw.strip() if isinstance(raw, str) else raw
+            host = (urlparse(candidate).hostname or "") if isinstance(candidate, str) else ""
+            if not allow or host_in_domains(host, allow):
+                kept.append((raw, source_url))
+            else:
+                dropped += 1
+        if dropped:
+            record_cross_domain_drop(dropped)
+            logger.warning(
+                "[SeedManager] Dropped %s cross-domain %s seed(s) outside allowlist %s",
+                dropped,
+                source_spider,
+                ",".join(allow_cfg) or "(parent host)",
+            )
+        return kept, dropped
+
     def add_seed_pairs(
         self,
         pairs: Iterable[tuple[str, str]],
@@ -488,6 +522,12 @@ class SeedManager:
         seen for a url_hash wins.
         """
         write_domain = self.write_domain_urls if write_domain_urls is None else bool(write_domain_urls)
+
+        # Sitemap / rustmapper seeds are checked against the shared stage1
+        # allowlist again here (#940). Scout page links are not sitemap traps.
+        cross_dropped = 0
+        if source_spider in DISCOVERY_SEED_SOURCES:
+            pairs, cross_dropped = self._drop_cross_domain_pairs(pairs, source_spider)
 
         # Reject non-crawlable seeds (ftp:, javascript:, blanks, host-less, >2 KB)
         # with a stable reason code, canonicalize (#728), then dedupe by
@@ -509,8 +549,11 @@ class SeedManager:
         if n_rejected:
             logger.warning(f"[SeedManager] Rejected {n_rejected} invalid seed URL(s) from {source_spider}: {rejected}")
         if not by_hash:
-            return {"seed_inserted": 0, "domain_inserted": 0, "uconn_inserted": 0, "stage2_enqueued": 0,
-                    "rejected": n_rejected}
+            empty = {"seed_inserted": 0, "domain_inserted": 0, "uconn_inserted": 0, "stage2_enqueued": 0,
+                     "rejected": n_rejected}
+            if cross_dropped:
+                empty["cross_domain_dropped"] = cross_dropped
+            return empty
 
         # Before enqueue: read Redis depth and memory. Above a watermark, or unknown, skip.
         if self._gate_blocks_enqueue():
@@ -607,13 +650,16 @@ class SeedManager:
             except Exception as e:
                 logger.warning(f"[SeedManager] Failed to enqueue to stage2_queue: {e}")
 
-        return {
+        result = {
             "seed_inserted": ins_seed,
             "domain_inserted": ins_uconn,
             "uconn_inserted": ins_uconn,
             "stage2_enqueued": enq,
             "rejected": n_rejected,
         }
+        if cross_dropped:
+            result["cross_domain_dropped"] = cross_dropped
+        return result
 
     def bulk_seed_from_list(
         self,

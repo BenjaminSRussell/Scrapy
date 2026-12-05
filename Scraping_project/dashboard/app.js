@@ -18,9 +18,16 @@ const STORE_INTERVAL_KEY = 'cc.refreshInterval'; // #1015
 const STORE_DANGER_SOUND_KEY = 'cc.dangerSound'; // #1037
 let dangerSoundEnabled = false;
 let dangerAudioCtx = null;
+const STORE_LEAVE_GUARD_KEY = 'cc.leaveGuard'; // #973
+let leaveGuardEnabled = false;
+let connectionStateKey = null;
 const STORE_COMPARE_KEY = 'cc.comparePrevHour'; // #1035
+const STORE_THEME_KEY = 'cc.colorScheme'; // #946 light | dark; absent follows the system
+let themeToggleBound = false;
 const ACTIVITY_STORE_KEY = 'cc.activityLog'; // #1029 sessionStorage ring
 const STORE_ACCENT_KEY = 'cc.accent'; // #1017
+const STORE_DENSITY_KEY = 'cc.density'; // #1016
+// #1021: first-visit tour writes this exact localStorage key (format-utils.js).
 let refreshPaused = false;
 let metricsFetcher = null;
 let metricsWasDown = false;
@@ -36,20 +43,29 @@ let metricsFlood = { degraded: false, calm: 0 };
 let refreshScheduler = null;
 let charts = {};
 let comparisonEnabled = false; // #1035
+let a11yAuditOn = false; // #950
+let a11yReport = null;
+let a11yAuditToken = 0;
 let latestMetrics = {};
 let historicalData = {
     timestamps: [],
     urls: [],
     pages: [],
     summaries: [],
+    errorRates: [],  // errors/sec samples (#1003); only when the counter is present
+    errorMetricPresent: null,  // null unknown, false absent, true reported
     sampleTimes: [],  // ms, parallel to the arrays above (#141)
     // Plotted points stay HISTORY_MAX_POINTS. rawCap is the in-memory buffer
     // for rates and sparklines (#1014). The activity log stays on the shared
     // 50-point ring and does not follow a chart axis (#691).
     rawCap: HISTORY_RAW_POINTS,
 };
+// Bare name. parseMetrics sums labelled series onto it (#365, #1003).
+const ERROR_COUNTER = 'pipeline_errors_total';
 let previousMetrics = {};
 let previousMetricsAt = 0;  // ms timestamp of previousMetrics (#141)
+let lastParsedMetrics = null; // last successful parseMetrics result (#1019)
+let metricsCopyToastTimer = null;
 let startTime = Date.now();
 let activityLog = [];
 let activityStaleText = null; // #1029 note for entries restored after a reload
@@ -117,25 +133,50 @@ function initializeCharts() {
     }
 }
 
-function buildCharts() {
-    const chartConfig = {
+function axisTheme(palette, extra) {
+    return Object.assign({
+        ticks: { color: palette.tick },
+        grid: { color: palette.grid },
+        border: { color: palette.grid },
+    }, extra || {});
+}
+
+function chartOptions(palette) {
+    return {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
             legend: {
                 display: false, // until first real sample (#1076)
-                position: 'top'
+                position: 'top',
+                labels: { color: palette.tick },
             },
             tooltip: {
-                enabled: false
+                enabled: false,
+                // #965: hover stays the full value; y ticks below are K/M.
+                callbacks: {
+                    label(item) {
+                        const raw = item && item.parsed ? item.parsed.y : undefined;
+                        const text = formatPreciseNumber(raw);
+                        const name = item && item.dataset && item.dataset.label;
+                        return name ? name + ': ' + text : text;
+                    }
+                }
             }
         },
         scales: {
-            y: {
-                beginAtZero: true
-            }
-        }
+            x: axisTheme(palette),
+            y: axisTheme(palette, {
+                beginAtZero: true,
+                ticks: { color: palette.tick, callback(value) { return formatNumber(value); } },
+            }),
+        },
     };
+}
+
+function buildCharts() {
+    const palette = chartPalette(resolvedTheme());
+    const chartConfig = chartOptions(palette);
 
     charts.throughput = new Chart(document.getElementById('throughput-chart'), {
         type: 'line',
@@ -144,14 +185,14 @@ function buildCharts() {
             datasets: [{
                 label: 'URLs/min',
                 data: [],
-                borderColor: 'rgb(37, 99, 235)',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                borderColor: palette.blue,
+                backgroundColor: palette.blueFill,
                 tension: 0.4
             }, {
                 label: 'Pages/min',
                 data: [],
-                borderColor: 'rgb(124, 58, 237)',
-                backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                borderColor: palette.purple,
+                backgroundColor: palette.purpleFill,
                 tension: 0.4
             }]
         },
@@ -165,18 +206,8 @@ function buildCharts() {
             datasets: [{
                 label: 'Documents Processed',
                 data: [0, 0, 0, 0],
-                backgroundColor: [
-                    'rgba(37, 99, 235, 0.7)',
-                    'rgba(124, 58, 237, 0.7)',
-                    'rgba(16, 185, 129, 0.7)',
-                    'rgba(245, 158, 11, 0.7)'
-                ],
-                borderColor: [
-                    'rgb(37, 99, 235)',
-                    'rgb(124, 58, 237)',
-                    'rgb(16, 185, 129)',
-                    'rgb(245, 158, 11)'
-                ],
+                backgroundColor: [palette.blueBar, palette.purpleBar, palette.greenBar, palette.amberBar],
+                borderColor: [palette.blue, palette.purple, palette.green, palette.amber],
                 borderWidth: 2
             }]
         },
@@ -189,14 +220,8 @@ function buildCharts() {
             labels: ['Quality Docs (Stage 3)', 'Massive Docs (Stage 4)'],
             datasets: [{
                 data: [0, 0],
-                backgroundColor: [
-                    'rgba(16, 185, 129, 0.7)',
-                    'rgba(245, 158, 11, 0.7)'
-                ],
-                borderColor: [
-                    'rgb(16, 185, 129)',
-                    'rgb(245, 158, 11)'
-                ],
+                backgroundColor: [palette.greenBar, palette.amberBar],
+                borderColor: [palette.green, palette.amber],
                 borderWidth: 2
             }]
         },
@@ -207,7 +232,8 @@ function buildCharts() {
             plugins: {
                 legend: {
                     display: false,
-                    position: 'bottom'
+                    position: 'bottom',
+                    labels: { color: palette.tick },
                 },
                 tooltip: { enabled: false }
             }
@@ -222,8 +248,8 @@ function buildCharts() {
             datasets: [{
                 label: 'URLs Discovered',
                 data: [],
-                borderColor: 'rgb(37, 99, 235)',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                borderColor: palette.blue,
+                backgroundColor: palette.blueFill,
                 fill: true,
                 tension: 0.4
             }]
@@ -238,8 +264,8 @@ function buildCharts() {
             datasets: [{
                 label: 'Pages Analyzed',
                 data: [],
-                borderColor: 'rgb(124, 58, 237)',
-                backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                borderColor: palette.purple,
+                backgroundColor: palette.purpleFill,
                 fill: true,
                 tension: 0.4
             }]
@@ -254,14 +280,84 @@ function buildCharts() {
             datasets: [{
                 label: 'Summaries Created',
                 data: [],
-                borderColor: 'rgb(16, 185, 129)',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderColor: palette.green,
+                backgroundColor: palette.greenFill,
                 fill: true,
                 tension: 0.4
             }]
         },
         options: chartConfig
     });
+}
+
+function paintChartChrome(chart, palette) {
+    const options = chart && chart.options;
+    if (!options) return;
+    if (options.scales) {
+        Object.keys(options.scales).forEach(key => {
+            const axis = options.scales[key];
+            if (!axis) return;
+            axis.ticks = Object.assign({}, axis.ticks, { color: palette.tick });
+            axis.grid = Object.assign({}, axis.grid, { color: palette.grid });
+            axis.border = Object.assign({}, axis.border, { color: palette.grid });
+        });
+    }
+    const legend = options.plugins && options.plugins.legend;
+    if (legend) legend.labels = Object.assign({}, legend.labels, { color: palette.tick });
+}
+
+function paintLineChart(chart, palette, colors) {
+    if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
+    let i = 0;
+    chart.data.datasets.forEach(ds => {
+        if (ds.ccBaseline) {
+            ds.borderColor = palette.baseline;
+            ds.backgroundColor = 'transparent';
+            return;
+        }
+        const spec = colors[Math.min(i, colors.length - 1)];
+        ds.borderColor = spec.border;
+        ds.backgroundColor = spec.fill;
+        i += 1;
+    });
+    paintChartChrome(chart, palette);
+    try { chart.update('none'); } catch (_) {}
+}
+
+// Recolour existing canvases when the scheme changes. Chart.js does not read
+// CSS variables, so dataset, tick, grid and legend colours are applied here.
+function applyChartTheme(theme) {
+    const palette = chartPalette(theme === 'dark' ? 'dark' : 'light');
+    paintLineChart(charts.throughput, palette, [
+        { border: palette.blue, fill: palette.blueFill },
+        { border: palette.purple, fill: palette.purpleFill },
+    ]);
+    paintLineChart(charts.urls, palette, [{ border: palette.blue, fill: palette.blueFill }]);
+    paintLineChart(charts.pages, palette, [{ border: palette.purple, fill: palette.purpleFill }]);
+    paintLineChart(charts.summaries, palette, [{ border: palette.green, fill: palette.greenFill }]);
+    const bar = charts.stageProgression;
+    if (bar && bar.data && bar.data.datasets && bar.data.datasets[0]) {
+        bar.data.datasets[0].backgroundColor = [palette.blueBar, palette.purpleBar, palette.greenBar, palette.amberBar];
+        bar.data.datasets[0].borderColor = [palette.blue, palette.purple, palette.green, palette.amber];
+        paintChartChrome(bar, palette);
+        try { bar.update('none'); } catch (_) {}
+    }
+    const ring = charts.routing;
+    if (ring && ring.data && ring.data.datasets && ring.data.datasets[0]) {
+        ring.data.datasets[0].backgroundColor = [palette.greenBar, palette.amberBar];
+        ring.data.datasets[0].borderColor = [palette.green, palette.amber];
+        paintChartChrome(ring, palette);
+        try { ring.update('none'); } catch (_) {}
+    }
+}
+
+function resolvedTheme() {
+    const featureOn = !(window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false);
+    return resolveColorScheme(
+        storeGet(STORE_THEME_KEY),
+        mediaQueryMatches('(prefers-color-scheme: dark)'),
+        featureOn
+    );
 }
 
 // parseMetrics / formatNumber / formatBytes come from format-utils.js (#1043)
@@ -394,9 +490,8 @@ function renderActivityMessage(el, message) {
     for (const seg of splitLinks(message)) {
         if (seg.href) {
             const a = document.createElement('a');
-            a.href = seg.href;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
+            // #988: one helper for every new-tab URL (activity, Grafana, docs).
+            applyExternalLink(a, seg.href);
             a.textContent = seg.text;
             el.appendChild(a);
         } else {
@@ -413,6 +508,15 @@ function renderActivityList(container, { maxItems = HISTORY_MAX_POINTS, levels =
     // #1028: case-insensitive message substring. Overview passes query ''.
     const items = filterActivityMessages(capped, query);
     const frag = document.createDocumentFragment();
+    // #961: empty log (cleared or unused) is a placeholder, not a blank panel.
+    // A level filter or a search with no matches leaves the feed empty; those lines explain it.
+    const emptyCopy = !items.length ? activityEmptyCopy(activityLog.length) : null;
+    if (emptyCopy) {
+        const empty = document.createElement('p');
+        empty.className = 'activity-empty';
+        empty.textContent = emptyCopy;
+        frag.appendChild(empty);
+    }
     for (const item of items) {
         const li = document.createElement('li');
         li.className = 'activity-item';
@@ -456,8 +560,9 @@ function syncActivitySearchStatus() {
     const shown = filterActivityMessages(capped, query).length;
     const status = document.getElementById('activity-filter-status');
     const clearBtn = document.getElementById('clear-activity-search');
-    const text = activityFilterStatus(shown, capped.length, query);
-    if (clearBtn) clearBtn.disabled = text === '';
+    // An empty log uses the feed placeholder, not a search-miss line.
+    const text = activityLog.length === 0 ? '' : activityFilterStatus(shown, capped.length, query);
+    if (clearBtn) clearBtn.disabled = String(query).trim() === '';
     if (status) {
         status.textContent = text;
         status.hidden = text === '';
@@ -536,7 +641,8 @@ function syncActivityLevelChips() {
     if (!empty) return;
     const filtering = activityLevelFilter.size > 0;
     const matches = filtering ? filterActivityItems(activityLog, activityLevelFilter).length : activityLog.length;
-    empty.hidden = !filtering || matches > 0;
+    // An empty log uses the feed placeholder, not the filter-miss line.
+    empty.hidden = !filtering || matches > 0 || activityLog.length === 0;
 }
 
 // #1029: sessionStorage can be missing or throw (privacy mode, quota). Never fatal.
@@ -619,33 +725,37 @@ function detectSignificantChanges(metrics) {
 
     if (metrics['stage1_urls_discovered_total'] > prev['stage1_urls_discovered_total']) {
         const newUrls = metrics['stage1_urls_discovered_total'] - prev['stage1_urls_discovered_total'];
-        addActivityLogItem('success', `Stage 1: Discovered ${newUrls} new URL(s)`);
+        const line = formatActivity('success', 'Stage 1: Discovered {count} new URL(s)', { count: newUrls });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage2_pages_analyzed_total'] > prev['stage2_pages_analyzed_total']) {
         const newPages = metrics['stage2_pages_analyzed_total'] - prev['stage2_pages_analyzed_total'];
-        addActivityLogItem('success', `Stage 2: Analyzed ${newPages} new page(s)`);
+        const line = formatActivity('success', 'Stage 2: Analyzed {count} new page(s)', { count: newPages });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage3_summaries_created_total'] > prev['stage3_summaries_created_total']) {
         const newSummaries = metrics['stage3_summaries_created_total'] - prev['stage3_summaries_created_total'];
-        addActivityLogItem('success', `Stage 3: Created ${newSummaries} new summary(ies)`);
+        const line = formatActivity('success', 'Stage 3: Created {count} new summary(ies)', { count: newSummaries });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage4_large_doc_summaries_total'] > prev['stage4_large_doc_summaries_total']) {
         const newLarge = metrics['stage4_large_doc_summaries_total'] - prev['stage4_large_doc_summaries_total'];
-        addActivityLogItem('success', `Stage 4: Processed ${newLarge} large document(s)`);
+        const line = formatActivity('success', 'Stage 4: Processed {count} large document(s)', { count: newLarge });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage3_documents_deduplicated_total'] > prev['stage3_documents_deduplicated_total']) {
         const dedupCount = metrics['stage3_documents_deduplicated_total'] - prev['stage3_documents_deduplicated_total'];
-        addActivityLogItem('warning', `Stage 3: Deduplicated ${dedupCount} document(s)`);
+        const line = formatActivity('warning', 'Stage 3: Deduplicated {count} document(s)', { count: dedupCount });
+        addActivityLogItem(line.type, line.message);
     }
 }
 
-function updateHistoricalData(metrics) {
+function updateHistoricalData(metrics, now = new Date()) {
     latestMetrics = metrics || {};
-    const now = new Date();
     const timeLabel = now.toLocaleTimeString();
 
     // Each series is capped on its own at rawCap. A short chart-label series
@@ -658,14 +768,10 @@ function updateHistoricalData(metrics) {
     pushHistorySample(historicalData.summaries, metrics['stage3_summaries_created_total'] || 0, cap);
     pushHistorySample(historicalData.sampleTimes, now.getTime(), cap);
     enforceHistoryCap(historicalData, 'start');
-
+    recordOverviewErrorRate(metrics, now.getTime());
     updatePerformanceCharts();
-    // Leave the cold-chart state (#1076) on the first real sample. The helper
-    // existed but was never called, so legends/tooltips stayed off and the
-    // "Waiting for first metrics sample" placeholder never cleared (#977).
     markChartsHaveSample();
 }
-
 function projectAt(values, indices) {
     const out = new Array(indices.length);
     for (let k = 0; k < indices.length; k++) out[k] = values[indices[k]];
@@ -685,19 +791,19 @@ function updatePerformanceCharts() {
     if (charts.urls) {
         charts.urls.data.labels = labels;
         charts.urls.data.datasets[0].data = projectAt(historicalData.urls, idx);
-        charts.urls.update('none');
+        scheduleMetricsChartPaint(charts.urls);
     }
 
     if (charts.pages) {
         charts.pages.data.labels = labels;
         charts.pages.data.datasets[0].data = projectAt(historicalData.pages, idx);
-        charts.pages.update('none');
+        scheduleMetricsChartPaint(charts.pages);
     }
 
     if (charts.summaries) {
         charts.summaries.data.labels = labels;
         charts.summaries.data.datasets[0].data = projectAt(historicalData.summaries, idx);
-        charts.summaries.update('none');
+        scheduleMetricsChartPaint(charts.summaries);
     }
 
     if (charts.throughput && historicalData.timestamps.length > 1) {
@@ -718,7 +824,7 @@ function updatePerformanceCharts() {
         charts.throughput.data.labels = projectAt(rateLabels, rateIdx);
         charts.throughput.data.datasets[0].data = projectAt(urlsRate, rateIdx);
         charts.throughput.data.datasets[1].data = projectAt(pagesRate, rateIdx);
-        charts.throughput.update('none');
+        scheduleMetricsChartPaint(charts.throughput);
     }
     applyComparisonBaselines();
     syncAllChartTables();
@@ -763,6 +869,9 @@ function applyComparisonBaselines() {
             );
             if (series.placeholder) placeholderCount += 1;
             else realCount += 1;
+            if (typeof chartPalette === 'function') {
+                series.borderColor = chartPalette(resolvedTheme()).baseline;
+            }
             next.push(series);
         });
         chart.data.datasets = next;
@@ -964,7 +1073,8 @@ function checkMilestones(metrics) {
                 milestonesHit[id] = true;
                 // Milestones already passed on first load are recorded silently.
                 if (milestonesPrimed) {
-                    addActivityLogItem('success', `Milestone: ${formatNumber(m)} ${label}`);
+                    const line = formatActivity('success', 'Milestone: {count} {label}', { count: m, label: label });
+                    addActivityLogItem(line.type, line.message);
                 }
             }
         }
@@ -994,6 +1104,138 @@ function renderJobProgress(metrics, rates) {
     p.stages.forEach((s, i) => set(`job-progress-stage${i + 1}`, fmt(s.total)));
 }
 
+// #666: one Chart.js update per frame. Data is already the latest snapshot;
+// a second sample before the frame runs only joins this set.
+let chartPaintScheduled = false;
+const chartsPendingPaint = new Set();
+
+function scheduleMetricsChartPaint(chart) {
+    if (chart && typeof chart.update === 'function') chartsPendingPaint.add(chart);
+    if (chartPaintScheduled || chartsPendingPaint.size === 0) return;
+    chartPaintScheduled = true;
+    const flush = () => {
+        chartPaintScheduled = false;
+        const pending = Array.from(chartsPendingPaint);
+        chartsPendingPaint.clear();
+        for (const ch of pending) {
+            try { ch.update('none'); } catch (_) {}
+        }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+    else if (typeof setTimeout === 'function') setTimeout(flush, 0);
+    else flush();
+}
+
+// #987: warning triangle for a stage row or card whose series was not exported.
+function warningIcon(extraClass) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'ui-icon ' + extraClass);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const tri = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tri.setAttribute('d', 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z');
+    const stem = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    stem.setAttribute('d', 'M12 9v4');
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    dot.setAttribute('d', 'M12 17h.01');
+    svg.append(tri, stem, dot);
+    return svg;
+}
+
+function ensureStageMetricFigure(el) {
+    const parent = el.parentElement;
+    if (!parent) return null;
+    if (parent.classList.contains('stage-metric-figure')) return parent;
+    const fig = document.createElement('span');
+    fig.className = 'stage-metric-figure';
+    parent.insertBefore(fig, el);
+    fig.appendChild(el);
+    return fig;
+}
+
+function applyStageMetricElement(el, text, missing) {
+    if (!el) return;
+    const next = String(text);
+    setFlashingText(el, next);
+    // Attributes change only on a state flip, so an idle poll writes nothing (#1012).
+    const wasMissing = el.classList.contains('is-missing');
+    const row = typeof el.closest === 'function' ? el.closest('.stage-metric, .metric-row') : null;
+    if (row) row.classList.toggle('is-missing', !!missing);
+    el.classList.toggle('is-missing', !!missing);
+    if (missing && !wasMissing) {
+        el.title = 'Not reported by the metrics exporter';
+        el.setAttribute('aria-label', 'Not reported');
+    } else if (!missing && wasMissing) {
+        el.removeAttribute('title');
+        el.removeAttribute('aria-label');
+    }
+    const fig = ensureStageMetricFigure(el);
+    if (!fig) return;
+    const icon = fig.querySelector('.stage-metric-warn');
+    if (missing) {
+        if (!icon) fig.insertBefore(warningIcon('stage-metric-warn'), el);
+    } else if (icon) {
+        icon.remove();
+    }
+}
+
+function paintStageMetric(id, reading, presentText) {
+    applyStageMetricElement(
+        document.getElementById(id),
+        stageMetricText(reading, presentText),
+        !!(reading && reading.missing)
+    );
+}
+
+// Spinner while the card's values are still the first-load placeholders, and
+// a dashed card plus title icon once any of its series is missing (#987).
+function syncStageCardStates() {
+    document.querySelectorAll('#tab-pipeline .stage-card, #tab-overview .grid-4 > .card').forEach(card => {
+        const loading = !!card.querySelector('.metric-value.is-loading, .stage-metric-value.is-loading');
+        // Scout instances are often unreported on purpose. That row still shows
+        // its own warning, but it must not mark the whole Stage 1 card partial.
+        const missingRows = card.querySelectorAll('.stage-metric.is-missing, .metric-row.is-missing');
+        const partial = !loading && Array.from(missingRows).some(row => !row.querySelector('#scout-instances'));
+        card.classList.toggle('is-card-loading', loading);
+        card.classList.toggle('is-partial', partial);
+        if (loading) card.setAttribute('aria-busy', 'true');
+        else card.removeAttribute('aria-busy');
+        const title = card.querySelector('.stage-title, .card-title');
+        if (!title) return;
+        let spinner = title.querySelector('.stage-card-spinner');
+        if (loading) {
+            if (!spinner) {
+                spinner = document.createElement('span');
+                spinner.className = 'stage-card-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                title.insertBefore(spinner, title.firstChild);
+            }
+        } else if (spinner) {
+            spinner.remove();
+        }
+        const icon = title.querySelector('.stage-card-warn');
+        const note = title.querySelector('.stage-card-missing-note');
+        if (partial) {
+            if (!icon) title.insertBefore(warningIcon('stage-card-warn'), title.firstChild);
+            if (!note) {
+                const span = document.createElement('span');
+                span.className = 'visually-hidden stage-card-missing-note';
+                span.textContent = 'Some metrics were not reported';
+                title.appendChild(span);
+            }
+        } else {
+            if (icon) icon.remove();
+            if (note) note.remove();
+        }
+    });
+}
+
 function updateDashboard(metrics) {
     beginPollMeasure();
     try {
@@ -1001,48 +1243,65 @@ function updateDashboard(metrics) {
     if (metricsWasDown) {
         metricsWasDown = false;
         // spoken once via the activity announcer (#962), not a second region
-        addActivityLogItem('success', 'Metrics connection restored');
+        const line = formatActivity('success', 'Metrics connection restored');
+        addActivityLogItem(line.type, line.message);
     }
-    const s1Discovered = metrics['stage1_urls_discovered_total'] || 0;
-    const s1Queued = metrics['stage1_urls_queued_total'] || 0;
-    const s2Analyzed = metrics['stage2_pages_analyzed_total'] || 0;
-    const s2Quality = metrics['stage2_quality_docs_total'] || 0;
-    const s2Massive = metrics['stage2_massive_docs_total'] || 0;
-    const s2Words = metrics['stage2_avg_word_count'] || 0;
-    const s3Summaries = metrics['stage3_summaries_created_total'] || 0;
-    const s3Dedup = metrics['stage3_documents_deduplicated_total'] || 0;
-    const s4Summaries = metrics['stage4_large_doc_summaries_total'] || 0;
-    const s4Compression = metrics['stage4_avg_compression_ratio'] || 0;
+    const s1Discovered = stageMetricReading(metrics, 'stage1_urls_discovered_total');
+    const s1Queued = stageMetricReading(metrics, 'stage1_urls_queued_total');
+    const s2Analyzed = stageMetricReading(metrics, 'stage2_pages_analyzed_total');
+    const s2Quality = stageMetricReading(metrics, 'stage2_quality_docs_total');
+    const s2Massive = stageMetricReading(metrics, 'stage2_massive_docs_total');
+    const s2Words = stageMetricReading(metrics, 'stage2_avg_word_count');
+    const s3Summaries = stageMetricReading(metrics, 'stage3_summaries_created_total');
+    const s3Dedup = stageMetricReading(metrics, 'stage3_documents_deduplicated_total');
+    const s4Summaries = stageMetricReading(metrics, 'stage4_large_doc_summaries_total');
+    const s4Compression = stageMetricReading(metrics, 'stage4_avg_compression_ratio');
+    const s1DiscoveredN = stageMetricNumber(s1Discovered);
+    const s2AnalyzedN = stageMetricNumber(s2Analyzed);
+    const s2QualityN = stageMetricNumber(s2Quality);
+    const s2MassiveN = stageMetricNumber(s2Massive);
+    const s3SummariesN = stageMetricNumber(s3Summaries);
+    const s4SummariesN = stageMetricNumber(s4Summaries);
 
     const rates = calculateRates(metrics);
     renderJobProgress(metrics, rates);
 
     // topbar status is owned by setConnectionStatus (#945)
-    const tilePrefixes = ['overview', 'pipeline'];
-    setMetricText('topbar-urls', formatNumber(s1Discovered));
-    setMetricText('topbar-summaries', formatNumber(s3Summaries));
-    setPrefixedMetric(tilePrefixes, '-s1-discovered', formatNumber(s1Discovered));
-    setPrefixedMetric(tilePrefixes, '-s1-queued', formatNumber(s1Queued));
-    setPrefixedMetric(tilePrefixes, '-s2-analyzed', formatNumber(s2Analyzed));
-    setPrefixedMetric(tilePrefixes, '-s2-quality', formatNumber(s2Quality));
-    setFlashingText(document.getElementById('pipeline-s2-massive'), formatNumber(s2Massive));
-    setFlashingText(document.getElementById('pipeline-s2-words'), formatNumber(s2Words));
-    setPrefixedMetric(tilePrefixes, '-s3-summaries', formatNumber(s3Summaries));
-    setPrefixedMetric(tilePrefixes, '-s3-dedup', formatNumber(s3Dedup));
-    setPrefixedMetric(tilePrefixes, '-s4-summaries', formatNumber(s4Summaries));
+    setMetricText('topbar-urls', stageMetricText(s1Discovered, formatNumber(s1DiscoveredN)));
+    setMetricText('topbar-summaries', stageMetricText(s3Summaries, formatNumber(s3SummariesN)));
+    // #989: same counters as the top bar, repeated in the overview strip.
+    paintStageMetric('overview-kpi-urls', s1Discovered, formatNumber(s1DiscoveredN));
+    paintStageMetric('overview-kpi-summaries', s3Summaries, formatNumber(s3SummariesN));
 
-    const compressionRatio = s4Compression > 0 ? (1 / s4Compression).toFixed(0) + 'x' : '0x';
-    setPrefixedMetric(tilePrefixes, '-s4-compression', compressionRatio);
-    setFlashingText(document.getElementById('pipeline-s3-rate'), rates.summaries.toFixed(1) + '/min');
-    setFlashingText(document.getElementById('pipeline-s4-rate'), rates.largeDocs.toFixed(1) + '/min');
+    const stagePairs = [
+        ['s1-discovered', s1Discovered, formatNumber(s1DiscoveredN)],
+        ['s1-queued', s1Queued, formatNumber(stageMetricNumber(s1Queued))],
+        ['s2-analyzed', s2Analyzed, formatNumber(s2AnalyzedN)],
+        ['s2-quality', s2Quality, formatNumber(s2QualityN)],
+        ['s3-summaries', s3Summaries, formatNumber(s3SummariesN)],
+        ['s3-dedup', s3Dedup, formatNumber(stageMetricNumber(s3Dedup))],
+        ['s4-summaries', s4Summaries, formatNumber(s4SummariesN)],
+        ['s4-compression', s4Compression, stageCompressionLabel(s4Compression.value)],
+    ];
+    for (const [suffix, reading, presentText] of stagePairs) {
+        for (const prefix of ['overview', 'pipeline']) {
+            paintStageMetric(`${prefix}-${suffix}`, reading, presentText);
+        }
+    }
+    paintStageMetric('pipeline-s2-massive', s2Massive, formatNumber(s2MassiveN));
+    paintStageMetric('pipeline-s2-words', s2Words, formatNumber(stageMetricNumber(s2Words)));
+    paintStageMetric('pipeline-s3-rate', s3Summaries, rates.summaries.toFixed(1) + '/min');
+    paintStageMetric('pipeline-s4-rate', s4Summaries, rates.largeDocs.toFixed(1) + '/min');
+    const scout = stageMetricReading(metrics, 'pipeline_scout_instances');
+    paintStageMetric('scout-instances', scout, formatNumber(stageMetricNumber(scout)));
 
     applyStageActivity(rates);
     applyStageBadges(metrics, rates);
 
-    setMetricText('perf-s1-rate', rates.urls.toFixed(1) + ' URLs/min');
-    setMetricText('perf-s2-rate', rates.pages.toFixed(1) + ' pages/min');
-    setMetricText('perf-s3-rate', rates.summaries.toFixed(1) + ' summaries/min');
-    setMetricText('perf-s4-rate', rates.largeDocs.toFixed(1) + ' docs/min');
+    paintStageMetric('perf-s1-rate', s1Discovered, rates.urls.toFixed(1) + ' URLs/min');
+    paintStageMetric('perf-s2-rate', s2Analyzed, rates.pages.toFixed(1) + ' pages/min');
+    paintStageMetric('perf-s3-rate', s3Summaries, rates.summaries.toFixed(1) + ' summaries/min');
+    paintStageMetric('perf-s4-rate', s4Summaries, rates.largeDocs.toFixed(1) + ' docs/min');
 
     const redisKeys = metrics['pipeline_redis_keys'] || 0;
     const redisMemory = metrics['pipeline_redis_memory_bytes'] || 0;
@@ -1061,8 +1320,6 @@ function updateDashboard(metrics) {
     // #389/#393: these tiles used to be hardcoded (12 tables, 8 scouts). Show
     // a real value when the exporter reports one, otherwise an explicit dash.
     setReportedValue('delta-table-count', countLabelValues(metrics, 'delta_lake_records', 'table'));
-    setReportedValue('scout-instances',
-        'pipeline_scout_instances' in metrics ? metrics['pipeline_scout_instances'] : null);
     const lastRefreshEl = document.getElementById('last-refresh-time');
     if (lastRefreshEl) lastRefreshEl.textContent = new Date().toLocaleTimeString();
     const uptimeEl = document.getElementById('uptime');
@@ -1072,8 +1329,8 @@ function updateDashboard(metrics) {
     // History refresh syncs every data table once. Doing it here as well
     // rebuilt all six tables twice per poll (#1012).
     if (!metricsFlood.degraded) {
-        writeChartDataset(charts.stageProgression, [s1Discovered, s2Analyzed, s3Summaries, s4Summaries]);
-        writeChartDataset(charts.routing, [s2Quality, s2Massive]);
+        writeChartDataset(charts.stageProgression, [s1DiscoveredN, s2AnalyzedN, s3SummariesN, s4SummariesN]);
+        writeChartDataset(charts.routing, [s2QualityN, s2MassiveN]);
     }
 
     if (Object.keys(previousMetrics).length > 0) {
@@ -1082,6 +1339,8 @@ function updateDashboard(metrics) {
 
     if (!metricsFlood.degraded) updateHistoricalData(metrics);
     renderScrapeTargets(metrics);
+
+    renderQueueDepthViz(metrics);
 
     if (metricsFlood.degraded) {
         previousMetrics = {
@@ -1096,6 +1355,7 @@ function updateDashboard(metrics) {
     }
     previousMetricsAt = Date.now();
     syncStageDrilldownValues();
+    syncStageCardStates();
     } finally {
         flushFlashingText();
         finishPollMeasure();
@@ -1162,10 +1422,51 @@ function applyMetricsFlood(decision) {
         }
     }
     if (decision.entered && !was) {
-        addActivityLogItem('warning', 'Metrics flood: charts paused, showing summary counters only');
+        const line = formatActivity('warning', 'Metrics flood: charts paused, showing summary counters only');
+        addActivityLogItem(line.type, line.message);
     } else if (decision.recovered) {
-        addActivityLogItem('success', 'Metrics flood cleared: charts resumed');
+        const line = formatActivity('success', 'Metrics flood cleared: charts resumed');
+        addActivityLogItem(line.type, line.message);
     }
+}
+
+// #1002: horizontal bars from queueDepthView(metrics). Text nodes only.
+function renderQueueDepthViz(metrics) {
+    const root = document.getElementById('queue-depth-viz');
+    const tbody = document.querySelector('#queue-depth-viz-table tbody');
+    const status = document.getElementById('queue-depth-viz-status');
+    if (!root || !tbody || typeof queueDepthView !== 'function') return;
+    const view = queueDepthView(metrics);
+    root.replaceChildren();
+    tbody.replaceChildren();
+    for (const bar of view.bars) {
+        const row = document.createElement('div');
+        row.className = 'qd-row';
+        const name = document.createElement('div');
+        name.className = 'qd-name';
+        name.textContent = bar.label;
+        const track = document.createElement('div');
+        track.className = 'qd-track';
+        track.setAttribute('role', 'img');
+        track.setAttribute('aria-label', bar.aria);
+        const fill = document.createElement('div');
+        fill.className = 'qd-fill qd-' + bar.level;
+        fill.style.width = bar.pct.toFixed(1) + '%';
+        track.appendChild(fill);
+        const meta = document.createElement('div');
+        meta.className = 'qd-meta';
+        meta.textContent = bar.meta;
+        row.append(name, track, meta);
+        root.appendChild(row);
+        const tr = document.createElement('tr');
+        for (const value of [bar.label, bar.depthText, bar.levelLabel, String(bar.warn), String(bar.critical)]) {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+    }
+    if (status && status.textContent !== view.summary) status.textContent = view.summary;
 }
 
 
@@ -1205,6 +1506,7 @@ function notePollOutcome(ok) {
 function setConnectionStatus(kind, pipelineRunning) {
     // kind: 'online' | 'never' | 'offline'
     const state = connectionState(kind, pipelineRunning, consecutiveFetchFailures);
+    connectionStateKey = state.key;
     const sys = document.getElementById('system-status');
     const top = document.getElementById('topbar-status');
     const labels = {
@@ -1262,7 +1564,94 @@ async function fetchQueueDepths() {
     }
 }
 
+let metricsApplySeq = 0; // #666: newest in-flight fetchMetrics owns the snapshot
+
+// #1013: mark once, after the first successful metrics response has painted.
+// Duration is performance.now() (ms since navigation) when User Timing exists,
+// otherwise ms since this script started. Local warm-cache target is <2s.
+let ttfmRecorded = false;
+function noteFirstMeaningfulMetrics() {
+    if (typeof scheduleFirstMeaningfulMark !== 'function' || typeof timeToFirstMeaningful !== 'function') return;
+    const useTiming = typeof performance !== 'undefined' && typeof performance.now === 'function';
+    const scheduled = scheduleFirstMeaningfulMark({
+        already: ttfmRecorded,
+        requestAnimationFrame: (typeof requestAnimationFrame === 'function')
+            ? (fn) => requestAnimationFrame(fn)
+            : null,
+        onPaint() {
+            const durationMs = useTiming ? performance.now() : (Date.now() - startTime);
+            const sample = timeToFirstMeaningful(durationMs);
+            if (!sample) return;
+            try {
+                if (useTiming && typeof performance.mark === 'function') {
+                    performance.mark(sample.name);
+                    if (typeof performance.measure === 'function') {
+                        performance.measure(sample.name, { start: 0, end: sample.durationMs, detail: sample });
+                    }
+                }
+            } catch (_) { /* User Timing is optional */ }
+            if (typeof window !== 'undefined') window.__CC_TTFM__ = sample;
+            if (!sample.withinTarget) {
+                console.info(`Control Center TTFM ${Math.round(sample.durationMs)}ms is over the local warm-cache target of ${sample.targetMs}ms`);
+            }
+        },
+    });
+    if (scheduled) ttfmRecorded = true;
+}
+
+// One metrics sample, from a poll or from the opt-in stream (#656).
+function acceptMetricsText(text) {
+    const parseStarted = clockMs();
+    const metrics = parseMetrics(text);
+    lastParsedMetrics = metrics;
+    const decision = advanceMetricsFlood(metricsFlood, {
+        seriesCount: metricSeriesCount(metrics),
+        parseMs: clockMs() - parseStarted,
+    }, readMetricsFloodLimits());
+    applyMetricsFlood(decision);
+    updateDashboard(metrics);
+    hasEverSucceeded = true;
+    lastMetricsAt = Date.now();
+    consecutiveFetchFailures = 0;
+    finishLoading(false);
+    hideFetchError();
+    hideOfflineBanner();
+    renderStale();
+    setConnectionStatus('online', metrics['pipeline_running']);
+    notePollOutcome(true);
+    noteFirstMeaningfulMetrics();
+}
+
+// #656 (opt-in): while the stream delivers samples, scheduled polls skip the
+// metrics request. An upstream error or a closed stream hands back to polling.
+let metricsStream = null;
+let sseLive = false;
+
+function startMetricsStream() {
+    if (metricsStream || typeof EventSource === 'undefined') return;
+    const search = typeof location !== 'undefined' ? location.search : '';
+    const flag = typeof window !== 'undefined' ? window.CC_SSE : undefined;
+    if (!metricsStreamOptIn(search, flag)) return;
+    if (METRICS_ENDPOINT.source !== 'default') return; // same-origin proxy only
+    let es;
+    try { es = new EventSource('/api/metrics/stream'); } catch (_) { return; }
+    metricsStream = es;
+    es.addEventListener('metrics', ev => {
+        if (refreshPaused) return;
+        let text;
+        try { text = JSON.parse(ev.data); } catch (_) { return; }
+        sseLive = true;
+        try { acceptMetricsText(text); } catch (err) { console.error('Live metrics sample failed:', err); }
+    });
+    es.addEventListener('upstream', () => { sseLive = false; });
+    es.onerror = () => {
+        sseLive = false;
+        if (es.readyState === EventSource.CLOSED) metricsStream = null;
+    };
+}
+
 async function fetchMetrics() {
+    const applySeq = ++metricsApplySeq;
     const main = document.getElementById('main') || document.querySelector('.container');
     if (main) main.setAttribute('aria-busy', 'true');
     try {
@@ -1271,30 +1660,26 @@ async function fetchMetrics() {
             metricsFetcher = createMetricsFetcher({ fetch: (u, init) => fetch(u, init), timeoutMs: METRICS_TIMEOUT_MS });
         }
         const text = await metricsFetcher.fetchText(METRICS_URL);
-        const parseStarted = clockMs();
-        const metrics = parseMetrics(text);
-        const decision = advanceMetricsFlood(metricsFlood, {
-            seriesCount: metricSeriesCount(metrics),
-            parseMs: clockMs() - parseStarted,
-        }, readMetricsFloodLimits());
-        applyMetricsFlood(decision);
-        updateDashboard(metrics);
-        hasEverSucceeded = true;
-        lastMetricsAt = Date.now();
-        consecutiveFetchFailures = 0;
-        finishLoading(false);
-        hideFetchError();
-        renderStale();
-        setConnectionStatus('online', metrics['pipeline_running']);
-        notePollOutcome(true);
+        // #666: a slower overlapping response must not paint over a newer snapshot.
+        if (applySeq !== metricsApplySeq) return;
+        acceptMetricsText(text);
     } catch (error) {
         if (error && error.superseded) return; // a newer request owns the result (#1031)
         metricsWasDown = true;
         console.error('Error fetching metrics:', error);
         const failure = metricsFailureActivity(error, METRICS_TIMEOUT_MS);
-        addActivityLogItem(failure.type, failure.message);
         if (!hasEverSucceeded) finishLoading(true);
-        showFetchError(failure.message);
+        // #1004: navigator.onLine false is Wi-Fi/network, not an exporter 5xx/CORS/timeout.
+        if (!browserIsOnline()) {
+            const line = formatActivity('warning', OFFLINE_BANNER_COPY);
+            addActivityLogItem(line.type, line.message);
+            showOfflineBanner();
+        } else {
+            const line = formatActivity(failure.type, '{message}', { message: failure.message });
+            addActivityLogItem(line.type, line.message);
+            hideOfflineBanner();
+            showFetchError(failure.message);
+        }
         consecutiveFetchFailures += 1;
         setConnectionStatus(hasEverSucceeded ? 'offline' : 'never');
         notePollOutcome(false);
@@ -1324,6 +1709,51 @@ async function fetchMetrics() {
 }
 
 
+function showMetricsCopyToast(message, ok) {
+    const el = document.getElementById('metrics-copy-toast');
+    if (!el) return;
+    el.classList.toggle('is-error', !ok);
+    el.hidden = false;
+    el.textContent = message;
+    if (metricsCopyToastTimer) clearTimeout(metricsCopyToastTimer);
+    metricsCopyToastTimer = setTimeout(() => {
+        el.hidden = true;
+        metricsCopyToastTimer = null;
+    }, 3200);
+}
+
+async function writeClipboardText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(text);
+            return;
+        } catch (_) { /* permission or insecure context; try the fallback */ }
+    }
+    if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
+        throw new Error('clipboard unavailable');
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+        ta.select();
+        ok = document.execCommand('copy');
+    } finally {
+        ta.remove();
+    }
+    if (!ok) throw new Error('clipboard unavailable');
+}
+
+async function copyMetricsSnapshotToClipboard() {
+    const result = await copyMetricsSnapshot(lastParsedMetrics, writeClipboardText);
+    showMetricsCopyToast(result.message, result.outcome === 'copied');
+}
+
 function downloadBlob(filename, mime, text) {
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -1337,6 +1767,55 @@ function downloadBlob(filename, mime, text) {
     URL.revokeObjectURL(url);
     const live = document.getElementById('refresh-status');
     if (live) live.textContent = `Downloaded ${filename}`;
+}
+
+// #1018: one PNG per chart for incident notes. Stamp is UTC so two uploads
+// of the same second sort together; canvas id is the filename prefix.
+function chartPngStamp(when) {
+    const d = when instanceof Date && !Number.isNaN(when.getTime()) ? when : new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
+}
+
+function chartPngFilename(canvasId, when) {
+    const slug = String(canvasId || 'chart').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'chart';
+    return `${slug}-${chartPngStamp(when)}.png`;
+}
+
+function downloadChartPng(canvas, when) {
+    const live = document.getElementById('refresh-status');
+    const fail = () => {
+        if (live) live.textContent = 'Chart PNG unavailable';
+        return null;
+    };
+    if (!canvas || typeof canvas.toDataURL !== 'function') return fail();
+    let href;
+    try {
+        href = canvas.toDataURL('image/png');
+    } catch (_) {
+        return fail();
+    }
+    if (typeof href !== 'string' || href.indexOf('data:image/png') !== 0) return fail();
+    const canvasId = canvas.id || (typeof canvas.getAttribute === 'function' ? canvas.getAttribute('id') : '');
+    const filename = chartPngFilename(canvasId, when);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.rel = 'noopener';
+    if (document.body) document.body.appendChild(a);
+    a.click();
+    if (typeof a.remove === 'function') a.remove();
+    if (live) live.textContent = `Downloaded ${filename}`;
+    return filename;
+}
+
+function setupChartPngExports() {
+    document.querySelectorAll('[data-chart-export]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-chart-export');
+            downloadChartPng(id ? document.getElementById(id) : null);
+        });
+    });
 }
 
 function exportActivityLog(format) {
@@ -1406,7 +1885,7 @@ function syncChartDataTable(chart, tableId) {
         legend.innerHTML = datasets.map((ds, idx) => {
             const hidden = typeof chart.getDatasetMeta === 'function' && chart.getDatasetMeta(idx)?.hidden;
             const pressed = hidden ? 'false' : 'true';
-            return `<button type="button" class="btn" data-dataset-index="${idx}" aria-pressed="${pressed}">${escapeHtml(ds.label || `Series ${idx + 1}`)}</button>`;
+            return `<button type="button" class="btn btn-ghost" data-dataset-index="${idx}" aria-pressed="${pressed}">${escapeHtml(ds.label || `Series ${idx + 1}`)}</button>`;
         }).join('');
         legend.querySelectorAll('button[data-dataset-index]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1420,6 +1899,43 @@ function syncChartDataTable(chart, tableId) {
     }
 }
 
+
+// #1003: Overview error/sec. A missing counter stays an em dash and does not
+// append a zero (that would look like a quiet pipeline). The first sample
+// has no previous counter, so the rate stays unknown until the next poll.
+function recordOverviewErrorRate(metrics, nowMs) {
+    const present = !!metrics && Object.prototype.hasOwnProperty.call(metrics, ERROR_COUNTER);
+    historicalData.errorMetricPresent = present;
+    if (!present) {
+        setMetricText('overview-error-rate', '\u2014');
+        setErrorRateBadge(null);
+        return;
+    }
+    const elapsed = previousMetricsAt ? nowMs - previousMetricsAt : 0;
+    const previous = Object.prototype.hasOwnProperty.call(previousMetrics, ERROR_COUNTER)
+        ? previousMetrics[ERROR_COUNTER]
+        : undefined;
+    const rate = errorPerSecond(metrics[ERROR_COUNTER], previous, elapsed);
+    if (rate == null) {
+        setMetricText('overview-error-rate', '\u2014');
+        setErrorRateBadge(null);
+        return;
+    }
+    historicalData.errorRates.push(rate);
+    if (historicalData.errorRates.length > historicalData.rawCap) {
+        historicalData.errorRates.shift();
+    }
+    setMetricText('overview-error-rate', formatErrorRate(rate));
+    setErrorRateBadge(rate);
+}
+
+function setErrorRateBadge(rate) {
+    const badge = document.getElementById('overview-error-badge');
+    if (!badge) return;
+    const state = errorRateBadge(rate);
+    badge.textContent = state.text;
+    badge.className = 'card-badge badge-' + state.level;
+}
 
 function sparkPath(values, w = 100, h = 28) {
     if (!values || values.length < 2) return '';
@@ -1439,11 +1955,17 @@ function updateOverviewSparklines() {
         ['overview-s2-analyzed', historicalData.pages],
         ['overview-s3-summaries', historicalData.summaries],
         ['overview-s4-summaries', historicalData.summaries],
+        ['overview-error-rate', historicalData.errorRates],
     ];
     for (const [id, values] of series) {
         const svg = document.getElementById(`spark-${id}`);
         const dir = document.getElementById(`spark-dir-${id}`);
         if (!svg) continue;
+        if (id === 'overview-error-rate' && historicalData.errorMetricPresent === false) {
+            if (dir) dir.textContent = 'Trend: metric not reported';
+            if (!values || values.length < 2) svg.innerHTML = '';
+            continue;
+        }
         if (!values || values.length < 2) {
             svg.innerHTML = '';
             if (dir) dir.textContent = 'Trend: waiting for samples';
@@ -1454,8 +1976,9 @@ function updateOverviewSparklines() {
         const last = values[values.length - 1];
         const delta = last - first;
         const arrow = delta > 0 ? '▲ rising' : delta < 0 ? '▼ falling' : '● flat';
+        const shown = Number.isInteger(delta) ? String(delta) : delta.toFixed(2);
         svg.innerHTML = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" />`;
-        if (dir) dir.textContent = `Trend: ${arrow} (${delta >= 0 ? '+' : ''}${delta})`;
+        if (dir) dir.textContent = `Trend: ${arrow} (${delta >= 0 ? '+' : ''}${shown})`;
     }
 }
 
@@ -1479,6 +2002,12 @@ function resetChartHistory() {
     for (const key of Object.keys(historicalData)) {
         if (Array.isArray(historicalData[key])) historicalData[key].length = 0;
     }
+    historicalData.timestamps.length = 0;
+    historicalData.urls.length = 0;
+    historicalData.pages.length = 0;
+    historicalData.summaries.length = 0;
+    historicalData.errorRates.length = 0;
+    historicalData.errorMetricPresent = null;
     lastHistoryDayKey = null;
     Object.values(charts || {}).forEach(ch => {
         if (!ch?.data) return;
@@ -1669,6 +2198,44 @@ function visibleTabNames() {
 // #556: S starts a job, P pauses or resumes auto-refresh, E and C export the
 // activity log. Each one clicks or calls the same control the mouse uses, and
 // none of them moves focus.
+// #952/#1010: digits switch visible tabs (1-6 with Jobs), R refreshes
+// (see shortcutAction in format-utils.js).
+// #952/#1010/#1008: 1-5 switch tabs, R refreshes, ? lists them (format-utils.js).
+function shortcutMapDialog() {
+    return document.getElementById('shortcut-map');
+}
+
+function fillShortcutMap() {
+    const rows = document.getElementById('shortcut-map-rows');
+    if (!rows || typeof shortcutMapEntries !== 'function') return;
+    rows.replaceChildren();
+    for (const entry of shortcutMapEntries(visibleTabNames().length)) {
+        const tr = document.createElement('tr');
+        const keyCell = document.createElement('th');
+        keyCell.scope = 'row';
+        const kbd = document.createElement('kbd');
+        kbd.textContent = entry.keys;
+        keyCell.appendChild(kbd);
+        const actionCell = document.createElement('td');
+        actionCell.textContent = entry.action;
+        tr.append(keyCell, actionCell);
+        rows.appendChild(tr);
+    }
+}
+
+function openShortcutMap() {
+    const dlg = shortcutMapDialog();
+    if (!dlg || dlg.open) return;
+    fillShortcutMap();
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+}
+
+function closeShortcutMap() {
+    const dlg = shortcutMapDialog();
+    if (dlg && dlg.open) dlg.close();
+}
+
 function setupShortcuts() {
     visibleTabNames().forEach((name, i) => {
         const btn = document.querySelector(`.tab-button[data-tab="${name}"]`);
@@ -1682,11 +2249,35 @@ function setupShortcuts() {
     }
     const hint = document.getElementById('shortcut-hint');
     if (hint) hint.textContent = shortcutHintText(visibleTabNames().length);  // #503
+    const closeBtn = document.getElementById('shortcut-map-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeShortcutMap);
     document.addEventListener('keydown', (event) => {
         // Stage drill-down owns the keyboard while it is open (#1033).
         if (stageDrilldownIsOpen()) return;
+        const jobDrawer = document.getElementById('job-detail-drawer');
+        if (jobDrawer && jobDrawer.open) return; // #998: modal owns the keyboard
         const action = shortcutAction(event, visibleTabNames());
         if (!action) return;
+        const dlg = shortcutMapDialog();
+        if (action.type === 'dismiss') {
+            if (dlg && dlg.open) {
+                event.preventDefault();
+                closeShortcutMap();
+            }
+            return;
+        }
+        if (action.type === 'help') {
+            event.preventDefault();
+            if (event.repeat) return;
+            if (dlg && dlg.open) closeShortcutMap();
+            else openShortcutMap();
+            return;
+        }
+        // The map is modal: tab and refresh keys wait until it is closed.
+        if (dlg && dlg.open) {
+            event.preventDefault();
+            return;
+        }
         event.preventDefault();
         if (action.type === 'tab') {
             activateTab(action.tab, true);
@@ -1756,6 +2347,77 @@ function setupDangerSound() {
     });
 }
 
+// #973: native leave prompt only while opted in and metrics are mid-error,
+// or a recent non-restored danger row is still in the activity log.
+function onLeaveGuard(event) {
+    const decision = leaveGuardShouldPrompt({
+        enabled: leaveGuardEnabled,
+        status: connectionStateKey,
+        activityLog: activityLog,
+    });
+    if (!decision.prompt) return;
+    event.preventDefault();
+    event.returnValue = '';
+}
+
+function setupLeaveGuard() {
+    leaveGuardEnabled = parseLeaveGuardEnabled(storeGet(STORE_LEAVE_GUARD_KEY));
+    const box = document.getElementById('leave-guard-toggle');
+    if (box) {
+        box.checked = leaveGuardEnabled;
+        box.addEventListener('change', () => {
+            leaveGuardEnabled = !!box.checked;
+            storeSet(STORE_LEAVE_GUARD_KEY, leaveGuardEnabled ? '1' : '0');
+            const live = document.getElementById('refresh-status');
+            if (live) {
+                live.textContent = leaveGuardEnabled
+                    ? 'Ask before leaving while metrics are in error'
+                    : 'Leave confirmation off';
+            }
+        });
+    }
+    window.addEventListener('beforeunload', onLeaveGuard);
+}
+// #1016: comfortable (default) or compact. Compact is the `compact` class on <html>,
+// which cuts card padding 30%. Remembered in localStorage.
+function applyDensityMode(mode) {
+    const next = parseDensity(mode);
+    document.documentElement.classList.toggle('compact', next === 'compact');
+    const btn = document.getElementById('density-toggle');
+    if (btn) {
+        btn.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false');
+        btn.textContent = next === 'compact' ? 'Compact' : 'Comfortable';
+    }
+    return next;
+}
+
+function setupDensityControl() {
+    applyDensityMode(storeGet(STORE_DENSITY_KEY));
+    const btn = document.getElementById('density-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const current = btn.getAttribute('aria-pressed') === 'true' ? 'compact' : 'comfortable';
+        const next = nextDensity(current);
+        applyDensityMode(next);
+        storeSet(STORE_DENSITY_KEY, next);
+        const live = document.getElementById('refresh-status');
+        if (live) live.textContent = next === 'compact' ? 'Card density set to compact' : 'Card density set to comfortable';
+    });
+}
+
+// #1007: English is the only live locale. Selecting it does not navigate,
+// persist, or rewrite documentElement.lang. A non-en value is put back.
+function setupLocaleSwitcher() {
+    const select = document.getElementById('locale-switcher');
+    if (!select || typeof applyLocaleChoice !== 'function') return;
+    const sync = () => {
+        const result = applyLocaleChoice(select.value);
+        if (select.value !== result.locale) select.value = result.locale;
+    };
+    sync();
+    select.addEventListener('change', sync);
+}
+
 // #1015: 5/10/30s interval picker, remembered in localStorage.
 function setupIntervalControl() {
     const select = document.getElementById('refresh-interval');
@@ -1773,6 +2435,73 @@ function setupIntervalControl() {
     });
 }
 
+// #1021: coach-mark checklist. Shows until Skip, Done, or Finish writes
+// localStorage onboardingDone, then stays hidden.
+function setupOnboarding() {
+    const root = document.getElementById('onboarding');
+    if (!root || typeof onboardingShouldShow !== 'function') return;
+    let index = 0;
+    if (!onboardingShouldShow(storeGet(ONBOARDING_STORAGE_KEY))) {
+        root.hidden = true;
+        return;
+    }
+    const paint = (view) => {
+        root.hidden = !view.show;
+        const status = document.getElementById('onboarding-status');
+        const nextBtn = document.getElementById('onboarding-next');
+        const prevBtn = document.getElementById('onboarding-prev');
+        document.querySelectorAll('.is-coach-target').forEach(el => el.classList.remove('is-coach-target'));
+        root.querySelectorAll('[data-onboarding-step]').forEach(el => {
+            const on = view.show && el.getAttribute('data-onboarding-step') === view.stepId;
+            el.classList.toggle('is-current', on);
+            el.setAttribute('aria-current', on ? 'step' : 'false');
+        });
+        if (!view.show) {
+            if (view.persist) storeSet(ONBOARDING_STORAGE_KEY, '1');
+            if (status) status.textContent = 'First-visit tour dismissed';
+            const active = document.activeElement;
+            if (active && root.contains(active)) {
+                const back = document.getElementById('tabbtn-overview');
+                if (back && typeof back.focus === 'function') back.focus();
+            }
+            return;
+        }
+        const target = view.targetId ? document.getElementById(view.targetId) : null;
+        if (target) target.classList.add('is-coach-target');
+        if (prevBtn) prevBtn.disabled = view.index === 0;
+        if (nextBtn) nextBtn.textContent = view.index >= view.total - 1 ? 'Finish' : 'Next';
+        if (status && view.title) status.textContent = `Step ${view.index + 1} of ${view.total}: ${view.title}`;
+    };
+    const run = (action) => {
+        const view = onboardingReduce({ index }, action);
+        index = view.index;
+        paint(view);
+    };
+    run({ type: 'show' });
+    root.addEventListener('click', (event) => {
+        const t = event.target;
+        if (!t || typeof t.closest !== 'function') return;
+        if (t.closest('#onboarding-skip')) { event.preventDefault(); run({ type: 'skip' }); return; }
+        if (t.closest('#onboarding-done')) { event.preventDefault(); run({ type: 'done' }); return; }
+        if (t.closest('#onboarding-next')) { event.preventDefault(); run({ type: 'next' }); return; }
+        if (t.closest('#onboarding-prev')) { event.preventDefault(); run({ type: 'prev' }); return; }
+        const step = t.closest('[data-onboarding-step]');
+        if (!step) return;
+        event.preventDefault();
+        const id = step.getAttribute('data-onboarding-step');
+        run({ type: 'goto', id });
+        const spec = (typeof ONBOARDING_STEPS !== 'undefined' ? ONBOARDING_STEPS : []).find(s => s.id === id);
+        if (spec && spec.tab) activateTab(spec.tab, true);
+        const mark = spec && document.getElementById(spec.targetId);
+        if (mark && typeof mark.focus === 'function') mark.focus();
+    });
+    root.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || root.hidden) return;
+        event.preventDefault();
+        run({ type: 'skip' });
+    });
+}
+
 function tabFromLocation() {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('tab');
@@ -1782,6 +2511,7 @@ function tabFromLocation() {
 }
 
 function setupTabs() {
+    setupChartPngExports();
     const resetHist = document.getElementById('reset-chart-history');
     if (resetHist) resetHist.addEventListener('click', resetChartHistory);
 
@@ -1842,6 +2572,7 @@ function markLoading() {
     });
     const top = document.getElementById('topbar-status');
     if (top) top.textContent = 'Loading…';
+    syncStageCardStates();
 }
 function finishLoading(failed) {
     document.querySelectorAll('.is-loading').forEach(el => {
@@ -1850,6 +2581,55 @@ function finishLoading(failed) {
         // Never fetched: say "unknown" instead of revealing the static 0 / Never.
         if (failed) el.textContent = '\u2014';
     });
+    syncStageCardStates();
+}
+
+// #1004: browser offline (navigator.onLine, online/offline events) is Wi-Fi or
+// the network. Copy must not match the metrics exporter banner (5xx, CORS, timeout).
+const OFFLINE_BANNER_COPY = 'You are offline. Check Wi-Fi or your network connection. This is not a metrics exporter error.';
+
+function browserIsOnline() {
+    if (typeof navigator === 'undefined' || navigator === null) return true;
+    if (typeof navigator.onLine !== 'boolean') return true;
+    return navigator.onLine;
+}
+
+function showOfflineBanner() {
+    const banner = document.getElementById('offline-banner');
+    const text = document.getElementById('offline-banner-text');
+    // Unhide before writing so role=alert announces the new text.
+    if (banner && banner.hidden) banner.hidden = false;
+    if (text) text.textContent = OFFLINE_BANNER_COPY;
+    hideFetchError();
+}
+
+function hideOfflineBanner() {
+    const banner = document.getElementById('offline-banner');
+    if (banner && !banner.hidden) banner.hidden = true;
+}
+
+function onBrowserOffline() {
+    showOfflineBanner();
+}
+
+function onBrowserOnline() {
+    hideOfflineBanner();
+    // Refresh so a healthy exporter clears the UI and a still-down exporter
+    // shows the metrics banner instead of the offline copy.
+    if (refreshScheduler && refreshScheduler.isFetching()) {
+        return Promise.resolve(refreshScheduler.refreshNow()).then(() => {
+            if (!browserIsOnline() || !refreshScheduler || refreshScheduler.isFetching()) return;
+            return requestRefresh();
+        });
+    }
+    return requestRefresh();
+}
+
+function setupConnectivityBanner() {
+    if (!browserIsOnline()) showOfflineBanner();
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    window.addEventListener('offline', onBrowserOffline);
+    window.addEventListener('online', onBrowserOnline);
 }
 
 // #362: visible error with a Retry control; cleared by the next success.
@@ -1891,18 +2671,41 @@ function setupCopyDiagnose() {
 }
 
 // #351: Stale badge once the last good sample is older than 3 refresh intervals.
+// #1005: also while the browser is offline, so a cached shell cannot look live.
 let staleShown = false;
 function renderStale() {
     const interval = refreshScheduler ? refreshScheduler.getInterval() : REFRESH_INTERVAL;
-    const { stale } = staleState(lastMetricsAt, Date.now(), interval, 3);
-    if (stale === staleShown) return;
-    staleShown = stale;
+    const aged = staleState(lastMetricsAt, Date.now(), interval, 3).stale;
+    const onLine = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    const stale = offlineShellStale(onLine, aged);
+    const banner = document.getElementById('offline-shell-banner');
+    if (banner && banner.hidden !== onLine) banner.hidden = onLine;
     ['stale-badge', 'topbar-stale'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.hidden = !stale;
+        if (!el) return;
+        const hide = !stale;
+        if (el.hidden !== hide) el.hidden = hide;
+        if (!onLine) el.title = 'Offline: metrics are not live and are not served from cache';
     });
+    if (stale === staleShown) return;
+    staleShown = stale;
     const live = document.getElementById('refresh-status');
-    if (live) live.textContent = stale ? 'Metrics are stale: no successful update for several intervals' : 'Metrics are current again';
+    // The offline banner is the announcement. Avoid claiming metrics are current
+    // when this session has not had a successful fetch (#1005).
+    if (!live || !onLine) return;
+    if (stale) live.textContent = 'Metrics are stale: no successful update for several intervals';
+    else if (lastMetricsAt) live.textContent = 'Metrics are current again';
+}
+
+// #1005: optional. flags.sw defaults on; false skips registration entirely.
+function registerOptionalShellCache() {
+    const flags = window.__CC_FEATURES__ || {};
+    if (!flags.sw) return;
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+        console.warn('Optional shell cache was not registered', err);
+    });
 }
 
 // #349: Refresh now shows a busy state while a fetch is in flight (it stays
@@ -1916,7 +2719,7 @@ function setRefreshBusy(busy) {
 }
 function requestRefresh() {
     if (!refreshScheduler || refreshScheduler.isFetching()) return;
-    refreshScheduler.refreshNow();
+    return refreshScheduler.refreshNow();
 }
 
 function formatRelative(ts) {
@@ -1972,7 +2775,7 @@ async function fetchAndAnnounce() {
     const before = lastMetricsAt;
     setRefreshBusy(true);
     try {
-        await Promise.all([fetchMetrics(), fetchQueueDepths()]);
+        await Promise.all([sseLive ? Promise.resolve() : fetchMetrics(), fetchQueueDepths()]);
     } finally {
         setRefreshBusy(false);
     }
@@ -2065,8 +2868,12 @@ function renderStageDrilldown(stage) {
             const value = document.createElement('span');
             value.className = 'stage-metric-value';
             value.dataset.metricId = metric.id;
-            value.textContent = src ? src.textContent : '\u2014';
             row.append(label, value);
+            applyStageMetricElement(
+                value,
+                src ? src.textContent : '\u2014',
+                !!(src && src.classList.contains('is-missing'))
+            );
             list.append(row);
         });
     }
@@ -2112,7 +2919,8 @@ function syncStageDrilldownValues() {
     }
     root.querySelectorAll('[data-metric-id]').forEach(el => {
         const src = document.getElementById(el.dataset.metricId);
-        if (src && el.textContent !== src.textContent) el.textContent = src.textContent;
+        if (!src) return;
+        applyStageMetricElement(el, src.textContent, src.classList.contains('is-missing'));
     });
 }
 
@@ -2284,6 +3092,139 @@ function setupJsBudget() {
     renderJsBudget();
 }
 
+// #950: point-in-time accessibility audit. Off until toggled. axe-core is optional.
+function a11yHelpLink(url) {
+    if (typeof a11yHelpUrl === 'function') return a11yHelpUrl(url);
+    const value = String(url || '');
+    return /^https:\/\//i.test(value) && !/[\s"'<>]/.test(value) ? value : '';
+}
+
+function focusA11yTarget(selector) {
+    if (!selector || selector === 'html' || selector === 'body') return;
+    let node = null;
+    try { node = document.querySelector(selector); } catch (_) { node = null; }
+    if (!node) return;
+    if (typeof node.scrollIntoView === 'function') {
+        try { node.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { /* ignore */ }
+    }
+    if (typeof node.focus === 'function') {
+        try { node.focus({ preventScroll: true }); } catch (_) {
+            try { node.focus(); } catch (__) { /* not focusable */ }
+        }
+    }
+}
+
+function renderA11yAudit(report) {
+    const status = document.getElementById('a11y-audit-status');
+    const list = document.getElementById('a11y-audit-list');
+    if (status) {
+        status.hidden = !report;
+        status.textContent = report && typeof a11yStatusText === 'function' ? a11yStatusText(report) : '';
+    }
+    if (!list) return;
+    list.replaceChildren();
+    const issues = report && Array.isArray(report.issues) ? report.issues : [];
+    if (!issues.length) {
+        list.hidden = true;
+        return;
+    }
+    list.hidden = false;
+    for (const issue of issues) {
+        const li = document.createElement('li');
+        li.className = 'a11y-audit-item';
+        const impact = document.createElement('span');
+        impact.className = 'a11y-audit-impact';
+        impact.textContent = `${issue.impact || 'minor'}:`;
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'a11y-audit-jump';
+        const where = issue.selector ? ` (${issue.selector})` : '';
+        jump.textContent = `${issue.message || issue.id || 'Issue'}${where}`;
+        jump.addEventListener('click', () => focusA11yTarget(issue.selector));
+        li.append(impact, document.createTextNode(' '), jump);
+        const help = a11yHelpLink(issue.helpUrl);
+        if (help) {
+            const link = document.createElement('a');
+            applyExternalLink(link, help);
+            link.textContent = 'Help';
+            li.append(document.createTextNode(' '), link);
+        }
+        list.append(li);
+    }
+}
+
+async function setA11yAuditMode(on) {
+    const token = ++a11yAuditToken;
+    a11yAuditOn = !!on;
+    const btn = document.getElementById('a11y-audit-toggle');
+    const exportBtn = document.getElementById('a11y-audit-export');
+    const status = document.getElementById('a11y-audit-status');
+    if (btn) {
+        btn.setAttribute('aria-pressed', a11yAuditOn ? 'true' : 'false');
+        btn.setAttribute('aria-busy', a11yAuditOn ? 'true' : 'false');
+    }
+    if (!a11yAuditOn) {
+        if (typeof clearA11yHighlights === 'function') clearA11yHighlights(document);
+        a11yReport = null;
+        if (exportBtn) exportBtn.disabled = true;
+        renderA11yAudit(null);
+        if (btn) btn.setAttribute('aria-busy', 'false');
+        return;
+    }
+    if (typeof runA11yAudit !== 'function' || typeof highlightA11yIssues !== 'function') {
+        a11yAuditOn = false;
+        if (btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-busy', 'false');
+        }
+        if (status) {
+            status.hidden = false;
+            status.textContent = 'Accessibility audit is unavailable.';
+        }
+        return;
+    }
+    if (status) {
+        status.hidden = false;
+        status.textContent = 'Scanning for accessibility issues…';
+    }
+    try {
+        let axe = null;
+        if (typeof loadOptionalAxe === 'function') axe = await loadOptionalAxe(document);
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        const report = await runA11yAudit(document, { axe: axe || null, now: Date.now() });
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        a11yReport = report;
+        highlightA11yIssues(document, report.issues);
+        if (exportBtn) exportBtn.disabled = false;
+        renderA11yAudit(report);
+    } catch (_) {
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        a11yReport = null;
+        if (exportBtn) exportBtn.disabled = true;
+        if (status) {
+            status.hidden = false;
+            status.textContent = 'Accessibility audit failed.';
+        }
+    } finally {
+        if (btn && token === a11yAuditToken) btn.setAttribute('aria-busy', 'false');
+    }
+}
+
+function exportA11yReport() {
+    if (!a11yReport || typeof a11yReportJson !== 'function') return;
+    downloadBlob('a11y-audit.json', 'application/json', a11yReportJson(a11yReport));
+}
+
+function setupA11yAudit() {
+    const btn = document.getElementById('a11y-audit-toggle');
+    if (btn) btn.addEventListener('click', () => { setA11yAuditMode(!a11yAuditOn); });
+    const exportBtn = document.getElementById('a11y-audit-export');
+    if (exportBtn) {
+        exportBtn.disabled = true;
+        exportBtn.addEventListener('click', exportA11yReport);
+    }
+}
+
 function applyEnvBadge() {
     const env = (window.__CC_FEATURES__ && window.__CC_FEATURES__.env) || window.__CC_ENV__ || 'local';
     const el = document.getElementById('env-badge');
@@ -2293,6 +3234,119 @@ function applyEnvBadge() {
     if (/prod/i.test(env)) el.classList.add('env-prod');
 }
 
+function syncThemeToggle() {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', resolvedTheme() === 'dark' ? 'true' : 'false');
+}
+
+// #946: system scheme unless the operator has stored light or dark.
+// features.dark === false forces light and hides the toggle.
+function setupTheme() {
+    const featureOn = !(window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false);
+    const root = document.documentElement;
+    const btn = document.getElementById('theme-toggle');
+    if (!featureOn) {
+        if (root) root.dataset.theme = 'light';
+        if (btn) btn.hidden = true;
+        applyChartTheme('light');
+        return;
+    }
+    if (btn) btn.hidden = false;
+    const stored = typeof parseStoredColorScheme === 'function'
+        ? parseStoredColorScheme(storeGet(STORE_THEME_KEY))
+        : null;
+    if (root) {
+        if (stored) root.dataset.theme = stored;
+        else delete root.dataset.theme;
+    }
+    syncThemeToggle();
+    applyChartTheme(resolvedTheme());
+    if (themeToggleBound) return;
+    themeToggleBound = true;
+    if (btn) {
+        btn.addEventListener('click', () => {
+            const next = resolvedTheme() === 'dark' ? 'light' : 'dark';
+            storeSet(STORE_THEME_KEY, next);
+            if (document.documentElement) document.documentElement.dataset.theme = next;
+            syncThemeToggle();
+            applyChartTheme(next);
+            const live = document.getElementById('refresh-status');
+            if (live) live.textContent = next === 'dark' ? 'Dark mode on' : 'Light mode on';
+        });
+    }
+    let mql = null;
+    try { mql = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); } catch (_) { mql = null; }
+    const onScheme = () => {
+        if (parseStoredColorScheme(storeGet(STORE_THEME_KEY))) return;
+        if (window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false) return;
+        if (document.documentElement) delete document.documentElement.dataset.theme;
+        syncThemeToggle();
+        applyChartTheme(resolvedTheme());
+    };
+    if (mql && mql.addEventListener) mql.addEventListener('change', onScheme);
+    else if (mql && mql.addListener) mql.addListener(onScheme);
+}
+// #999: seed URL is checked in the browser. Submit is disabled exactly while
+// the job API flag is off; the form never POSTs a crawl.
+function syncStartCrawlForm() {
+    if (typeof startCrawlSubmitState !== 'function') return;
+    const seedEl = document.getElementById('start-crawl-seed');
+    const submit = document.getElementById('start-crawl-submit');
+    const errorEl = document.getElementById('start-crawl-seed-error');
+    const note = document.getElementById('start-crawl-api-note');
+    if (!seedEl || !submit) return;
+    const features = (typeof window !== 'undefined' && window.__CC_FEATURES__) || {};
+    const state = startCrawlSubmitState(features, seedEl.value);
+    submit.disabled = state.disabled;
+    if (state.title) submit.setAttribute('title', state.title);
+    else submit.removeAttribute('title');
+    const showError = seedEl.getAttribute('data-touched') === '1' && !state.seed.ok;
+    seedEl.setAttribute('aria-invalid', showError ? 'true' : 'false');
+    if (errorEl) {
+        errorEl.textContent = showError ? state.seed.message : '';
+        errorEl.hidden = !showError;
+    }
+    if (note) {
+        note.textContent = state.api
+            ? 'Job API flag is on. This page still does not start a crawl.'
+            : START_CRAWL_API_TITLE + '.';
+    }
+}
+
+function setupStartCrawlForm() {
+    const form = document.getElementById('start-crawl-form');
+    if (!form || form.getAttribute('data-bound') === '1') return;
+    form.setAttribute('data-bound', '1');
+    const seedEl = document.getElementById('start-crawl-seed');
+    if (seedEl) {
+        seedEl.addEventListener('input', () => {
+            seedEl.setAttribute('data-touched', '1');
+            syncStartCrawlForm();
+        });
+    }
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (seedEl) seedEl.setAttribute('data-touched', '1');
+        syncStartCrawlForm();
+        const status = document.getElementById('start-crawl-status');
+        if (!status || typeof startCrawlSubmitState !== 'function') return;
+        const features = window.__CC_FEATURES__ || {};
+        const state = startCrawlSubmitState(features, seedEl ? seedEl.value : '');
+        const submit = document.getElementById('start-crawl-submit');
+        if (!state.api || (submit && submit.disabled)) {
+            status.textContent = '';
+            return;
+        }
+        if (!state.seed.ok) {
+            status.textContent = state.seed.message;
+            return;
+        }
+        status.textContent = 'Not sent. This form does not call the job API.';
+    });
+    syncStartCrawlForm();
+}
+
 function applyFeatureFlags() {
     const f = window.__CC_FEATURES__ || {};
     // Hide jobs tab unless flag on (#1047)
@@ -2300,10 +3354,9 @@ function applyFeatureFlags() {
         el.hidden = !f.jobs;
         if (!f.jobs) el.style.display = 'none';
     });
-    if (f.dark === false) {
-        document.documentElement.dataset.theme = 'light';
-    }
+    setupTheme();
     applyEnvBadge();
+    syncStartCrawlForm();
 }
 
 function applyVersionWatermark() {
@@ -2403,11 +3456,125 @@ async function setupFirstRunWizard() {
             const { status } = await postFirstRun('/api/first-run/complete');
             if (status !== 200) throw new Error(`HTTP ${status}`);
             wizard.hidden = true;
-            addActivityLogItem('success', 'First-run setup complete');
+            const line = formatActivity('success', 'First-run setup complete');
+            addActivityLogItem(line.type, line.message);
         } catch (err) {
             setFirstRunStatus(`Could not save setup state: ${err.message}`);
         }
     });
+}
+
+// #998: job detail drawer stub. Placeholders only — no jobs API, no crawl control.
+function setupJobDetailDrawer() {
+    const dialog = document.getElementById('job-detail-drawer');
+    const openBtn = document.getElementById('open-job-detail');
+    const closeBtn = document.getElementById('job-detail-close');
+    if (!dialog || !openBtn || typeof dialog.showModal !== 'function') return;
+    let opener = null;
+
+    function closeDrawer() {
+        if (!dialog.open) return;
+        dialog.close();
+    }
+
+    function openDrawer() {
+        if (dialog.open) return;
+        if (typeof closeStageDrilldown === 'function' && stageDrilldownIsOpen()) closeStageDrilldown();
+        opener = openBtn;
+        try {
+            dialog.showModal();
+        } catch (_) {
+            opener = null;
+            return;
+        }
+        openBtn.setAttribute('aria-expanded', 'true');
+        const initial = dialog.querySelector('[data-drawer-initial]') || closeBtn;
+        if (initial && typeof initial.focus === 'function') initial.focus();
+    }
+
+    openBtn.addEventListener('click', openDrawer);
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeDrawer();
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' && event.key !== 'Esc') return;
+        event.preventDefault();
+        closeDrawer();
+    });
+    dialog.addEventListener('close', () => {
+        openBtn.setAttribute('aria-expanded', 'false');
+        const back = opener && typeof opener.focus === 'function' ? opener : openBtn;
+        opener = null;
+        // After the UA restores its own focus, put it back on the opener.
+        setTimeout(() => {
+            if (back && typeof back.focus === 'function') back.focus();
+        }, 0);
+    });
+    openBtn.setAttribute('aria-expanded', 'false');
+}
+
+// #1000: transport controls are a stub. There is no job-control API, so Stop,
+// Pause, and Resume stay disabled and this function never sends a request.
+// Stop opens its confirm dialog only after that control is enabled.
+function setupJobControls() {
+    const reasonEl = document.getElementById('job-controls-reason');
+    const reason = reasonEl ? reasonEl.textContent : '';
+    ['job-control-stop', 'job-control-pause', 'job-control-resume', 'job-stop-confirm-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = true;
+        if (reason) el.title = reason;
+    });
+    const stop = document.getElementById('job-control-stop');
+    const dialog = document.getElementById('job-stop-confirm');
+    const cancel = document.getElementById('job-stop-cancel');
+    const confirmBtn = document.getElementById('job-stop-confirm-btn');
+    if (stop && dialog) {
+        stop.addEventListener('click', () => {
+            if (stop.disabled) return;
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+        });
+    }
+    if (cancel && dialog) {
+        cancel.addEventListener('click', () => {
+            if (typeof dialog.close === 'function') dialog.close();
+        });
+    }
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+        });
+    }
+}
+
+// #974: hidden tabs have a 0-size canvas until shown, and print media is
+// applied too late for Chart.js to measure. Expand on screen, resize, restore.
+function resizeChartsNow() {
+    Object.values(charts || {}).forEach(ch => { try { ch.resize(); } catch (_) {} });
+}
+
+function setupPrintLayout() {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const root = document.documentElement;
+    if (!root || !root.classList) return;
+    const onBefore = () => {
+        root.classList.add('cc-print');
+        resizeChartsNow();
+        // A second pass after layout, in case print media applies on the next frame.
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resizeChartsNow);
+    };
+    const onAfter = () => {
+        root.classList.remove('cc-print');
+        resizeChartsNow();
+    };
+    window.addEventListener('beforeprint', onBefore);
+    window.addEventListener('afterprint', onAfter);
+    if (typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('print');
+    const onChange = (e) => { if (e.matches) onBefore(); else onAfter(); };
+    if (mql.addEventListener) mql.addEventListener('change', onChange);
+    else if (mql.addListener) mql.addListener(onChange);
 }
 
 function initialize() {
@@ -2415,7 +3582,10 @@ function initialize() {
 
     applyFeatureFlags();
     setupAccentControl();
+    setupStartCrawlForm();
     applyVersionWatermark();
+    setupJobControls();
+    setupDensityControl();
     // #1038: Settings panel. A missing helper must not block the metrics poll.
     if (typeof renderMetricNameMap === 'function') {
         renderMetricNameMap(document.getElementById('metric-name-map-body'), document);
@@ -2424,20 +3594,29 @@ function initialize() {
     applyGrafanaLink();
     setupFirstRunWizard();
     renderConnectionPopover();
+    if (typeof mountProfilePicker === 'function') mountProfilePicker(document); // #1001
     setupTabs();
     setupActivitySearch();
     setupStageDrilldown();
+    setupJobDetailDrawer();
     setupShortcuts();
     const initialTab = pickInitialTab(tabFromLocation(), storeGet(STORE_TAB_KEY), visibleTabNames());
     if (initialTab) activateTab(initialTab, false);
+    setupOnboarding();
     markLoading();
     initializeCharts();
     ensureChartPlaceholders();
+    setupPrintLayout();
     setupComparisonToggle();
+    setupA11yAudit();
+    renderQueueDepthViz({});
     refreshScheduler = createRefreshScheduler({ interval: REFRESH_INTERVAL, fetch: fetchAndAnnounce });
+    setupConnectivityBanner();
     setupIntervalControl();
+    setupLocaleSwitcher();
     setupVisibilityPause();
     setupDangerSound();
+    setupLeaveGuard();
     startCountdown();
 
     const pauseBtn = document.getElementById('pause-refresh');
@@ -2455,17 +3634,23 @@ function initialize() {
     }
     const manualBtn = document.getElementById('manual-refresh');
     if (manualBtn) manualBtn.addEventListener('click', requestRefresh);
+    const copyMetricsBtn = document.getElementById('copy-metrics-json');
+    if (copyMetricsBtn) copyMetricsBtn.addEventListener('click', () => { copyMetricsSnapshotToClipboard(); });
     const retryBtn = document.getElementById('retry-fetch');
     if (retryBtn) retryBtn.addEventListener('click', requestRefresh);
     setupCopyDiagnose();
     setupJobStarted();
     setupAlertTest();
     setupJsBudget();
+    const retryOfflineBtn = document.getElementById('retry-offline');
+    if (retryOfflineBtn) retryOfflineBtn.addEventListener('click', requestRefresh);
 
     restorePersistedActivityLog(); // #1029: before the fresh init line, so it stays newest
-    addActivityLogItem('success', 'Pipeline Control Center initialized');
+    const line = formatActivity('success', 'Pipeline Control Center initialized');
+    addActivityLogItem(line.type, line.message);
 
     refreshScheduler.start();
+    startMetricsStream();
 
     const chartHeightMql = window.matchMedia('(max-width: 640px)');
     const onChartBreak = () => {
@@ -2480,8 +3665,14 @@ function initialize() {
     const metricsProblem = metricsUrlProblem(typeof location !== 'undefined' ? location : null);
     if (metricsProblem) {
         console.error(`[config] ${metricsProblem}`);
-        addActivityLogItem('danger', metricsProblem);
+        const line = formatActivity('danger', '{detail}', { detail: metricsProblem });
+        addActivityLogItem(line.type, line.message);
     }
+
+    registerOptionalShellCache();
+    window.addEventListener('online', renderStale);
+    window.addEventListener('offline', renderStale);
+    renderStale();
 
     console.log('Dashboard ready!');
 }

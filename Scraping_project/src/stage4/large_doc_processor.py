@@ -91,8 +91,12 @@ class LargeDocProcessor:
         self.model_name = model_name
         self.summarizer: Any = None
 
-        self.CHUNK_SIZE = 5000
-        self.OVERLAP = 500
+        # stage4.chunk_size / chunk_overlap in config.yml (#738). Invalid values fail at startup.
+        from src.core.config import get_config
+
+        config = get_config()
+        self.CHUNK_SIZE = int(config.get("stage4.chunk_size", 5000))
+        self.OVERLAP = int(config.get("stage4.chunk_overlap", 500))
         validate_chunking(self.CHUNK_SIZE, self.OVERLAP)
 
         self.http_client = httpx.Client(

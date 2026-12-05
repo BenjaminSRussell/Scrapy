@@ -247,7 +247,7 @@ def _has_rustmapper_artifact(root: Path) -> bool:
 
 def _cursor_changed(prior: dict[str, Any] | None, ckpt: dict[str, Any]) -> bool:
     if prior is None:
-        keys = (
+        keys: tuple[str, ...] = (
             "incremental_offset",
             "incremental_prefix_sha256",
             "incremental_size",

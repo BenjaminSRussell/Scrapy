@@ -120,6 +120,18 @@ FLAGS: dict[str, tuple[Any, str]] = {
         False,
         "Reuse a cached Stage 2 HTML body (url_hash + ETag/Last-Modified) and skip the fetch (#478).",
     ),
+    "STAGE2_EVENT_EXTRACT_ENABLED": (
+        False,
+        "Store schema.org Event and h-event stub rows in the Stage 2 analysis events JSON field (#648).",
+    ),
+    "JS_SCREENSHOTS_ENABLED": (
+        False,
+        "Save a Playwright PNG per JS render to data/screenshots/{url_hash}.png (#630).",
+    ),
+    "SEARCH_EXPORT_ENABLED": (
+        False,
+        "Bulk-index Stage 3 and Stage 4 summaries into OpenSearch or Elasticsearch (#687).",
+    ),
 }
 
 
