@@ -45,6 +45,8 @@ class JavaScriptSpider(ExperimentalSpiderMixin, scrapy.Spider):
             "https": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
         },
         "PLAYWRIGHT_BROWSER_TYPE": "chromium",
+        # Chromium is not in the core image. Dockerfile target `playwright`
+        # and the manual ci:playwright workflow install it (#644).
         # #390: configurable blocking, applied from the first subresource (not only after load).
         "PLAYWRIGHT_ABORT_REQUEST": "src.stage1.experimental.playwright_blocking.should_abort_request",
         "PLAYWRIGHT_LAUNCH_OPTIONS": {
@@ -123,6 +125,12 @@ class JavaScriptSpider(ExperimentalSpiderMixin, scrapy.Spider):
         except Exception as e:
             logger.warning(f"[JAVASCRIPT] Could not load JS queue: {e}")
             return []
+
+    async def start(self):
+        # Scrapy 2.13+ reads start(), not start_requests(); the default start() only
+        # reads start_urls, so without this the spider would crawl nothing (#1698 bump).
+        for request in self.start_requests():
+            yield request
 
     def start_requests(self) -> Iterator[scrapy.Request]:
         logger.info("[JS_SPIDER] Processing priority queue...")

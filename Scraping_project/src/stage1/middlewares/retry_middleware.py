@@ -49,7 +49,7 @@ class IntelligentRetryMiddleware(RetryMiddleware):
             return "fail"
         return "pass"
 
-    def process_response(self, request: Request, response: Response, spider: Spider):
+    def process_response(self, request: Request, response: Response, spider: Spider | None = None):
         action = self._classify_status(response.status)
 
         if action == "retry":
@@ -61,7 +61,7 @@ class IntelligentRetryMiddleware(RetryMiddleware):
 
         return response
 
-    def process_exception(self, request: Request, exception: Exception, spider: Spider):
+    def process_exception(self, request: Request, exception: Exception, spider: Spider | None = None):
         # Scrapy >= 2.10 exposes the RETRY_EXCEPTIONS tuple as an instance
         # attribute; the old class constant no longer exists.
         if isinstance(exception, self.exceptions_to_retry):
@@ -119,8 +119,8 @@ class IntelligentRetryMiddleware(RetryMiddleware):
                 crawler = getattr(spider, "crawler", None)
                 engine: Any = getattr(crawler, "engine", None)
                 if engine is not None and hasattr(engine, "schedule"):
-                    reactor.callLater(  # type: ignore[attr-defined]
-                        delay,
+                    reactor.callLater(
+                        delay,  # type: ignore[arg-type]  # Twisted stub types callLater's delay as a callable
                         engine.schedule,
                         retry_request,
                         spider,

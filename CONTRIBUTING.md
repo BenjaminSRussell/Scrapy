@@ -71,6 +71,8 @@ Redis/Postgres when they are reachable; CI provides both as service containers.
   python -m playwright install chromium          # add --with-deps on a fresh Debian/Ubuntu box
   ```
 
+  Default CI does not download Chromium. To run that smoke in Actions, add the `ci:playwright` label to a pull request into `main` (remove and re-add the label to rerun), or run **CI JS Playwright** by hand once that workflow is on `main`. The job sets `PLAYWRIGHT_REQUIRE_BROWSER=1`, so a missing browser fails the job instead of skipping. An image that already contains Chromium is `docker build --target playwright` from `Scraping_project/` (not `production`, `crawler`, or Compose). See `Scraping_project/docs/JS_RENDERING.md`.
+
 ## 4b. Editor and dev container
 
 - **VS Code (#363).** `.vscode/launch.json` has debug configs for the current file, the current test file, all unit tests and `cli.py`. `.vscode/tasks.json` has tasks for unit tests, the CI default set, the CI lint gates, the smoke check and `start.py`. All of them run from `Scraping_project/` with `PYTHONPATH=.:src`.
@@ -179,6 +181,10 @@ machine-local absolute path.
 | `python cli.py killswitch on\|off\|status\|audit` | Global crawl kill switch and budgets |
 | `python cli.py ml review-export` | Export low-confidence ZSC records for review |
 | `python cli.py setup` | Model setup placeholder |
+| `python cli.py lake-vacuum [--apply] [--table T] [--retention-hours H]` | Vacuum Delta tables; dry run unless `--apply` |
+| `python cli.py offsite list\|accept\|reject\|promote\|gc` | Review offsite candidate URLs |
+| `python cli.py url-policy add\|remove\|list\|audit` | Manage the URL policy list |
+| `python cli.py stage1 job-mode` | Set the Stage 1 job mode |
 
 Seeds can also be bulk-loaded with `python scripts/reseed.py --csv <file>`, which validates them. `python reseed.py` at the project root is a deprecated redirect to that script. `scripts/load_seeds.py` is an older one-shot loader for `data/raw/uconn_urls.csv` that is kept for existing automation. It does not canonicalize URLs, so prefer `scripts/reseed.py` or `cli.py seeds add`. There is no `cli.py load_seeds`.
 

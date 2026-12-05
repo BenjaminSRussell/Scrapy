@@ -18,6 +18,7 @@ from src.core.config import get_config, stage2_quality_thresholds, stage_worker_
 from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
+from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -486,20 +487,20 @@ class Stage2Worker:
 
     def _http_policy(self) -> HttpPolicy:
         """Stage 1's USER_AGENT / ROBOTSTXT_OBEY / PROXY_* policy, resolved once per worker."""
-        policy = getattr(self, "_policy", None)
+        policy: HttpPolicy | None = getattr(self, "_policy", None)
         if policy is None:
             policy = self._policy = HttpPolicy.from_settings()
         return policy
 
     def _egress(self) -> EgressProxies:
-        egress = getattr(self, "_egress_pool", None)
+        egress: EgressProxies | None = getattr(self, "_egress_pool", None)
         if egress is None:
             egress = self._egress_pool = EgressProxies(self._http_policy())
         return egress
 
     def _robots_gate(self) -> RobotsGate:
         """robots.txt cache for this run (reset with the session, so each run re-reads robots)."""
-        gate = getattr(self, "_robots_obj", None)
+        gate: RobotsGate | None = getattr(self, "_robots_obj", None)
         if gate is None:
             policy = self._http_policy()
             gate = self._robots_obj = RobotsGate(
@@ -551,6 +552,10 @@ class Stage2Worker:
             item for item in all_queue_items if item.get("status") == "pending" and _accept_queue_envelope(item)
         ]
         _record_queue_state(len(pending))
+        # Versioned stage1->stage2 contract (#667): rows from an unknown (newer)
+        # producer or missing required fields are left untouched, not processed.
+        pending, rejected = split_valid(pending, STAGE1_STAGE2)
+        record_rejects(rejected, logger)
 
         logger.info(f"[STAGE2] Found {len(pending)} pending URLs to analyze (out of {len(all_queue_items)} total)")
 
@@ -736,7 +741,7 @@ class Stage2Worker:
 
     async def _write_analysis(self, accepted: list[dict[str, Any]]) -> bool:
         """Upsert accepted analysis rows into stage2_page_analysis by url_hash (#311)."""
-        rows = ensure_url_hash(accepted)
+        rows = [stamp(r, STAGE2_STAGE3) for r in ensure_url_hash(accepted)]  # #668
         update_columns = sorted({k for r in rows for k in r} - {"url_hash"})
         try:
             affected = await asyncio.to_thread(
@@ -796,6 +801,9 @@ class Stage2Worker:
 
     def _merge_queue_status(self, urls: list[str], table_name: str, status: str) -> None:
         """One MERGE attempt against the current table version (re-read every call)."""
+        # A re-crawl can enqueue the same URL twice in one batch; a MERGE source with
+        # duplicate keys fails ("matched a target row with multiple source rows").
+        urls = list(dict.fromkeys(urls))
         updates_table = pa.Table.from_pydict(
             {
                 "url": pa.array(urls, type=pa.string()),
@@ -804,6 +812,14 @@ class Stage2Worker:
             }
         )
         target_table = DeltaTable(self.delta.get_table_path(table_name))
+        # A queue table created by an earlier writer can predate completed_at; add it
+        # (additive, nullable) so the MERGE below has a target column to set.
+        if "completed_at" not in {f.name for f in target_table.schema().fields}:
+            from deltalake import Field
+            from deltalake.schema import PrimitiveType
+
+            target_table.alter.add_columns([Field("completed_at", PrimitiveType("timestamp"))])
+            target_table = DeltaTable(self.delta.get_table_path(table_name))
         (
             target_table.merge(
                 source=updates_table,
@@ -1380,6 +1396,7 @@ class Stage2Worker:
             "content_length": content_length,
             "status": "pending",
             "queued_at": datetime.now().isoformat(),
+            "schema_version": STAGE2_STAGE4.version,
             "text_content": text if text and 0 < len(text) <= limit else "",
             "content_type": "html",
         }
@@ -1396,6 +1413,7 @@ class Stage2Worker:
             "word_count": 0,
             "content_length": 0,
             "status": "pending",
+            "schema_version": STAGE2_STAGE4.version,
             "is_pdf": True,
             "queued_at": datetime.now().isoformat(),
         }

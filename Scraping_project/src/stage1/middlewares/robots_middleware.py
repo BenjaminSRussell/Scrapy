@@ -77,9 +77,9 @@ class PoliteRobotsTxtMiddleware(RobotsTxtMiddleware):
         ua = self._robotstxt_useragent or request.headers.get(b"User-Agent", self._default_useragent)
         return ua or ""
 
-    def process_request_2(self, rp: Any, request: Any, spider: Any) -> None:
+    def process_request_2(self, rp: Any, request: Any, spider: Any = None) -> None:
         try:
-            super().process_request_2(rp, request, spider)
+            super().process_request_2(rp, request)
         except IgnoreRequest:
             host = urlparse_cached(request).netloc
             spider_name = getattr(spider, "name", "unknown")
