@@ -490,9 +490,8 @@ function renderActivityMessage(el, message) {
     for (const seg of splitLinks(message)) {
         if (seg.href) {
             const a = document.createElement('a');
-            a.href = seg.href;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
+            // #988: one helper for every new-tab URL (activity, Grafana, docs).
+            applyExternalLink(a, seg.href);
             a.textContent = seg.text;
             el.appendChild(a);
         } else {
@@ -726,27 +725,32 @@ function detectSignificantChanges(metrics) {
 
     if (metrics['stage1_urls_discovered_total'] > prev['stage1_urls_discovered_total']) {
         const newUrls = metrics['stage1_urls_discovered_total'] - prev['stage1_urls_discovered_total'];
-        addActivityLogItem('success', `Stage 1: Discovered ${newUrls} new URL(s)`);
+        const line = formatActivity('success', 'Stage 1: Discovered {count} new URL(s)', { count: newUrls });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage2_pages_analyzed_total'] > prev['stage2_pages_analyzed_total']) {
         const newPages = metrics['stage2_pages_analyzed_total'] - prev['stage2_pages_analyzed_total'];
-        addActivityLogItem('success', `Stage 2: Analyzed ${newPages} new page(s)`);
+        const line = formatActivity('success', 'Stage 2: Analyzed {count} new page(s)', { count: newPages });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage3_summaries_created_total'] > prev['stage3_summaries_created_total']) {
         const newSummaries = metrics['stage3_summaries_created_total'] - prev['stage3_summaries_created_total'];
-        addActivityLogItem('success', `Stage 3: Created ${newSummaries} new summary(ies)`);
+        const line = formatActivity('success', 'Stage 3: Created {count} new summary(ies)', { count: newSummaries });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage4_large_doc_summaries_total'] > prev['stage4_large_doc_summaries_total']) {
         const newLarge = metrics['stage4_large_doc_summaries_total'] - prev['stage4_large_doc_summaries_total'];
-        addActivityLogItem('success', `Stage 4: Processed ${newLarge} large document(s)`);
+        const line = formatActivity('success', 'Stage 4: Processed {count} large document(s)', { count: newLarge });
+        addActivityLogItem(line.type, line.message);
     }
 
     if (metrics['stage3_documents_deduplicated_total'] > prev['stage3_documents_deduplicated_total']) {
         const dedupCount = metrics['stage3_documents_deduplicated_total'] - prev['stage3_documents_deduplicated_total'];
-        addActivityLogItem('warning', `Stage 3: Deduplicated ${dedupCount} document(s)`);
+        const line = formatActivity('warning', 'Stage 3: Deduplicated {count} document(s)', { count: dedupCount });
+        addActivityLogItem(line.type, line.message);
     }
 }
 
@@ -1069,7 +1073,8 @@ function checkMilestones(metrics) {
                 milestonesHit[id] = true;
                 // Milestones already passed on first load are recorded silently.
                 if (milestonesPrimed) {
-                    addActivityLogItem('success', `Milestone: ${formatNumber(m)} ${label}`);
+                    const line = formatActivity('success', 'Milestone: {count} {label}', { count: m, label: label });
+                    addActivityLogItem(line.type, line.message);
                 }
             }
         }
@@ -1121,6 +1126,116 @@ function scheduleMetricsChartPaint(chart) {
     else flush();
 }
 
+// #987: warning triangle for a stage row or card whose series was not exported.
+function warningIcon(extraClass) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'ui-icon ' + extraClass);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const tri = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tri.setAttribute('d', 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z');
+    const stem = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    stem.setAttribute('d', 'M12 9v4');
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    dot.setAttribute('d', 'M12 17h.01');
+    svg.append(tri, stem, dot);
+    return svg;
+}
+
+function ensureStageMetricFigure(el) {
+    const parent = el.parentElement;
+    if (!parent) return null;
+    if (parent.classList.contains('stage-metric-figure')) return parent;
+    const fig = document.createElement('span');
+    fig.className = 'stage-metric-figure';
+    parent.insertBefore(fig, el);
+    fig.appendChild(el);
+    return fig;
+}
+
+function applyStageMetricElement(el, text, missing) {
+    if (!el) return;
+    const next = String(text);
+    setFlashingText(el, next);
+    // Attributes change only on a state flip, so an idle poll writes nothing (#1012).
+    const wasMissing = el.classList.contains('is-missing');
+    const row = typeof el.closest === 'function' ? el.closest('.stage-metric, .metric-row') : null;
+    if (row) row.classList.toggle('is-missing', !!missing);
+    el.classList.toggle('is-missing', !!missing);
+    if (missing && !wasMissing) {
+        el.title = 'Not reported by the metrics exporter';
+        el.setAttribute('aria-label', 'Not reported');
+    } else if (!missing && wasMissing) {
+        el.removeAttribute('title');
+        el.removeAttribute('aria-label');
+    }
+    const fig = ensureStageMetricFigure(el);
+    if (!fig) return;
+    const icon = fig.querySelector('.stage-metric-warn');
+    if (missing) {
+        if (!icon) fig.insertBefore(warningIcon('stage-metric-warn'), el);
+    } else if (icon) {
+        icon.remove();
+    }
+}
+
+function paintStageMetric(id, reading, presentText) {
+    applyStageMetricElement(
+        document.getElementById(id),
+        stageMetricText(reading, presentText),
+        !!(reading && reading.missing)
+    );
+}
+
+// Spinner while the card's values are still the first-load placeholders, and
+// a dashed card plus title icon once any of its series is missing (#987).
+function syncStageCardStates() {
+    document.querySelectorAll('#tab-pipeline .stage-card, #tab-overview .grid-4 > .card').forEach(card => {
+        const loading = !!card.querySelector('.metric-value.is-loading, .stage-metric-value.is-loading');
+        // Scout instances are often unreported on purpose. That row still shows
+        // its own warning, but it must not mark the whole Stage 1 card partial.
+        const missingRows = card.querySelectorAll('.stage-metric.is-missing, .metric-row.is-missing');
+        const partial = !loading && Array.from(missingRows).some(row => !row.querySelector('#scout-instances'));
+        card.classList.toggle('is-card-loading', loading);
+        card.classList.toggle('is-partial', partial);
+        if (loading) card.setAttribute('aria-busy', 'true');
+        else card.removeAttribute('aria-busy');
+        const title = card.querySelector('.stage-title, .card-title');
+        if (!title) return;
+        let spinner = title.querySelector('.stage-card-spinner');
+        if (loading) {
+            if (!spinner) {
+                spinner = document.createElement('span');
+                spinner.className = 'stage-card-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                title.insertBefore(spinner, title.firstChild);
+            }
+        } else if (spinner) {
+            spinner.remove();
+        }
+        const icon = title.querySelector('.stage-card-warn');
+        const note = title.querySelector('.stage-card-missing-note');
+        if (partial) {
+            if (!icon) title.insertBefore(warningIcon('stage-card-warn'), title.firstChild);
+            if (!note) {
+                const span = document.createElement('span');
+                span.className = 'visually-hidden stage-card-missing-note';
+                span.textContent = 'Some metrics were not reported';
+                title.appendChild(span);
+            }
+        } else {
+            if (icon) icon.remove();
+            if (note) note.remove();
+        }
+    });
+}
+
 function updateDashboard(metrics) {
     beginPollMeasure();
     try {
@@ -1128,48 +1243,65 @@ function updateDashboard(metrics) {
     if (metricsWasDown) {
         metricsWasDown = false;
         // spoken once via the activity announcer (#962), not a second region
-        addActivityLogItem('success', 'Metrics connection restored');
+        const line = formatActivity('success', 'Metrics connection restored');
+        addActivityLogItem(line.type, line.message);
     }
-    const s1Discovered = metrics['stage1_urls_discovered_total'] || 0;
-    const s1Queued = metrics['stage1_urls_queued_total'] || 0;
-    const s2Analyzed = metrics['stage2_pages_analyzed_total'] || 0;
-    const s2Quality = metrics['stage2_quality_docs_total'] || 0;
-    const s2Massive = metrics['stage2_massive_docs_total'] || 0;
-    const s2Words = metrics['stage2_avg_word_count'] || 0;
-    const s3Summaries = metrics['stage3_summaries_created_total'] || 0;
-    const s3Dedup = metrics['stage3_documents_deduplicated_total'] || 0;
-    const s4Summaries = metrics['stage4_large_doc_summaries_total'] || 0;
-    const s4Compression = metrics['stage4_avg_compression_ratio'] || 0;
+    const s1Discovered = stageMetricReading(metrics, 'stage1_urls_discovered_total');
+    const s1Queued = stageMetricReading(metrics, 'stage1_urls_queued_total');
+    const s2Analyzed = stageMetricReading(metrics, 'stage2_pages_analyzed_total');
+    const s2Quality = stageMetricReading(metrics, 'stage2_quality_docs_total');
+    const s2Massive = stageMetricReading(metrics, 'stage2_massive_docs_total');
+    const s2Words = stageMetricReading(metrics, 'stage2_avg_word_count');
+    const s3Summaries = stageMetricReading(metrics, 'stage3_summaries_created_total');
+    const s3Dedup = stageMetricReading(metrics, 'stage3_documents_deduplicated_total');
+    const s4Summaries = stageMetricReading(metrics, 'stage4_large_doc_summaries_total');
+    const s4Compression = stageMetricReading(metrics, 'stage4_avg_compression_ratio');
+    const s1DiscoveredN = stageMetricNumber(s1Discovered);
+    const s2AnalyzedN = stageMetricNumber(s2Analyzed);
+    const s2QualityN = stageMetricNumber(s2Quality);
+    const s2MassiveN = stageMetricNumber(s2Massive);
+    const s3SummariesN = stageMetricNumber(s3Summaries);
+    const s4SummariesN = stageMetricNumber(s4Summaries);
 
     const rates = calculateRates(metrics);
     renderJobProgress(metrics, rates);
 
     // topbar status is owned by setConnectionStatus (#945)
-    const tilePrefixes = ['overview', 'pipeline'];
-    setMetricText('topbar-urls', formatNumber(s1Discovered));
-    setMetricText('topbar-summaries', formatNumber(s3Summaries));
-    setPrefixedMetric(tilePrefixes, '-s1-discovered', formatNumber(s1Discovered));
-    setPrefixedMetric(tilePrefixes, '-s1-queued', formatNumber(s1Queued));
-    setPrefixedMetric(tilePrefixes, '-s2-analyzed', formatNumber(s2Analyzed));
-    setPrefixedMetric(tilePrefixes, '-s2-quality', formatNumber(s2Quality));
-    setFlashingText(document.getElementById('pipeline-s2-massive'), formatNumber(s2Massive));
-    setFlashingText(document.getElementById('pipeline-s2-words'), formatNumber(s2Words));
-    setPrefixedMetric(tilePrefixes, '-s3-summaries', formatNumber(s3Summaries));
-    setPrefixedMetric(tilePrefixes, '-s3-dedup', formatNumber(s3Dedup));
-    setPrefixedMetric(tilePrefixes, '-s4-summaries', formatNumber(s4Summaries));
+    setMetricText('topbar-urls', stageMetricText(s1Discovered, formatNumber(s1DiscoveredN)));
+    setMetricText('topbar-summaries', stageMetricText(s3Summaries, formatNumber(s3SummariesN)));
+    // #989: same counters as the top bar, repeated in the overview strip.
+    paintStageMetric('overview-kpi-urls', s1Discovered, formatNumber(s1DiscoveredN));
+    paintStageMetric('overview-kpi-summaries', s3Summaries, formatNumber(s3SummariesN));
 
-    const compressionRatio = s4Compression > 0 ? (1 / s4Compression).toFixed(0) + 'x' : '0x';
-    setPrefixedMetric(tilePrefixes, '-s4-compression', compressionRatio);
-    setFlashingText(document.getElementById('pipeline-s3-rate'), rates.summaries.toFixed(1) + '/min');
-    setFlashingText(document.getElementById('pipeline-s4-rate'), rates.largeDocs.toFixed(1) + '/min');
+    const stagePairs = [
+        ['s1-discovered', s1Discovered, formatNumber(s1DiscoveredN)],
+        ['s1-queued', s1Queued, formatNumber(stageMetricNumber(s1Queued))],
+        ['s2-analyzed', s2Analyzed, formatNumber(s2AnalyzedN)],
+        ['s2-quality', s2Quality, formatNumber(s2QualityN)],
+        ['s3-summaries', s3Summaries, formatNumber(s3SummariesN)],
+        ['s3-dedup', s3Dedup, formatNumber(stageMetricNumber(s3Dedup))],
+        ['s4-summaries', s4Summaries, formatNumber(s4SummariesN)],
+        ['s4-compression', s4Compression, stageCompressionLabel(s4Compression.value)],
+    ];
+    for (const [suffix, reading, presentText] of stagePairs) {
+        for (const prefix of ['overview', 'pipeline']) {
+            paintStageMetric(`${prefix}-${suffix}`, reading, presentText);
+        }
+    }
+    paintStageMetric('pipeline-s2-massive', s2Massive, formatNumber(s2MassiveN));
+    paintStageMetric('pipeline-s2-words', s2Words, formatNumber(stageMetricNumber(s2Words)));
+    paintStageMetric('pipeline-s3-rate', s3Summaries, rates.summaries.toFixed(1) + '/min');
+    paintStageMetric('pipeline-s4-rate', s4Summaries, rates.largeDocs.toFixed(1) + '/min');
+    const scout = stageMetricReading(metrics, 'pipeline_scout_instances');
+    paintStageMetric('scout-instances', scout, formatNumber(stageMetricNumber(scout)));
 
     applyStageActivity(rates);
     applyStageBadges(metrics, rates);
 
-    setMetricText('perf-s1-rate', rates.urls.toFixed(1) + ' URLs/min');
-    setMetricText('perf-s2-rate', rates.pages.toFixed(1) + ' pages/min');
-    setMetricText('perf-s3-rate', rates.summaries.toFixed(1) + ' summaries/min');
-    setMetricText('perf-s4-rate', rates.largeDocs.toFixed(1) + ' docs/min');
+    paintStageMetric('perf-s1-rate', s1Discovered, rates.urls.toFixed(1) + ' URLs/min');
+    paintStageMetric('perf-s2-rate', s2Analyzed, rates.pages.toFixed(1) + ' pages/min');
+    paintStageMetric('perf-s3-rate', s3Summaries, rates.summaries.toFixed(1) + ' summaries/min');
+    paintStageMetric('perf-s4-rate', s4Summaries, rates.largeDocs.toFixed(1) + ' docs/min');
 
     const redisKeys = metrics['pipeline_redis_keys'] || 0;
     const redisMemory = metrics['pipeline_redis_memory_bytes'] || 0;
@@ -1188,8 +1320,6 @@ function updateDashboard(metrics) {
     // #389/#393: these tiles used to be hardcoded (12 tables, 8 scouts). Show
     // a real value when the exporter reports one, otherwise an explicit dash.
     setReportedValue('delta-table-count', countLabelValues(metrics, 'delta_lake_records', 'table'));
-    setReportedValue('scout-instances',
-        'pipeline_scout_instances' in metrics ? metrics['pipeline_scout_instances'] : null);
     const lastRefreshEl = document.getElementById('last-refresh-time');
     if (lastRefreshEl) lastRefreshEl.textContent = new Date().toLocaleTimeString();
     const uptimeEl = document.getElementById('uptime');
@@ -1199,8 +1329,8 @@ function updateDashboard(metrics) {
     // History refresh syncs every data table once. Doing it here as well
     // rebuilt all six tables twice per poll (#1012).
     if (!metricsFlood.degraded) {
-        writeChartDataset(charts.stageProgression, [s1Discovered, s2Analyzed, s3Summaries, s4Summaries]);
-        writeChartDataset(charts.routing, [s2Quality, s2Massive]);
+        writeChartDataset(charts.stageProgression, [s1DiscoveredN, s2AnalyzedN, s3SummariesN, s4SummariesN]);
+        writeChartDataset(charts.routing, [s2QualityN, s2MassiveN]);
     }
 
     if (Object.keys(previousMetrics).length > 0) {
@@ -1225,6 +1355,7 @@ function updateDashboard(metrics) {
     }
     previousMetricsAt = Date.now();
     syncStageDrilldownValues();
+    syncStageCardStates();
     } finally {
         flushFlashingText();
         finishPollMeasure();
@@ -1291,9 +1422,11 @@ function applyMetricsFlood(decision) {
         }
     }
     if (decision.entered && !was) {
-        addActivityLogItem('warning', 'Metrics flood: charts paused, showing summary counters only');
+        const line = formatActivity('warning', 'Metrics flood: charts paused, showing summary counters only');
+        addActivityLogItem(line.type, line.message);
     } else if (decision.recovered) {
-        addActivityLogItem('success', 'Metrics flood cleared: charts resumed');
+        const line = formatActivity('success', 'Metrics flood cleared: charts resumed');
+        addActivityLogItem(line.type, line.message);
     }
 }
 
@@ -1432,6 +1565,91 @@ async function fetchQueueDepths() {
 }
 
 let metricsApplySeq = 0; // #666: newest in-flight fetchMetrics owns the snapshot
+
+// #1013: mark once, after the first successful metrics response has painted.
+// Duration is performance.now() (ms since navigation) when User Timing exists,
+// otherwise ms since this script started. Local warm-cache target is <2s.
+let ttfmRecorded = false;
+function noteFirstMeaningfulMetrics() {
+    if (typeof scheduleFirstMeaningfulMark !== 'function' || typeof timeToFirstMeaningful !== 'function') return;
+    const useTiming = typeof performance !== 'undefined' && typeof performance.now === 'function';
+    const scheduled = scheduleFirstMeaningfulMark({
+        already: ttfmRecorded,
+        requestAnimationFrame: (typeof requestAnimationFrame === 'function')
+            ? (fn) => requestAnimationFrame(fn)
+            : null,
+        onPaint() {
+            const durationMs = useTiming ? performance.now() : (Date.now() - startTime);
+            const sample = timeToFirstMeaningful(durationMs);
+            if (!sample) return;
+            try {
+                if (useTiming && typeof performance.mark === 'function') {
+                    performance.mark(sample.name);
+                    if (typeof performance.measure === 'function') {
+                        performance.measure(sample.name, { start: 0, end: sample.durationMs, detail: sample });
+                    }
+                }
+            } catch (_) { /* User Timing is optional */ }
+            if (typeof window !== 'undefined') window.__CC_TTFM__ = sample;
+            if (!sample.withinTarget) {
+                console.info(`Control Center TTFM ${Math.round(sample.durationMs)}ms is over the local warm-cache target of ${sample.targetMs}ms`);
+            }
+        },
+    });
+    if (scheduled) ttfmRecorded = true;
+}
+
+// One metrics sample, from a poll or from the opt-in stream (#656).
+function acceptMetricsText(text) {
+    const parseStarted = clockMs();
+    const metrics = parseMetrics(text);
+    lastParsedMetrics = metrics;
+    const decision = advanceMetricsFlood(metricsFlood, {
+        seriesCount: metricSeriesCount(metrics),
+        parseMs: clockMs() - parseStarted,
+    }, readMetricsFloodLimits());
+    applyMetricsFlood(decision);
+    updateDashboard(metrics);
+    hasEverSucceeded = true;
+    lastMetricsAt = Date.now();
+    consecutiveFetchFailures = 0;
+    finishLoading(false);
+    hideFetchError();
+    hideOfflineBanner();
+    renderStale();
+    setConnectionStatus('online', metrics['pipeline_running']);
+    notePollOutcome(true);
+    noteFirstMeaningfulMetrics();
+}
+
+// #656 (opt-in): while the stream delivers samples, scheduled polls skip the
+// metrics request. An upstream error or a closed stream hands back to polling.
+let metricsStream = null;
+let sseLive = false;
+
+function startMetricsStream() {
+    if (metricsStream || typeof EventSource === 'undefined') return;
+    const search = typeof location !== 'undefined' ? location.search : '';
+    const flag = typeof window !== 'undefined' ? window.CC_SSE : undefined;
+    if (!metricsStreamOptIn(search, flag)) return;
+    if (METRICS_ENDPOINT.source !== 'default') return; // same-origin proxy only
+    let es;
+    try { es = new EventSource('/api/metrics/stream'); } catch (_) { return; }
+    metricsStream = es;
+    es.addEventListener('metrics', ev => {
+        if (refreshPaused) return;
+        let text;
+        try { text = JSON.parse(ev.data); } catch (_) { return; }
+        sseLive = true;
+        try { acceptMetricsText(text); } catch (err) { console.error('Live metrics sample failed:', err); }
+    });
+    es.addEventListener('upstream', () => { sseLive = false; });
+    es.onerror = () => {
+        sseLive = false;
+        if (es.readyState === EventSource.CLOSED) metricsStream = null;
+    };
+}
+
 async function fetchMetrics() {
     const applySeq = ++metricsApplySeq;
     const main = document.getElementById('main') || document.querySelector('.container');
@@ -1444,31 +1662,24 @@ async function fetchMetrics() {
         const text = await metricsFetcher.fetchText(METRICS_URL);
         // #666: a slower overlapping response must not paint over a newer snapshot.
         if (applySeq !== metricsApplySeq) return;
-        const parseStarted = clockMs();
-        const metrics = parseMetrics(text);
-        lastParsedMetrics = metrics;
-        const decision = advanceMetricsFlood(metricsFlood, {
-            seriesCount: metricSeriesCount(metrics),
-            parseMs: clockMs() - parseStarted,
-        }, readMetricsFloodLimits());
-        applyMetricsFlood(decision);
-        updateDashboard(metrics);
-        hasEverSucceeded = true;
-        lastMetricsAt = Date.now();
-        consecutiveFetchFailures = 0;
-        finishLoading(false);
-        hideFetchError();
-        renderStale();
-        setConnectionStatus('online', metrics['pipeline_running']);
-        notePollOutcome(true);
+        acceptMetricsText(text);
     } catch (error) {
         if (error && error.superseded) return; // a newer request owns the result (#1031)
         metricsWasDown = true;
         console.error('Error fetching metrics:', error);
         const failure = metricsFailureActivity(error, METRICS_TIMEOUT_MS);
-        addActivityLogItem(failure.type, failure.message);
         if (!hasEverSucceeded) finishLoading(true);
-        showFetchError(failure.message);
+        // #1004: navigator.onLine false is Wi-Fi/network, not an exporter 5xx/CORS/timeout.
+        if (!browserIsOnline()) {
+            const line = formatActivity('warning', OFFLINE_BANNER_COPY);
+            addActivityLogItem(line.type, line.message);
+            showOfflineBanner();
+        } else {
+            const line = formatActivity(failure.type, '{message}', { message: failure.message });
+            addActivityLogItem(line.type, line.message);
+            hideOfflineBanner();
+            showFetchError(failure.message);
+        }
         consecutiveFetchFailures += 1;
         setConnectionStatus(hasEverSucceeded ? 'offline' : 'never');
         notePollOutcome(false);
@@ -1674,7 +1885,7 @@ function syncChartDataTable(chart, tableId) {
         legend.innerHTML = datasets.map((ds, idx) => {
             const hidden = typeof chart.getDatasetMeta === 'function' && chart.getDatasetMeta(idx)?.hidden;
             const pressed = hidden ? 'false' : 'true';
-            return `<button type="button" class="btn" data-dataset-index="${idx}" aria-pressed="${pressed}">${escapeHtml(ds.label || `Series ${idx + 1}`)}</button>`;
+            return `<button type="button" class="btn btn-ghost" data-dataset-index="${idx}" aria-pressed="${pressed}">${escapeHtml(ds.label || `Series ${idx + 1}`)}</button>`;
         }).join('');
         legend.querySelectorAll('button[data-dataset-index]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -2194,6 +2405,19 @@ function setupDensityControl() {
     });
 }
 
+// #1007: English is the only live locale. Selecting it does not navigate,
+// persist, or rewrite documentElement.lang. A non-en value is put back.
+function setupLocaleSwitcher() {
+    const select = document.getElementById('locale-switcher');
+    if (!select || typeof applyLocaleChoice !== 'function') return;
+    const sync = () => {
+        const result = applyLocaleChoice(select.value);
+        if (select.value !== result.locale) select.value = result.locale;
+    };
+    sync();
+    select.addEventListener('change', sync);
+}
+
 // #1015: 5/10/30s interval picker, remembered in localStorage.
 function setupIntervalControl() {
     const select = document.getElementById('refresh-interval');
@@ -2348,6 +2572,7 @@ function markLoading() {
     });
     const top = document.getElementById('topbar-status');
     if (top) top.textContent = 'Loading…';
+    syncStageCardStates();
 }
 function finishLoading(failed) {
     document.querySelectorAll('.is-loading').forEach(el => {
@@ -2356,6 +2581,55 @@ function finishLoading(failed) {
         // Never fetched: say "unknown" instead of revealing the static 0 / Never.
         if (failed) el.textContent = '\u2014';
     });
+    syncStageCardStates();
+}
+
+// #1004: browser offline (navigator.onLine, online/offline events) is Wi-Fi or
+// the network. Copy must not match the metrics exporter banner (5xx, CORS, timeout).
+const OFFLINE_BANNER_COPY = 'You are offline. Check Wi-Fi or your network connection. This is not a metrics exporter error.';
+
+function browserIsOnline() {
+    if (typeof navigator === 'undefined' || navigator === null) return true;
+    if (typeof navigator.onLine !== 'boolean') return true;
+    return navigator.onLine;
+}
+
+function showOfflineBanner() {
+    const banner = document.getElementById('offline-banner');
+    const text = document.getElementById('offline-banner-text');
+    // Unhide before writing so role=alert announces the new text.
+    if (banner && banner.hidden) banner.hidden = false;
+    if (text) text.textContent = OFFLINE_BANNER_COPY;
+    hideFetchError();
+}
+
+function hideOfflineBanner() {
+    const banner = document.getElementById('offline-banner');
+    if (banner && !banner.hidden) banner.hidden = true;
+}
+
+function onBrowserOffline() {
+    showOfflineBanner();
+}
+
+function onBrowserOnline() {
+    hideOfflineBanner();
+    // Refresh so a healthy exporter clears the UI and a still-down exporter
+    // shows the metrics banner instead of the offline copy.
+    if (refreshScheduler && refreshScheduler.isFetching()) {
+        return Promise.resolve(refreshScheduler.refreshNow()).then(() => {
+            if (!browserIsOnline() || !refreshScheduler || refreshScheduler.isFetching()) return;
+            return requestRefresh();
+        });
+    }
+    return requestRefresh();
+}
+
+function setupConnectivityBanner() {
+    if (!browserIsOnline()) showOfflineBanner();
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    window.addEventListener('offline', onBrowserOffline);
+    window.addEventListener('online', onBrowserOnline);
 }
 
 // #362: visible error with a Retry control; cleared by the next success.
@@ -2445,7 +2719,7 @@ function setRefreshBusy(busy) {
 }
 function requestRefresh() {
     if (!refreshScheduler || refreshScheduler.isFetching()) return;
-    refreshScheduler.refreshNow();
+    return refreshScheduler.refreshNow();
 }
 
 function formatRelative(ts) {
@@ -2501,7 +2775,7 @@ async function fetchAndAnnounce() {
     const before = lastMetricsAt;
     setRefreshBusy(true);
     try {
-        await Promise.all([fetchMetrics(), fetchQueueDepths()]);
+        await Promise.all([sseLive ? Promise.resolve() : fetchMetrics(), fetchQueueDepths()]);
     } finally {
         setRefreshBusy(false);
     }
@@ -2594,8 +2868,12 @@ function renderStageDrilldown(stage) {
             const value = document.createElement('span');
             value.className = 'stage-metric-value';
             value.dataset.metricId = metric.id;
-            value.textContent = src ? src.textContent : '\u2014';
             row.append(label, value);
+            applyStageMetricElement(
+                value,
+                src ? src.textContent : '\u2014',
+                !!(src && src.classList.contains('is-missing'))
+            );
             list.append(row);
         });
     }
@@ -2641,7 +2919,8 @@ function syncStageDrilldownValues() {
     }
     root.querySelectorAll('[data-metric-id]').forEach(el => {
         const src = document.getElementById(el.dataset.metricId);
-        if (src && el.textContent !== src.textContent) el.textContent = src.textContent;
+        if (!src) return;
+        applyStageMetricElement(el, src.textContent, src.classList.contains('is-missing'));
     });
 }
 
@@ -2866,9 +3145,7 @@ function renderA11yAudit(report) {
         const help = a11yHelpLink(issue.helpUrl);
         if (help) {
             const link = document.createElement('a');
-            link.href = help;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
+            applyExternalLink(link, help);
             link.textContent = 'Help';
             li.append(document.createTextNode(' '), link);
         }
@@ -3179,7 +3456,8 @@ async function setupFirstRunWizard() {
             const { status } = await postFirstRun('/api/first-run/complete');
             if (status !== 200) throw new Error(`HTTP ${status}`);
             wizard.hidden = true;
-            addActivityLogItem('success', 'First-run setup complete');
+            const line = formatActivity('success', 'First-run setup complete');
+            addActivityLogItem(line.type, line.message);
         } catch (err) {
             setFirstRunStatus(`Could not save setup state: ${err.message}`);
         }
@@ -3270,6 +3548,35 @@ function setupJobControls() {
     }
 }
 
+// #974: hidden tabs have a 0-size canvas until shown, and print media is
+// applied too late for Chart.js to measure. Expand on screen, resize, restore.
+function resizeChartsNow() {
+    Object.values(charts || {}).forEach(ch => { try { ch.resize(); } catch (_) {} });
+}
+
+function setupPrintLayout() {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const root = document.documentElement;
+    if (!root || !root.classList) return;
+    const onBefore = () => {
+        root.classList.add('cc-print');
+        resizeChartsNow();
+        // A second pass after layout, in case print media applies on the next frame.
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resizeChartsNow);
+    };
+    const onAfter = () => {
+        root.classList.remove('cc-print');
+        resizeChartsNow();
+    };
+    window.addEventListener('beforeprint', onBefore);
+    window.addEventListener('afterprint', onAfter);
+    if (typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('print');
+    const onChange = (e) => { if (e.matches) onBefore(); else onAfter(); };
+    if (mql.addEventListener) mql.addEventListener('change', onChange);
+    else if (mql.addListener) mql.addListener(onChange);
+}
+
 function initialize() {
     console.log('Initializing Pipeline Control Center...');
 
@@ -3299,11 +3606,14 @@ function initialize() {
     markLoading();
     initializeCharts();
     ensureChartPlaceholders();
+    setupPrintLayout();
     setupComparisonToggle();
     setupA11yAudit();
     renderQueueDepthViz({});
     refreshScheduler = createRefreshScheduler({ interval: REFRESH_INTERVAL, fetch: fetchAndAnnounce });
+    setupConnectivityBanner();
     setupIntervalControl();
+    setupLocaleSwitcher();
     setupVisibilityPause();
     setupDangerSound();
     setupLeaveGuard();
@@ -3332,11 +3642,15 @@ function initialize() {
     setupJobStarted();
     setupAlertTest();
     setupJsBudget();
+    const retryOfflineBtn = document.getElementById('retry-offline');
+    if (retryOfflineBtn) retryOfflineBtn.addEventListener('click', requestRefresh);
 
     restorePersistedActivityLog(); // #1029: before the fresh init line, so it stays newest
-    addActivityLogItem('success', 'Pipeline Control Center initialized');
+    const line = formatActivity('success', 'Pipeline Control Center initialized');
+    addActivityLogItem(line.type, line.message);
 
     refreshScheduler.start();
+    startMetricsStream();
 
     const chartHeightMql = window.matchMedia('(max-width: 640px)');
     const onChartBreak = () => {
@@ -3351,7 +3665,8 @@ function initialize() {
     const metricsProblem = metricsUrlProblem(typeof location !== 'undefined' ? location : null);
     if (metricsProblem) {
         console.error(`[config] ${metricsProblem}`);
-        addActivityLogItem('danger', metricsProblem);
+        const line = formatActivity('danger', '{detail}', { detail: metricsProblem });
+        addActivityLogItem(line.type, line.message);
     }
 
     registerOptionalShellCache();

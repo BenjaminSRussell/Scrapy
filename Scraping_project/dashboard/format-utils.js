@@ -248,6 +248,20 @@
         if (last < s.length) out.push({ text: s.slice(last) });
         return out;
     }
+    // #988: a target=_blank page can set window.opener unless rel includes
+    // noopener. noreferrer also drops the Referer. Grafana, docs, and activity
+    // URLs that open a new tab must go through applyExternalLink. Same-document
+    // fragments and downloads do not.
+    const EXTERNAL_LINK_REL = 'noopener noreferrer';
+    function applyExternalLink(anchor, href) {
+        if (anchor == null || typeof anchor !== 'object') {
+            throw new TypeError('applyExternalLink requires an anchor element');
+        }
+        if (href != null) anchor.href = String(href);
+        anchor.target = '_blank';
+        anchor.rel = EXTERNAL_LINK_REL;
+        return anchor;
+    }
     function formatNumber(num) {
         num = Number(num) || 0;
         if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
@@ -289,6 +303,30 @@
             if (m) seen.add(m[1]);
         }
         return seen.size > 0 ? seen.size : null;
+    }
+    // #987: a missing stage series is not a zero. Only a finite number counts
+    // as present, so a key that is absent, null, or NaN stays "not reported"
+    // while a real 0 still displays as 0.
+    function stageMetricReading(metrics, key) {
+        if (!metrics || typeof metrics !== 'object') return { missing: true, value: null };
+        if (!Object.prototype.hasOwnProperty.call(metrics, key)) return { missing: true, value: null };
+        const raw = metrics[key];
+        if (typeof raw !== 'number' || !Number.isFinite(raw)) return { missing: true, value: null };
+        return { missing: false, value: raw };
+    }
+    function stageMetricNumber(reading) {
+        return reading && reading.missing === false ? reading.value : 0;
+    }
+    function stageMetricText(reading, presentText) {
+        if (!reading || reading.missing) return '\u2014';
+        return String(presentText);
+    }
+    // Present 0 stays "0x". Callers must not use this for a missing series;
+    // stageMetricText already substitutes an em dash in that case.
+    function stageCompressionLabel(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n) || n <= 0) return '0x';
+        return (1 / n).toFixed(0) + 'x';
     }
     // Which pipeline stages are currently doing work (#976). Order matches the
     // four Pipeline-tab stage cards. A stage is active when its per-interval
@@ -700,13 +738,61 @@
         }
         return { prompt: false, reason: 'clear' };
     }
+    // #984: activity text is plain text (textContent). `<` and `>` from a
+    // metric or error string are escaped so the stored line cannot be a tag
+    // if it is later copied into HTML. Quotes and `&` stay, so a rejected
+    // ?metrics= value remains readable. A second pass is a no-op.
+    function escapeActivityText(value) {
+        return String(value)
+            .replace(/[\u0000-\u001F\u007F]/g, ' ')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+    // Counts use formatNumber. A short non-integer (timeout seconds) keeps
+    // its decimals; NaN and Infinity become 0 rather than "NaN" or an object
+    // string.
+    function safeActivityNumber(num) {
+        if (typeof num !== 'number' || !Number.isFinite(num)) return '0';
+        if (!Number.isInteger(num) && Math.abs(num) < 1000) {
+            const text = String(Math.round(num * 1000) / 1000);
+            return /^-?\d+(\.\d+)?$/.test(text) ? text : '0';
+        }
+        return formatNumber(num);
+    }
+    function formatActivityValue(value) {
+        if (value == null) return '';
+        if (typeof value === 'number') return safeActivityNumber(value);
+        if (typeof value === 'bigint') return safeActivityNumber(Number(value));
+        if (typeof value === 'boolean') return value ? 'true' : 'false';
+        if (typeof value === 'string') return escapeActivityText(value);
+        return '';
+    }
+    // #984: every activity line. `template` is a trusted literal with {name}
+    // holes; only `params` are formatted. Unknown types become info.
+    function formatActivity(type, template, params) {
+        const rawType = typeof type === 'string' ? type : '';
+        const safeType = /^[a-z][a-z0-9-]{0,31}$/.test(rawType) ? rawType : 'info';
+        const tpl = typeof template === 'string' ? template : '';
+        const bag = params && typeof params === 'object' ? params : null;
+        let message = tpl;
+        if (bag) {
+            message = tpl.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (full, name) => {
+                if (!Object.prototype.hasOwnProperty.call(bag, name)) return full;
+                return formatActivityValue(bag[name]);
+            });
+        }
+        message = escapeActivityText(message).slice(0, ACTIVITY_LOG_TEXT_MAX);
+        return { type: safeType, message };
+    }
     // #767: a timed-out metrics request is its own activity type, not a generic error.
     function metricsFailureActivity(error, timeoutMs) {
         if (error && error.timedOut) {
             const secs = Math.round((Number(timeoutMs) || 0) / 100) / 10;
-            return { type: 'timeout', message: `Metrics request timed out after ${secs}s and was aborted` };
+            return formatActivity('timeout', 'Metrics request timed out after {secs}s and was aborted', { secs: secs });
         }
-        return { type: 'danger', message: `Failed to fetch metrics: ${error && error.message ? error.message : String(error)}` };
+        const raw = error && error.message ? error.message : String(error);
+        const detail = typeof raw === 'string' ? raw : String(raw);
+        return formatActivity('danger', 'Failed to fetch metrics: {detail}', { detail: detail });
     }
     // #1027: Activity-tab chips. An empty selection shows every level; otherwise
     // only the pressed levels. Counts cover the whole log, not the filtered slice.
@@ -964,6 +1050,7 @@
             read: 'Counter. Rates are items per minute since the previous sample; the Stage 1 card is active when that rate is above 0. Milestones at 1000, 10000, 100000 and 1000000.',
             fields: [
                 { label: 'Top bar · Total URLs', id: 'topbar-urls' },
+                { label: 'Overview · URLs', id: 'overview-kpi-urls' },
                 { label: 'Overview · URLs Found', id: 'overview-s1-discovered' },
                 { label: 'Pipeline · URLs Discovered', id: 'pipeline-s1-discovered' },
                 { label: 'Performance · URLs discovered chart', id: 'urls-chart' },
@@ -1029,7 +1116,8 @@
             read: 'Counter. Rates are items per minute; the Stage 3 card is active when that rate is above 0. The Stage 4 overview spark uses this sample history, not stage4_large_doc_summaries_total.',
             fields: [
                 { label: 'Top bar · Summaries', id: 'topbar-summaries' },
-                { label: 'Overview · Summaries', id: 'overview-s3-summaries' },
+                { label: 'Overview · Summaries', id: 'overview-kpi-summaries' },
+                { label: 'Overview · Stage 3 Summaries', id: 'overview-s3-summaries' },
                 { label: 'Pipeline · Summaries Created', id: 'pipeline-s3-summaries' },
                 { label: 'Performance · Summaries produced chart', id: 'summaries-chart' },
                 { label: 'Overview · Stage 3 summaries trend', id: 'spark-overview-s3-summaries' },
@@ -1068,7 +1156,7 @@
         },
         {
             metric: 'stage4_avg_compression_ratio',
-            read: 'Gauge. Shown as (1/value)x when value is above 0, otherwise 0x.',
+            read: 'Gauge. Shown as (1/value)x when the series is present and above 0, and 0x when it is present and 0. An absent series shows an em dash and a warning, not 0x.',
             fields: [
                 { label: 'Overview · Compression (out÷in)', id: 'overview-s4-compression' },
                 { label: 'Pipeline · Avg Compression', id: 'pipeline-s4-compression' },
@@ -1099,7 +1187,7 @@
         },
         {
             metric: 'pipeline_scout_instances',
-            read: 'Gauge. An absent series shows an em dash, not zero.',
+            read: 'Gauge. An absent series shows an em dash and a warning icon, not zero. A present 0 still shows 0.',
             fields: [
                 { label: 'Pipeline · Scout Instances', id: 'scout-instances' },
             ],
@@ -1224,6 +1312,9 @@
     // #691: default ring for client time-series that do not set rawCap (the
     // activity log). It does not follow a chart axis. Chart history keeps a
     // longer raw buffer and still cannot grow without a bound (#1014).
+    // #691: one ring-buffer cap for every client time-series (chart history and
+    // the activity log). Chart.js may draw a shorter window; this bound does
+    // not follow an axis or tick max, so a wider chart cannot grow memory.
     const HISTORY_MAX_POINTS = 50;
     const HISTORY_RAW_POINTS = 200;
     function resolveHistoryCap(max) {
@@ -2008,5 +2099,53 @@
         if (Number(rate) > 0.1) return { text: 'High', level: 'danger' };
         return { text: 'OK', level: 'success' };
     }
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT, START_CRAWL_API_TITLE, jobApiEnabled, validateSeedUrl, startCrawlSubmitState, metricsSnapshotJson, metricsCopyToast, copyMetricsSnapshot, offlineShellStale, queueDepthView, queueDepthLevel, QUEUE_DEPTH_LEVELS, QUEUE_DEPTH_HOPS, parseDensity, nextDensity, shortcutMapEntries, ONBOARDING_STORAGE_KEY, ONBOARDING_STEPS, onboardingShouldShow, onboardingReduce, errorPerSecond, formatErrorRate, errorRateBadge };
+    // #1013: time to first meaningful metrics. Local warm-cache budget is
+    // under 2s from navigation to the first successful metrics paint.
+    const TTFM_MARK = 'cc:ttfm';
+    const TTFM_TARGET_MS = 2000;
+    function timeToFirstMeaningful(durationMs) {
+        if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) return null;
+        return {
+            name: TTFM_MARK,
+            durationMs: durationMs,
+            targetMs: TTFM_TARGET_MS,
+            withinTarget: durationMs < TTFM_TARGET_MS,
+        };
+    }
+    // Schedules `onPaint` once, after the next paint (two animation frames).
+    // With no requestAnimationFrame, runs it immediately. `already` skips so
+    // only the first successful fetch is measured.
+    function scheduleFirstMeaningfulMark(opts) {
+        const o = opts || {};
+        if (o.already) return false;
+        if (typeof o.onPaint !== 'function') return false;
+        const raf = o.requestAnimationFrame;
+        if (typeof raf !== 'function') {
+            o.onPaint();
+            return true;
+        }
+        raf(() => { raf(() => { o.onPaint(); }); });
+        return true;
+    }
+    // #1007: only English is shipped. Choosing it changes nothing (no
+    // navigation, storage, or lang write). Any other code snaps back to en.
+    const ENABLED_LOCALE = 'en';
+    const LOCALE_CHOICES = [
+        { code: 'en', label: 'English', enabled: true },
+        { code: 'es', label: 'Español', enabled: false },
+        { code: 'fr', label: 'Français', enabled: false },
+        { code: 'de', label: 'Deutsch', enabled: false },
+        { code: 'zh', label: '中文', enabled: false },
+    ];
+    function applyLocaleChoice(code) {
+        const requested = String(code == null ? '' : code);
+        if (requested === ENABLED_LOCALE) return { locale: ENABLED_LOCALE, changed: false };
+        return { locale: ENABLED_LOCALE, changed: false, rejected: true };
+    }
+    // #656 (opt-in): the live metrics stream is off unless ?sse=1 or window.CC_SSE === true.
+    function metricsStreamOptIn(search, flag) {
+        if (flag === true) return true;
+        return /(?:^|[?&])sse=1(?:&|$)/.test(String(search == null ? '' : search));
+    }
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT, START_CRAWL_API_TITLE, jobApiEnabled, validateSeedUrl, startCrawlSubmitState, metricsSnapshotJson, metricsCopyToast, copyMetricsSnapshot, offlineShellStale, queueDepthView, queueDepthLevel, QUEUE_DEPTH_LEVELS, QUEUE_DEPTH_HOPS, parseDensity, nextDensity, shortcutMapEntries, ONBOARDING_STORAGE_KEY, ONBOARDING_STEPS, onboardingShouldShow, onboardingReduce, errorPerSecond, formatErrorRate, errorRateBadge, formatActivity, metricsStreamOptIn, stageMetricReading, stageMetricNumber, stageMetricText, stageCompressionLabel, EXTERNAL_LINK_REL, applyExternalLink, TTFM_MARK, TTFM_TARGET_MS, timeToFirstMeaningful, scheduleFirstMeaningfulMark, ENABLED_LOCALE, LOCALE_CHOICES, applyLocaleChoice };
 });

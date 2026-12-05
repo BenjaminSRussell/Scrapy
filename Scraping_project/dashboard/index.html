@@ -10,9 +10,13 @@
     <title>Pipeline Control Center - UConn Scraping</title>
     <!-- #1023: job-history table (sticky header, optional zebra, sort buttons). -->
     <link rel="stylesheet" href="job-table.css">
+    <link rel="stylesheet" href="buttons.css">
     <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
     <link rel="stylesheet" href="form-fields.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js" integrity="sha384-FcQlsUOd0TJjROrBxhJdUhXTUgNJQxTMcxZe6nHbaEfFL1zjQ+bq/uRoBQxb0KMo" crossorigin="anonymous"></script>
+    <!-- #988: Chart.js above is a pinned script (SRI), not a navigation.
+         An anchor that opens another tab (Grafana, docs, other off-origin
+         pages) must set rel="noopener noreferrer". In JS, call applyExternalLink(). -->
     <style>
         * {
             margin: 0;
@@ -57,6 +61,15 @@
             --table-border: #334155;
             --flash: #fde68a;
             color-scheme: light;
+            /* #981: fluid type. Caps are the previous fixed sizes. Floors stay
+               legible (title >= 1.125rem, metrics >= 1rem, stage metrics
+               >= 0.85rem). At 375px the title is about 1.21rem, so
+               "Control Center" plus the env badge stay on one line inside
+               the 2rem topbar padding instead of wrapping or clipping. */
+            --type-title: clamp(1.125rem, 0.95rem + 1.1vw, 1.75rem);
+            --type-metric: clamp(1rem, 0.9rem + 0.6vw, 1.25rem);
+            --type-stat: clamp(1rem, 0.85rem + 0.9vw, 1.5rem);
+            --type-stage-metric: clamp(0.85rem, 0.8rem + 0.3vw, 1rem);
         }
 
         .skip-to-main {
@@ -96,7 +109,13 @@
             background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: white;
             padding: 1.5rem 2rem;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            /* #985: a blurred drop-shadow on this sticky gradient is repainted
+               over the page on every scroll frame (Activity tab jank). The
+               hairline stays inside the border box; contain:paint isolates
+               the gradient from the scroller. No shadow transition. */
+            box-shadow: none;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+            contain: paint;
             position: sticky;
             top: 0;
             z-index: 1000;
@@ -111,9 +130,15 @@
         }
 
         .topbar-title h1 {
-            font-size: 1.75rem;
+            font-size: var(--type-title);
             font-weight: 700;
             margin-bottom: 0.25rem;
+            line-height: 1.2;
+            /* #981: one line at 375px. Ellipsis beats a mid-word wrap. */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
         /* #340: solid white (no opacity) keeps >= 4.5:1 on both gradient ends
@@ -162,7 +187,7 @@
         }
 
         .topbar-stat-value {
-            font-size: 1.5rem;
+            font-size: var(--type-stat);
             font-weight: 700;
             margin-top: 0.25rem;
         }
@@ -292,6 +317,60 @@
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
         }
 
+        /* #989: URLs and Summaries sit above the stage cards so a wrap cannot
+           push the product KPIs below a 700px fold. */
+        .overview-kpi {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem 1.5rem;
+            align-items: baseline;
+            margin: 0 0 0.75rem;
+            padding: 0.35rem 0.9rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .overview-kpi-item {
+            display: flex;
+            align-items: baseline;
+            gap: 0.45rem;
+            min-width: 0;
+        }
+
+        .overview-kpi-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--gray-700);
+        }
+
+        .overview-kpi .metric-value {
+            font-size: 1.15rem;
+        }
+
+        /* #989: auto-fit minmax(250px) becomes 3 columns just under 1200px and
+           drops Stage 4 below the fold. Four tracks still fit here. */
+        @media (min-width: 1000px) {
+            #tab-overview > .grid.grid-4 {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            #tab-overview > .grid.grid-4 > .card {
+                min-width: 0;
+            }
+        }
+
+        /* #989: two- and three-column wrap. Stage 3 (Summaries) stays on the
+           first row, ahead of Stage 2. One-column phones keep source order. */
+        @media (min-width: 640px) and (max-width: 999px) {
+            #tab-overview > .grid.grid-4 > .card:nth-child(1) { order: 1; }
+            #tab-overview > .grid.grid-4 > .card:nth-child(2) { order: 3; }
+            #tab-overview > .grid.grid-4 > .card:nth-child(3) { order: 2; }
+            #tab-overview > .grid.grid-4 > .card:nth-child(4) { order: 4; }
+        }
+
         .card {
             background: var(--surface);
             border-radius: 0.5rem;
@@ -409,7 +488,7 @@
             text-overflow: ellipsis;
             white-space: nowrap;
             max-width: 100%;
-            font-size: 1.25rem;
+            font-size: var(--type-metric);
             font-weight: 700;
             color: var(--gray-900);
         }
@@ -513,6 +592,7 @@
         }
 
         .stage-metric-value {
+            font-size: var(--type-stage-metric);
             font-weight: 700;
             color: var(--gray-900);
         }
@@ -523,6 +603,46 @@
             font-size: 0.75rem;
             font-weight: 700;
             color: var(--primary-dark);
+        }
+
+        /* #987: missing series ≠ 0. The icon sits with the value, not the label. */
+        .stage-metric-figure {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .stage-metric-warn.ui-icon,
+        .stage-card-warn.ui-icon {
+            width: 0.95em;
+            height: 0.95em;
+            margin-right: 0;
+            color: #92400e;
+            flex: none;
+        }
+        .stage-metric.is-missing .stage-metric-value,
+        .metric-row.is-missing .metric-value {
+            color: #92400e;
+        }
+        .stage-card.is-partial {
+            border-color: #b45309;
+            border-style: dashed;
+        }
+        #tab-overview .grid-4 > .card.is-partial {
+            border: 2px dashed #b45309;
+        }
+        .stage-card-spinner {
+            display: inline-block;
+            width: 0.85rem;
+            height: 0.85rem;
+            margin-right: 0.35rem;
+            border: 2px solid var(--gray-300);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            vertical-align: -0.1em;
+            animation: stageCardSpin 0.8s linear infinite;
+        }
+        @keyframes stageCardSpin {
+            to { transform: rotate(360deg); }
         }
 
         /* #1033: stage drill-down. [hidden] must beat display:flex. */
@@ -960,7 +1080,7 @@
         }
 
         .health-value {
-            font-size: 1.25rem;
+            font-size: var(--type-metric);
             font-weight: 700;
         }
 
@@ -1055,6 +1175,35 @@
             text-decoration: underline;
         }
 
+        /* #1007: footer locale stub. After the refresh bar in document order
+           so it is on screen at the bottom of the page, not inside a tab. */
+        .site-footer {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0.75rem 2rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 0.5rem 1rem;
+            color: var(--gray-700);
+            font-size: 0.9rem;
+        }
+        .locale-switcher-label {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .locale-switcher {
+            font: inherit;
+            color: var(--gray-900);
+            background: #fff;
+            padding: 0.35rem 0.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+        }
+
         /* #953: >=44px touch targets wherever the pointer is coarse (phones/tablets). */
         @media (pointer: coarse) {
             .onboarding-step,
@@ -1081,7 +1230,8 @@
             .job-controls .btn,
             .job-stop-dialog .btn,
             .density-toggle,
-            .shortcut-map .btn {
+            .shortcut-map .btn,
+            .locale-switcher {
                 min-height: 44px;
                 min-width: 44px;
             }
@@ -1187,7 +1337,7 @@
                 gap: 0.35rem;
             }
             .topbar-stat-value {
-                font-size: 1rem;
+                /* #981: size stays on --type-stat (floor 1rem), not a fixed 1rem. */
                 margin-top: 0;
             }
             .connection-popover {
@@ -1397,7 +1547,8 @@
             .card,
             .health-item,
             .topbar,
-            .job-stop-dialog {
+            .job-stop-dialog,
+            .overview-kpi {
                 border: 1px solid CanvasText;
             }
             .stage-card {
@@ -1486,7 +1637,9 @@
                 border: 1px solid CanvasText;
             }
             .shortcut-map,
-            .shortcut-map kbd {
+            .shortcut-map kbd,
+            .site-footer,
+            .locale-switcher {
                 border: 1px solid CanvasText;
             }
             .status-dot {
@@ -1514,6 +1667,19 @@
             .health-item.unhealthy {
                 border: 3px dashed CanvasText;  /* state without colour */
             }
+            .stage-card.is-partial,
+            #tab-overview .grid-4 > .card.is-partial {
+                border: 2px dashed CanvasText;
+            }
+            .stage-metric.is-missing,
+            .metric-row.is-missing {
+                outline: 1px dashed CanvasText;
+                outline-offset: 2px;
+            }
+            .stage-card-spinner {
+                border-color: CanvasText;
+                border-top-color: Highlight;
+            }
             .data-fallback-table,
             .data-fallback-table th,
             .data-fallback-table td {
@@ -1536,6 +1702,10 @@
             }
             .activity-stale-note {
                 border: 1px dashed CanvasText;
+            }
+            .offline-banner,
+            .fetch-error-banner {
+                border: 2px solid CanvasText;
             }
             .cc-footer {
                 border-top: 1px solid CanvasText;
@@ -1698,6 +1868,7 @@
             .status-dot,
             .metric-value.flash,
             .stage-metric-value.flash,
+            .stage-card-spinner,
             .is-loading,
             .skeleton {
                 animation: none !important;
@@ -1715,6 +1886,11 @@
             /* Skip the stroke draw; the finished check stays visible. */
             .job-started-check path {
                 stroke-dashoffset: 0 !important;
+            }
+            /* #985: reduce-motion-safe paint. Solid fill, still no shadow
+               animation — the hairline on .topbar is already static. */
+            .topbar {
+                background: var(--primary);
             }
         }
 
@@ -1860,6 +2036,22 @@
             border: 1px solid #b91c1c;
         }
         .fetch-error-banner[hidden] { display: none; }
+
+        /* #1004: browser offline. Blue, not the red metrics-exporter banner. */
+        .offline-banner {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+            align-items: center;
+            justify-content: space-between;
+            margin: 0 0 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            background: #dbeafe;
+            color: #1e3a8a;
+            border: 1px solid #1d4ed8;
+        }
+        .offline-banner[hidden] { display: none; }
         /* #446: runbook links and copy button under the error. */
         .fetch-error-runbook {
             display: flex;
@@ -2377,6 +2569,177 @@
             outline: 3px solid var(--primary-dark);
             outline-offset: 2px;
         }
+        /* #974: beforeprint adds html.cc-print so Chart.js can measure tabs
+           that are display:none on screen. Print media itself is below. */
+        html.cc-print .tab-content {
+            display: block !important;
+        }
+        html.cc-print .chart-container {
+            height: 2.25in;
+            min-height: 2.25in;
+        }
+
+        /* #974: incident-report print. White-on-purple topbar text disappears
+           when the browser drops backgrounds, and the gradient dominates when
+           it keeps them. Show every section, black ink, charts at a fixed height. */
+        @media print {
+            @page { margin: 12mm; }
+
+            *, *::before, *::after {
+                box-shadow: none !important;
+                text-shadow: none !important;
+                animation: none !important;
+                transition: none !important;
+            }
+            html, body {
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .container {
+                max-width: none;
+                padding: 0 0 0.5rem;
+            }
+            .topbar {
+                position: static;
+                background: #fff !important;
+                background-image: none !important;
+                color: #000 !important;
+                box-shadow: none;
+                border-bottom: 2px solid #000;
+                padding: 0 0 0.75rem;
+            }
+            .topbar,
+            .topbar-title h1,
+            .topbar-title p,
+            .topbar-stat-label,
+            .topbar-stat-value,
+            .metric-label,
+            .metric-value,
+            .card-title,
+            .stage-title,
+            .stage-metric-label,
+            .stage-metric-value,
+            .refresh-countdown,
+            a {
+                color: #000 !important;
+            }
+            .skip-to-main,
+            .tab-buttons-wrap,
+            .shortcut-hint,
+            .stage-drilldown,
+            .stage-card-hint,
+            .btn,
+            .danger-sound-label,
+            .activity-filters,
+            .legend-toggles,
+            .refresh-interval-label,
+            #compare-prev-hour,
+            #comparison-baseline-note,
+            .skeleton {
+                display: none !important;
+            }
+            .tabs {
+                overflow: visible;
+                background: #fff;
+                box-shadow: none;
+                border-radius: 0;
+            }
+            .tab-content {
+                display: block !important;
+                padding: 0.75rem 0 1rem;
+                break-before: page;
+                page-break-before: always;
+            }
+            #tab-overview {
+                break-before: auto;
+                page-break-before: auto;
+            }
+            #tab-overview::before { content: "Overview"; }
+            #tab-pipeline::before { content: "Pipeline stages"; }
+            #tab-performance::before { content: "Performance"; }
+            #tab-system::before { content: "System health"; }
+            #tab-activity::before { content: "Activity log"; }
+            .tab-content::before {
+                display: block;
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: #000;
+                margin: 0 0 0.75rem;
+                border-bottom: 1px solid #000;
+            }
+            .card,
+            .stage-card,
+            .activity-item,
+            .metric-row {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .card,
+            .stage-card {
+                border: 1px solid #000;
+            }
+            .stage-number {
+                background: #fff !important;
+                background-image: none !important;
+                color: #000 !important;
+                border: 2px solid #000;
+            }
+            .stage-pipeline {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .stage-pipeline::before {
+                display: none;
+            }
+            .env-badge,
+            .milestone-badge,
+            .card-badge {
+                background: #fff !important;
+                color: #000 !important;
+                border: 1px solid #000;
+            }
+            .activity-feed {
+                max-height: none;
+                overflow: visible;
+            }
+            .is-loading {
+                color: #000 !important;
+                background: none !important;
+            }
+            .chart-container {
+                height: 2.25in;
+                min-height: 2.25in;
+                max-height: 2.25in;
+                overflow: visible;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .chart-container canvas,
+            .overview-spark,
+            .health-seg-ok,
+            .health-seg-fail,
+            .status-dot {
+                opacity: 1 !important;
+                max-width: 100%;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .chart-container.is-unavailable canvas {
+                display: none !important;
+            }
+            /* Children only: the details element itself stays hidden in metrics-flood. */
+            .chart-data-table > *:not(summary) {
+                display: block !important;
+            }
+            .refresh-bar {
+                position: static;
+                background: #fff !important;
+                color: #000 !important;
+                border-top: 1px solid #000;
+                margin-top: 1rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -2439,9 +2802,13 @@
         <div id="offline-shell-banner" class="offline-shell-banner" role="status" hidden>
             Offline: showing the last cached shell. Metrics are stale and are not served from cache.
         </div>
+        <div id="offline-banner" class="offline-banner" role="alert" hidden>
+            <span id="offline-banner-text">You are offline. Check Wi-Fi or your network connection. This is not a metrics exporter error.</span>
+            <button type="button" id="retry-offline" class="btn" aria-label="Retry loading metrics after reconnecting">Retry</button>
+        </div>
         <div id="fetch-error-banner" class="fetch-error-banner" role="alert" hidden>
             <span id="fetch-error-text">Could not load metrics.</span>
-            <button type="button" id="retry-fetch" class="btn" aria-label="Retry loading metrics now">Retry</button>
+            <button type="button" id="retry-fetch" class="btn btn-primary" aria-label="Retry loading metrics now">Retry</button>
             <!-- #446: runbook links and the diagnose command. Repo Markdown is not served by serve.py, so links go to GitHub. -->
             <div class="fetch-error-runbook">
                 <nav aria-label="Troubleshooting runbooks">
@@ -2586,6 +2953,16 @@
                         <button type="button" class="btn btn-danger" id="job-control-stop" disabled aria-describedby="job-controls-reason">Stop</button>
                         <button type="button" class="btn" id="job-control-pause" disabled aria-describedby="job-controls-reason">Pause</button>
                         <button type="button" class="btn" id="job-control-resume" disabled aria-describedby="job-controls-reason">Resume</button>
+                    </div>
+                </div>
+                <div class="overview-kpi" aria-label="Priority KPIs">
+                    <div class="overview-kpi-item">
+                        <span class="overview-kpi-label" id="overview-kpi-urls-label">URLs</span>
+                        <span class="metric-value" id="overview-kpi-urls" aria-labelledby="overview-kpi-urls-label">0</span>
+                    </div>
+                    <div class="overview-kpi-item">
+                        <span class="overview-kpi-label" id="overview-kpi-summaries-label">Summaries</span>
+                        <span class="metric-value success" id="overview-kpi-summaries" aria-labelledby="overview-kpi-summaries-label">0</span>
                     </div>
                 </div>
                 <div class="grid grid-4">
@@ -2900,7 +3277,7 @@
             <div class="tab-content" id="tab-performance" role="tabpanel" aria-labelledby="tabbtn-performance" tabindex="0">
                 <div class="card card-toolbar">
                     <span>Performance chart history</span>
-                    <button type="button" id="reset-chart-history" class="btn" aria-describedby="chart-history-cap" aria-label="Reset chart history buffers">Reset chart history</button>
+                    <button type="button" id="reset-chart-history" class="btn btn-ghost" aria-describedby="chart-history-cap" aria-label="Reset chart history buffers">Reset chart history</button>
                     <span id="chart-history-cap" class="refresh-info" style="flex-basis:100%">In-memory history keeps a raw buffer of 200 samples per series. Line charts plot at most the last 50 samples (LTTB). This cap is independent of the chart axis.</span>
                 </div>
 
@@ -3174,9 +3551,9 @@
                                 Confirm before leaving on error
                             </label>
                             <span id="leave-guard-hint" class="visually-hidden">Off by default. When on, the browser asks before leaving this tab while metrics are in error or a recent danger entry is in the activity log.</span>
-                            <button type="button" id="export-activity-json" class="btn" aria-label="Export activity log as JSON">Export JSON</button>
-                            <button type="button" id="export-activity-csv" class="btn" aria-label="Export activity log as CSV">Export CSV</button>
-                            <button type="button" id="clear-activity" class="btn" aria-label="Clear activity log">Clear</button>
+                            <button type="button" id="export-activity-json" class="btn btn-secondary" aria-label="Export activity log as JSON">Export JSON</button>
+                            <button type="button" id="export-activity-csv" class="btn btn-secondary" aria-label="Export activity log as CSV">Export CSV</button>
+                            <button type="button" id="clear-activity" class="btn btn-danger" aria-label="Clear activity log">Clear</button>
                         </div>
                     </div>
                     <div class="activity-search-row">
@@ -3251,11 +3628,11 @@
             <span id="a11y-audit-hint" class="visually-hidden">Highlights accessibility issues on this page. axe-core runs when it loads; otherwise built-in checks run. Export downloads a JSON report of this snapshot.</span>
             <p id="a11y-audit-status" class="a11y-audit-status" role="status" aria-live="polite" hidden></p>
             <ul id="a11y-audit-list" class="a11y-audit-list" aria-label="Accessibility audit results" hidden></ul>
-            <button type="button" id="pause-refresh" class="btn" aria-pressed="false" aria-label="Pause auto-refresh">Pause</button>
+            <button type="button" id="pause-refresh" class="btn btn-secondary" aria-pressed="false" aria-label="Pause auto-refresh">Pause</button>
             <a class="refresh-info plans-link" href="plans.html">Plans</a>
             <span class="refresh-info" id="cc-version" title="Control Center build">v—</span>
-            <button type="button" id="copy-metrics-json" class="btn" aria-label="Copy last metrics snapshot as JSON">Copy metrics JSON</button>
-            <button type="button" id="manual-refresh" class="btn" aria-label="Refresh metrics now">Refresh now</button>
+            <button type="button" id="copy-metrics-json" class="btn btn-secondary" aria-label="Copy last metrics snapshot as JSON">Copy metrics JSON</button>
+            <button type="button" id="manual-refresh" class="btn btn-primary" aria-label="Refresh metrics now">Refresh now</button>
             <footer class="cc-footer" id="cc-footer">
                 <span id="cc-footer-version" title="Control Center version and build (CC_VERSION or git describe)">v—</span>
                 <span>Last success: <time id="cc-footer-last-success">Never</time></span>
@@ -3399,6 +3776,17 @@
             <tbody id="shortcut-map-rows"></tbody>
         </table>
     </dialog>
+    <footer class="site-footer">
+        <label class="locale-switcher-label" for="locale-switcher">Language
+            <select id="locale-switcher" class="locale-switcher">
+                <option value="en" selected>English</option>
+                <option value="es" disabled>Español — Coming soon</option>
+                <option value="fr" disabled>Français — Coming soon</option>
+                <option value="de" disabled>Deutsch — Coming soon</option>
+                <option value="zh" disabled>中文 — Coming soon</option>
+            </select>
+        </label>
+    </footer>
 
     <script src="features.js"></script>
     <script src="job-table.js"></script>

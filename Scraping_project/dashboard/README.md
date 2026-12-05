@@ -23,6 +23,10 @@ the reload and may be stale. Closing the tab drops them; Clear drops them
 immediately.
 
 **Copy metrics JSON** on the refresh bar copies the last successfully parsed metrics object (pretty-printed JSON) to the clipboard and shows a toast. Nothing is copied before the first successful fetch (#1019).
+Printing or saving a PDF (#974) uses the print stylesheet: the purple top bar and
+tab buttons are left off the page, every section is expanded with black text, and
+charts keep a fixed height instead of being clipped. Use the browser print dialog.
+The server does not send anything to a printer.
 
 All throughput figures are per minute, computed from the real time between samples (#141).
 Line charts plot at most 50 of those samples (LTTB). The raw buffer keeps 200
@@ -161,6 +165,7 @@ nginx/Traefik with OAuth2 Proxy, or a Kubernetes ingress with an auth annotation
 - Contributor styleguide: [`styleguide.html`](styleguide.html) (buttons, badges, tokens, and job/config form fields in `form-fields.css`, #993)
 - Contributor styleguide: [`styleguide.html`](styleguide.html)
 - Plan catalog (#674): [`plans.html`](plans.html). Static Free / Team / Enterprise matrix, a Free current-plan badge, and a `mailto:` upgrade stub. It does not enforce a plan or fill null `cost_controls` caps.
+- Contributor styleguide: [`styleguide.html`](styleguide.html). Button variants (primary, secondary, danger, ghost) live in [`buttons.css`](buttons.css) (#992).
 - Accessibility checklist for PRs: [`A11Y_CHECKLIST.md`](A11Y_CHECKLIST.md)
 - Manual keyboard-only smoke checklist (run by hand, not part of `node --test`): [`KEYBOARD_SMOKE.md`](KEYBOARD_SMOKE.md)
 
@@ -252,6 +257,17 @@ The browser tab title is prefixed with the live state so a background tab still 
 | `⚠ ERROR` / `⚠ ERROR (N failed)` | the metrics fetch failed; N counts consecutive failures |
 
 The topbar status is derived from the same state (`connectionState()` in `format-utils.js`).
+
+## Offline vs metrics exporter (#1004)
+
+Two banners, two fixes:
+
+| Banner | When | What to fix |
+|---|---|---|
+| Blue `#offline-banner` | `navigator.onLine` is false, or the browser fires `offline` | Wi-Fi or the network. This is not an exporter error. |
+| Red `#fetch-error-banner` | The browser is online, but the metrics request failed (HTTP 5xx, CORS, or timeout) | The metrics exporter or its proxy. |
+
+`online` refreshes immediately. A successful fetch clears both banners. If the exporter is still down, the red metrics banner is shown instead.
 
 ## Metric name map (#1038)
 
@@ -377,14 +393,30 @@ The list is **mock** (UConn, UConn Today, Sandbox) and each row plus the field
 carries a `mock` badge until `GET /api/profiles` exists. The picker does not
 call that path and does not start a crawl. Arrow keys, Home, End, Enter, Space,
 and Escape operate it; the choice is stored in `localStorage` as `cc.siteProfile`.
+## Time to first meaningful metrics (#1013)
+
+Control Center records **TTFM** once: milliseconds from navigation until the first successful metrics fetch has painted. The hook waits two animation frames after that DOM update (so the numbers are on screen), then stores:
+
+- a User Timing mark and measure named `cc:ttfm` (`performance.getEntriesByName('cc:ttfm')`), measured from `performance.timeOrigin` (`performance.now()`)
+- `window.__CC_TTFM__`: `{ name, durationMs, targetMs, withinTarget }`
+
+**Local target: under 2 seconds (2000ms) on a warm cache.** Warm cache means the dashboard HTML, CSS, and JS are already cached; metrics are still fetched from `/api/metrics`. A sample under 2000ms has `withinTarget: true`. A sample at or over 2000ms does not, and one console info line is logged. This is a local regression guard for the page, not a server SLO. Without `performance.now()`, the duration falls back to time since `app.js` started and no User Timing entries are written.
+## Language (#1007)
+
+The page footer has a language `<select>`. English (`en`) is the only enabled
+option; choosing it does not navigate, store a preference, or change
+`<html lang>`. Other languages are visible but disabled, labelled Coming soon.
 
 ## Threat model notes (#1046)
 
 **Activity log XSS.** Activity messages may contain text derived from metrics,
 URLs, or error strings. Rows are built with DOM APIs only (`textContent`,
 `setAttribute`), never `innerHTML` (#906): a `<script>` in a message renders as
-text. Only `http(s)://` URLs become links (`splitLinks`), with
-`rel="noopener noreferrer"`; `javascript:` and other schemes are never linked.
+text. Only `http(s)://` URLs become links (`splitLinks`). New-tab anchors
+(activity URLs, and any later Grafana or docs link) go through
+`applyExternalLink` (`target="_blank"` and `rel="noopener noreferrer"`).
+Static HTML must use that same `rel` on every `target="_blank"`.
+`javascript:` and other schemes are never linked.
 Do not introduce `innerHTML` writes of unescaped data.
 
 **CSP and headers (#245).** `serve.py` sends an enforcing
@@ -430,3 +462,13 @@ shows the offline banner and the stale-data badges, including before the first
 successful metrics fetch. Set `sw: false` in `features.js` (or set
 `__CC_FEATURES__.sw` before `app.js` loads) to skip registration. The cached
 shell is the static UI only; it does not include metric samples.
+
+## Live metrics stream (#656, opt-in)
+
+Off by default: the page polls `/api/metrics` as before. Set `CC_SSE=1` on the
+server and open the page with `?sse=1` (or set `window.CC_SSE = true`) to receive
+`/api/metrics/stream` as Server-Sent Events instead. While samples arrive, the
+scheduled metrics poll is skipped; an upstream error or a closed stream hands
+back to polling. `CC_SSE_INTERVAL` (seconds, default 2, clamped 0.5-60) sets the
+push period and `CC_SSE_MAX` (default 8) caps open streams; one more gets 503.
+Each open stream holds a server thread for up to 10 minutes, then reconnects.
