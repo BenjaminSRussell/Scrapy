@@ -190,6 +190,7 @@ def test_sitemap_redirect_hop_to_metadata_is_refused():
 # A new entry needs a review: add the guard first, then list the module here.
 AUDITED_CLIENT_MODULES = {
     "src/stage1/sitemap_parser.py": "per-URL check + request hook (#1514)",
+    "src/stage1/feed_parser.py": "ssrf_block_reason on every hop, redirects followed by hand (#643)",
     "src/stage4/large_doc_processor.py": "request hook on every hop (#1514)",
     "src/stage2/stage2_worker.py": "hop-by-hop _get_guarded + safe_resolver (#682, #450)",
     # Not wired into the pipeline (no production callers). Guard before wiring it in.
