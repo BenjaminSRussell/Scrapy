@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_exponential
 
 from src.core.constants import TABLE_STAGE4_LARGE_DOC_SUMMARIES
+from src.stage4 import rust_chunker
 from src.stage4.pdf_sandbox import PdfQuarantined, extract_pdf_text
 from src.utils.delta import get_delta
 from src.utils.http_identity import HttpPolicy
@@ -67,6 +68,9 @@ def chunk_spans(text: str, chunk_size: int, overlap: int) -> list[tuple[int, int
     * the last span ends at ``len(text)``; no extra span lies inside the overlap.
     """
     validate_chunking(chunk_size, overlap)
+    rust = rust_chunker.spans(text, chunk_size, overlap)  # default off (STAGE4_RUST_CHUNKER)
+    if rust is not None:
+        return rust
     n = len(text)
     if n == 0:
         return []
