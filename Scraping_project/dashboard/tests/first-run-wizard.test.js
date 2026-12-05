@@ -11,7 +11,7 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const body = html.slice(html.indexOf('<body'));
 
 function wizardSection() {
-    const start = body.indexOf('id="first-run-wizard"');
+    const start = body.lastIndexOf('<section', body.indexOf('id="first-run-wizard"'));
     const end = body.indexOf('<div class="tabs">');
     assert.ok(start > 0 && end > start, 'wizard sits above the tabs');
     return body.slice(start, end);

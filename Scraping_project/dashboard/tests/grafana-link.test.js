@@ -21,7 +21,7 @@ test('System Health card links to Grafana home (#1040)', () => {
     const tab = systemTab();
     assert.match(tab, /id="grafana-link-card"/);
     assert.match(tab, /<h2 class="card-title">Open Grafana analytics<\/h2>/);
-    const link = tab.match(/<a\b[^>]*id="grafana-analytics-link"[^>]*>/);
+    const link = tab.match(/<a\b[^>]*id="grafana-system-link"[^>]*>/);
     assert.ok(link, 'link present on System Health');
     const href = link[0].match(/href="([^"]+)"/)[1];
     assert.strictEqual(href, 'http://localhost:3000/');

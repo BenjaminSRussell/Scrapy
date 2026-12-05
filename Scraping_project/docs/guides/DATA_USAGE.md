@@ -60,6 +60,16 @@ old = lake.read("stage2_queue", version=0)                    # time travel
 
 `read()` returns a list of dicts. Filters use pyarrow DNF tuples (`[("col", "op", value), ...]`).
 
+### One tenant
+
+Every new row has `tenant_id`. `read()` still returns every tenant. To keep one:
+
+```python
+rows = lake.read_for_tenant("stage2_page_analysis", "default")
+```
+
+`default` also returns rows written before the column existed (`tenant_id` null). Any other id does not. Details and the backfill are in [TENANT_ID.md](../TENANT_ID.md).
+
 ### With the `deltalake` package directly (pandas / pyarrow)
 
 ```python
@@ -104,6 +114,10 @@ URL scores (not Delta rows) have a separate offline snapshot, `data/exports/scor
 ```bash
 python cli.py scoring-export --urls urls.txt
 ```
+
+## Search index (optional, off by default)
+
+`python scripts/export_gold_summaries.py` can bulk-index `stage3_summaries`, legacy `stage4_summaries`, and `stage4_large_doc_summaries` into OpenSearch or Elasticsearch. It does nothing unless `--enable` or `SEARCH_EXPORT_ENABLED=1`. The mapping is `scripts/search/gold_summaries_mapping.json`. Compose profile `search` is a loopback OpenSearch and is not started with `core` / `monitoring`. See [COMPOSE.md](../../COMPOSE.md).
 
 ## Connecting the Scrapy pipeline to the lake
 

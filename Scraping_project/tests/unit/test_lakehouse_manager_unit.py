@@ -94,7 +94,7 @@ def test_schema_shaped_records_round_trip(lake):
     names = get_schema("stage3_summaries").names
     row = {"url": "https://example.com/a", "url_hash": "a", "summary": "s", "word_count": 3,
            "keywords": ["k"], "quality_score": 0.5, "timestamp": datetime(2026, 1, 1)}
-    assert set(row) == set(names)
+    assert set(row) == set(names) - {"tenant_id"}  # nullable (#670)
     lake.write("stage3_summaries", [row, {**row, "url_hash": "b"}], async_write=False)
     assert lake.count("stage3_summaries") == 2
     assert lake.read("stage3_summaries", columns=["keywords"])[0]["keywords"] == ["k"]

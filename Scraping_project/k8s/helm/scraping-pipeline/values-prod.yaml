@@ -122,3 +122,5 @@ stage4Worker:
     limits:
       cpu: 4000m
       memory: 8Gi
+# metricsExporter.mtls stays off (#678). This overlay does not issue those
+# certificates. See k8s/README.md before requiring mTLS on the Prometheus scrape.
