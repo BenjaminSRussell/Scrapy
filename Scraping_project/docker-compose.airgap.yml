@@ -49,3 +49,9 @@ services:
   kafka:
     image: apache/kafka:3.9.1
     pull_policy: never
+  opensearch:
+    image: opensearchproject/opensearch:2.19.6
+    pull_policy: never
+  minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    pull_policy: never

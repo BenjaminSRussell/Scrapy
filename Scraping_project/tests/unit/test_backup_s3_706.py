@@ -202,6 +202,7 @@ def _tool_dir(tmp_path: Path, extra: dict[str, str]) -> Path:
     for name in (
         "python3",
         "tar",
+        "gzip",
         "date",
         "ls",
         "find",
