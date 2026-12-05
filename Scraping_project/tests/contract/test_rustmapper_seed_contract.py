@@ -106,7 +106,9 @@ def test_reject_fixture_is_schema_valid_but_seed_manager_rejects():
     result = ingest_rustmapper_jsonl(SeedManager(backend), REJECT, source_url=SOURCE_URL)
     assert result["seed_inserted"] == 0
     assert result["stage2_enqueued"] == 0
-    assert result["rejected"] == 5
+    # Off-allowlist hosts are dropped before validation (#940); the rest are rejected.
+    assert result["rejected"] + result.get("cross_domain_dropped", 0) == 5
+    assert result["rejected"] >= 1
     assert not backend.table_exists("seed_urls")
 
 

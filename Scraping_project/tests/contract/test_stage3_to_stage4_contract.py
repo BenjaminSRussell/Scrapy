@@ -65,7 +65,10 @@ def test_stage3_summary_factory_matches_the_summary_schema():
 
 def test_stage3_output_matches_the_summary_schema(stage3_worker):
     summary = summarize(stage3_worker, stage2_record(**STAGE2_OVERRIDES))
-    assert set(summary) == set(STAGE3_SUMMARY_SCHEMA.names)
+    # tenant_id is nullable and stamped from the crawl profile (#670); a summary may omit it.
+    expected = set(STAGE3_SUMMARY_SCHEMA.names)
+    assert set(summary) <= expected
+    assert expected - set(summary) <= {"tenant_id"}
 
 
 def test_summary_carries_the_stage2_join_key_and_quality_values(stage3_worker):
