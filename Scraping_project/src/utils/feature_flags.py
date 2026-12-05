@@ -128,6 +128,10 @@ FLAGS: dict[str, tuple[Any, str]] = {
         False,
         "Save a Playwright PNG per JS render to data/screenshots/{url_hash}.png (#630).",
     ),
+    "SEARCH_EXPORT_ENABLED": (
+        False,
+        "Bulk-index Stage 3 and Stage 4 summaries into OpenSearch or Elasticsearch (#687).",
+    ),
 }
 
 
