@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
+from src.stage1 import rust_discovery
+
 logger = logging.getLogger(__name__)
 
 
@@ -381,6 +383,9 @@ def load_sitemap_jsonl(path: str | Path) -> tuple[list[str], str]:
 
     Each line may be a bare URL string or a JSON object with a ``url`` field.
     """
+    rust = rust_discovery.load_sitemap_jsonl(path)  # default off (STAGE1_RUST_DISCOVERY)
+    if rust is not None:
+        return rust
     raw = Path(path).read_bytes()
     file_checksum = checksum_jsonl_bytes(raw)
     urls: list[str] = []
