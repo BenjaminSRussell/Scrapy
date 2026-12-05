@@ -412,13 +412,14 @@ def load_sitemap_jsonl(path: str | Path) -> tuple[list[str], str]:
 def read_sitemap_jsonl(path: str | Path) -> tuple[list[str], str, list[DiscoveryErrorCode]]:
     """Like ``load_sitemap_jsonl``, plus coded failures from JSONL objects.
 
-    A line that is not valid JSON is ``PARSE_FAIL``. ``error_code`` other than
+    A line that is not valid JSON is skipped; with URLs found it makes the result ``PARTIAL`` via ``PARSE_FAIL``. ``error_code`` other than
     ``OK`` is collected. URL lines are unchanged.
     """
     raw = Path(path).read_bytes()
     file_checksum = checksum_jsonl_bytes(raw)
     urls: list[str] = []
     codes: list[DiscoveryErrorCode] = []
+    garbage = 0
     text = raw.decode("utf-8", errors="replace")
     for line in text.splitlines():
         line = line.strip()
@@ -428,10 +429,10 @@ def read_sitemap_jsonl(path: str | Path) -> tuple[list[str], str, list[Discovery
             try:
                 obj = json.loads(line)
             except json.JSONDecodeError:
-                codes.append(DiscoveryErrorCode.PARSE_FAIL)
+                garbage += 1
                 continue
             if not isinstance(obj, dict):
-                codes.append(DiscoveryErrorCode.PARSE_FAIL)
+                garbage += 1
                 continue
             raw_code = obj.get("error_code")
             if raw_code not in (None, ""):
@@ -443,6 +444,11 @@ def read_sitemap_jsonl(path: str | Path) -> tuple[list[str], str, list[Discovery
                 urls.append(str(url).strip())
         elif line.startswith("http://") or line.startswith("https://"):
             urls.append(line)
+    # Unparseable lines make a result PARTIAL when URLs were still found. A file
+    # with nothing but junk stays empty, as before (#686); only an explicit
+    # error_code on a line fails it.
+    if garbage and urls:
+        codes.append(DiscoveryErrorCode.PARSE_FAIL)
     return urls, file_checksum, codes
 
 
