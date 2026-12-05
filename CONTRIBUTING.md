@@ -179,6 +179,10 @@ machine-local absolute path.
 | `python cli.py killswitch on\|off\|status\|audit` | Global crawl kill switch and budgets |
 | `python cli.py ml review-export` | Export low-confidence ZSC records for review |
 | `python cli.py setup` | Model setup placeholder |
+| `python cli.py lake-vacuum [--apply] [--table T] [--retention-hours H]` | Vacuum Delta tables; dry run unless `--apply` |
+| `python cli.py offsite list\|accept\|reject\|promote\|gc` | Review offsite candidate URLs |
+| `python cli.py url-policy add\|remove\|list\|audit` | Manage the URL policy list |
+| `python cli.py stage1 job-mode` | Set the Stage 1 job mode |
 
 Seeds can also be bulk-loaded with `python scripts/reseed.py --csv <file>`, which validates them. `python reseed.py` at the project root is a deprecated redirect to that script. `scripts/load_seeds.py` is an older one-shot loader for `data/raw/uconn_urls.csv` that is kept for existing automation. It does not canonicalize URLs, so prefer `scripts/reseed.py` or `cli.py seeds add`. There is no `cli.py load_seeds`.
 

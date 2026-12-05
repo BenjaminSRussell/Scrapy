@@ -60,7 +60,7 @@ def validate_url_record_envelope(record: Mapping[str, Any]) -> None:
         value = record.get(name)
         if type(value) is not expected:
             problems.append(f"{name} must be {expected.__name__}, got {value!r}")
-        elif expected is str and not value.strip():
+        elif isinstance(value, str) and not value.strip():
             problems.append(f"{name} is blank")
     for name, expected in OPTIONAL_URL_RECORD_FIELDS.items():
         value = record.get(name)

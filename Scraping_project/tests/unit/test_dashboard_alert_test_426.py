@@ -100,7 +100,11 @@ def post(url, data=b"{}", content_type="application/json"):
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read())
+        body = e.read()
+        try:
+            return e.code, json.loads(body)
+        except ValueError:
+            return e.code, body.decode("utf-8", "replace")
 
 
 def test_webhook_url_must_be_plain_http_or_https(serve):

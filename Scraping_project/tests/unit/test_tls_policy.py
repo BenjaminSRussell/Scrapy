@@ -80,7 +80,7 @@ CRAWL = textwrap.dedent(
 
     class Probe(scrapy.Spider):
         name = "tls_probe"
-        def start_requests(self):
+        async def start(self):  # Scrapy 2.13+ no longer calls start_requests()
             yield scrapy.Request({url!r}, callback=self.ok, errback=self.err, dont_filter=True)
         def ok(self, response):
             result.append("fetched")

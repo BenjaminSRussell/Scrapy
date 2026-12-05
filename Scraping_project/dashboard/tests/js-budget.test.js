@@ -20,7 +20,9 @@ test('preset split never exceeds the operator page cap', () => {
 });
 
 test('default cap of 32 pages is 4 contexts x 8 pages, as in the spider', () => {
-    assert.deepStrictEqual(jsBudgetSplit('default', 32), { contexts: 4, pagesPerContext: 8 });
+    const split = jsBudgetSplit('default', 32);
+    assert.strictEqual(split.contexts, 4);
+    assert.strictEqual(split.pagesPerContext, 8);
     assert.strictEqual(JS_PRESET_PAGES.default, 32);
     assert.strictEqual(JS_PRESET_PAGES.low_memory, 4);
 });

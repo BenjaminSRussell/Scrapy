@@ -12,7 +12,9 @@ const repo = path.join(root, '..');
 
 test('error banner stays an alert and links three runbooks', () => {
     assert.match(html, /id="fetch-error-banner"[^>]*role="alert"[^>]*hidden/);
-    const links = html.match(/<a href="https:\/\/github\.com\/BenjaminSRussell\/Scrapy\/blob\/main\/[^"]+"/g) || [];
+    const bannerStart = html.indexOf('id="fetch-error-banner"');
+    const bannerEnd = html.indexOf('</nav>', bannerStart);
+    const links = html.slice(bannerStart, bannerEnd).match(/<a href="https:\/\/github\.com\/BenjaminSRussell\/Scrapy\/blob\/main\/[^"]+"/g) || [];
     assert.strictEqual(links.length, 3);
     assert.match(html, /Scraping_project\/README\.md#troubleshooting/);
     assert.match(html, /scripts\/README\.md#3-reset_grafana_complete\.sh/);
