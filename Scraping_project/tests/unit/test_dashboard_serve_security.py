@@ -80,6 +80,7 @@ def test_enforcing_csp_and_security_headers(make_server):
     assert status == 200
     csp = headers["content-security-policy"]
     assert "default-src 'self'" in csp
+    assert "worker-src 'self'" in csp
     assert "frame-ancestors 'none'" in csp
     assert "cdn.jsdelivr.net" in csp
     assert "Report-Only" not in headers
@@ -330,6 +331,17 @@ def test_real_dashboard_assets_smoke(serve):
         status, headers, guide = get(base + "/styleguide.html")
         assert b'rel="icon" href="favicon.svg"' in guide
         assert status == 200 and headers["content-type"].startswith("text/html")
+        status, headers, body = get(base + "/plans.html")
+        assert status == 200 and headers["content-type"].startswith("text/html")
+        page = body.decode()
+        assert 'id="current-plan-badge"' in page and ">Free</span>" in page
+        assert 'href="mailto:ops@example.com?' in page
+        assert "Team" in page and "Enterprise" in page
+        status, headers, body = get(base + "/sw.js")
+        assert status == 200, "sw.js"
+        assert "javascript" in headers["content-type"]
+        assert b"network-only" in body and b"/api/" in body and b"/metrics" in body
+        assert b"no-store" in body
     finally:
         httpd.shutdown()
         httpd.server_close()

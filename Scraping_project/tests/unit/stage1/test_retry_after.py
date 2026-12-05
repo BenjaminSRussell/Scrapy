@@ -181,7 +181,7 @@ CRAWL = textwrap.dedent('''
 
     class S(scrapy.Spider):
         name = "retry_after_probe"
-        def start_requests(self):
+        async def start(self):
             yield scrapy.Request(base + "/limited", dont_filter=True)
         def parse(self, response):
             pass
@@ -233,7 +233,7 @@ STORM = textwrap.dedent('''
 
     class S(scrapy.Spider):
         name = "storm_probe"
-        def start_requests(self):
+        async def start(self):
             yield scrapy.Request(base + "/storm", dont_filter=True)
         def parse(self, response):
             pass
