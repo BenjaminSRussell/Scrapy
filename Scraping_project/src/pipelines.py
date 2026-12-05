@@ -19,7 +19,7 @@ try:
     KAFKA_AVAILABLE = True
 except ImportError:
     KAFKA_AVAILABLE = False
-    Producer = None
+    Producer = None  # type: ignore[misc]  # optional dependency sentinel
 
 try:
     from pydantic import ValidationError

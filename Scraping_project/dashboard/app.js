@@ -18,7 +18,12 @@ const STORE_INTERVAL_KEY = 'cc.refreshInterval'; // #1015
 const STORE_DANGER_SOUND_KEY = 'cc.dangerSound'; // #1037
 let dangerSoundEnabled = false;
 let dangerAudioCtx = null;
+const STORE_LEAVE_GUARD_KEY = 'cc.leaveGuard'; // #973
+let leaveGuardEnabled = false;
+let connectionStateKey = null;
 const STORE_COMPARE_KEY = 'cc.comparePrevHour'; // #1035
+const STORE_THEME_KEY = 'cc.colorScheme'; // #946 light | dark; absent follows the system
+let themeToggleBound = false;
 const ACTIVITY_STORE_KEY = 'cc.activityLog'; // #1029 sessionStorage ring
 const STORE_ACCENT_KEY = 'cc.accent'; // #1017
 let refreshPaused = false;
@@ -36,6 +41,9 @@ let metricsFlood = { degraded: false, calm: 0 };
 let refreshScheduler = null;
 let charts = {};
 let comparisonEnabled = false; // #1035
+let a11yAuditOn = false; // #950
+let a11yReport = null;
+let a11yAuditToken = 0;
 let latestMetrics = {};
 let historicalData = {
     timestamps: [],
@@ -117,25 +125,50 @@ function initializeCharts() {
     }
 }
 
-function buildCharts() {
-    const chartConfig = {
+function axisTheme(palette, extra) {
+    return Object.assign({
+        ticks: { color: palette.tick },
+        grid: { color: palette.grid },
+        border: { color: palette.grid },
+    }, extra || {});
+}
+
+function chartOptions(palette) {
+    return {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
             legend: {
                 display: false, // until first real sample (#1076)
-                position: 'top'
+                position: 'top',
+                labels: { color: palette.tick },
             },
             tooltip: {
-                enabled: false
+                enabled: false,
+                // #965: hover stays the full value; y ticks below are K/M.
+                callbacks: {
+                    label(item) {
+                        const raw = item && item.parsed ? item.parsed.y : undefined;
+                        const text = formatPreciseNumber(raw);
+                        const name = item && item.dataset && item.dataset.label;
+                        return name ? name + ': ' + text : text;
+                    }
+                }
             }
         },
         scales: {
-            y: {
-                beginAtZero: true
-            }
-        }
+            x: axisTheme(palette),
+            y: axisTheme(palette, {
+                beginAtZero: true,
+                ticks: { color: palette.tick, callback(value) { return formatNumber(value); } },
+            }),
+        },
     };
+}
+
+function buildCharts() {
+    const palette = chartPalette(resolvedTheme());
+    const chartConfig = chartOptions(palette);
 
     charts.throughput = new Chart(document.getElementById('throughput-chart'), {
         type: 'line',
@@ -144,14 +177,14 @@ function buildCharts() {
             datasets: [{
                 label: 'URLs/min',
                 data: [],
-                borderColor: 'rgb(37, 99, 235)',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                borderColor: palette.blue,
+                backgroundColor: palette.blueFill,
                 tension: 0.4
             }, {
                 label: 'Pages/min',
                 data: [],
-                borderColor: 'rgb(124, 58, 237)',
-                backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                borderColor: palette.purple,
+                backgroundColor: palette.purpleFill,
                 tension: 0.4
             }]
         },
@@ -165,18 +198,8 @@ function buildCharts() {
             datasets: [{
                 label: 'Documents Processed',
                 data: [0, 0, 0, 0],
-                backgroundColor: [
-                    'rgba(37, 99, 235, 0.7)',
-                    'rgba(124, 58, 237, 0.7)',
-                    'rgba(16, 185, 129, 0.7)',
-                    'rgba(245, 158, 11, 0.7)'
-                ],
-                borderColor: [
-                    'rgb(37, 99, 235)',
-                    'rgb(124, 58, 237)',
-                    'rgb(16, 185, 129)',
-                    'rgb(245, 158, 11)'
-                ],
+                backgroundColor: [palette.blueBar, palette.purpleBar, palette.greenBar, palette.amberBar],
+                borderColor: [palette.blue, palette.purple, palette.green, palette.amber],
                 borderWidth: 2
             }]
         },
@@ -189,14 +212,8 @@ function buildCharts() {
             labels: ['Quality Docs (Stage 3)', 'Massive Docs (Stage 4)'],
             datasets: [{
                 data: [0, 0],
-                backgroundColor: [
-                    'rgba(16, 185, 129, 0.7)',
-                    'rgba(245, 158, 11, 0.7)'
-                ],
-                borderColor: [
-                    'rgb(16, 185, 129)',
-                    'rgb(245, 158, 11)'
-                ],
+                backgroundColor: [palette.greenBar, palette.amberBar],
+                borderColor: [palette.green, palette.amber],
                 borderWidth: 2
             }]
         },
@@ -207,7 +224,8 @@ function buildCharts() {
             plugins: {
                 legend: {
                     display: false,
-                    position: 'bottom'
+                    position: 'bottom',
+                    labels: { color: palette.tick },
                 },
                 tooltip: { enabled: false }
             }
@@ -222,8 +240,8 @@ function buildCharts() {
             datasets: [{
                 label: 'URLs Discovered',
                 data: [],
-                borderColor: 'rgb(37, 99, 235)',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                borderColor: palette.blue,
+                backgroundColor: palette.blueFill,
                 fill: true,
                 tension: 0.4
             }]
@@ -238,8 +256,8 @@ function buildCharts() {
             datasets: [{
                 label: 'Pages Analyzed',
                 data: [],
-                borderColor: 'rgb(124, 58, 237)',
-                backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                borderColor: palette.purple,
+                backgroundColor: palette.purpleFill,
                 fill: true,
                 tension: 0.4
             }]
@@ -254,14 +272,84 @@ function buildCharts() {
             datasets: [{
                 label: 'Summaries Created',
                 data: [],
-                borderColor: 'rgb(16, 185, 129)',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderColor: palette.green,
+                backgroundColor: palette.greenFill,
                 fill: true,
                 tension: 0.4
             }]
         },
         options: chartConfig
     });
+}
+
+function paintChartChrome(chart, palette) {
+    const options = chart && chart.options;
+    if (!options) return;
+    if (options.scales) {
+        Object.keys(options.scales).forEach(key => {
+            const axis = options.scales[key];
+            if (!axis) return;
+            axis.ticks = Object.assign({}, axis.ticks, { color: palette.tick });
+            axis.grid = Object.assign({}, axis.grid, { color: palette.grid });
+            axis.border = Object.assign({}, axis.border, { color: palette.grid });
+        });
+    }
+    const legend = options.plugins && options.plugins.legend;
+    if (legend) legend.labels = Object.assign({}, legend.labels, { color: palette.tick });
+}
+
+function paintLineChart(chart, palette, colors) {
+    if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
+    let i = 0;
+    chart.data.datasets.forEach(ds => {
+        if (ds.ccBaseline) {
+            ds.borderColor = palette.baseline;
+            ds.backgroundColor = 'transparent';
+            return;
+        }
+        const spec = colors[Math.min(i, colors.length - 1)];
+        ds.borderColor = spec.border;
+        ds.backgroundColor = spec.fill;
+        i += 1;
+    });
+    paintChartChrome(chart, palette);
+    try { chart.update('none'); } catch (_) {}
+}
+
+// Recolour existing canvases when the scheme changes. Chart.js does not read
+// CSS variables, so dataset, tick, grid and legend colours are applied here.
+function applyChartTheme(theme) {
+    const palette = chartPalette(theme === 'dark' ? 'dark' : 'light');
+    paintLineChart(charts.throughput, palette, [
+        { border: palette.blue, fill: palette.blueFill },
+        { border: palette.purple, fill: palette.purpleFill },
+    ]);
+    paintLineChart(charts.urls, palette, [{ border: palette.blue, fill: palette.blueFill }]);
+    paintLineChart(charts.pages, palette, [{ border: palette.purple, fill: palette.purpleFill }]);
+    paintLineChart(charts.summaries, palette, [{ border: palette.green, fill: palette.greenFill }]);
+    const bar = charts.stageProgression;
+    if (bar && bar.data && bar.data.datasets && bar.data.datasets[0]) {
+        bar.data.datasets[0].backgroundColor = [palette.blueBar, palette.purpleBar, palette.greenBar, palette.amberBar];
+        bar.data.datasets[0].borderColor = [palette.blue, palette.purple, palette.green, palette.amber];
+        paintChartChrome(bar, palette);
+        try { bar.update('none'); } catch (_) {}
+    }
+    const ring = charts.routing;
+    if (ring && ring.data && ring.data.datasets && ring.data.datasets[0]) {
+        ring.data.datasets[0].backgroundColor = [palette.greenBar, palette.amberBar];
+        ring.data.datasets[0].borderColor = [palette.green, palette.amber];
+        paintChartChrome(ring, palette);
+        try { ring.update('none'); } catch (_) {}
+    }
+}
+
+function resolvedTheme() {
+    const featureOn = !(window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false);
+    return resolveColorScheme(
+        storeGet(STORE_THEME_KEY),
+        mediaQueryMatches('(prefers-color-scheme: dark)'),
+        featureOn
+    );
 }
 
 // parseMetrics / formatNumber / formatBytes come from format-utils.js (#1043)
@@ -412,6 +500,15 @@ function renderActivityList(container, { maxItems = HISTORY_MAX_POINTS, levels =
     // #1028: case-insensitive message substring. Overview passes query ''.
     const items = filterActivityMessages(capped, query);
     const frag = document.createDocumentFragment();
+    // #961: empty log (cleared or unused) is a placeholder, not a blank panel.
+    // A level filter or a search with no matches leaves the feed empty; those lines explain it.
+    const emptyCopy = !items.length ? activityEmptyCopy(activityLog.length) : null;
+    if (emptyCopy) {
+        const empty = document.createElement('p');
+        empty.className = 'activity-empty';
+        empty.textContent = emptyCopy;
+        frag.appendChild(empty);
+    }
     for (const item of items) {
         const li = document.createElement('li');
         li.className = 'activity-item';
@@ -455,8 +552,9 @@ function syncActivitySearchStatus() {
     const shown = filterActivityMessages(capped, query).length;
     const status = document.getElementById('activity-filter-status');
     const clearBtn = document.getElementById('clear-activity-search');
-    const text = activityFilterStatus(shown, capped.length, query);
-    if (clearBtn) clearBtn.disabled = text === '';
+    // An empty log uses the feed placeholder, not a search-miss line.
+    const text = activityLog.length === 0 ? '' : activityFilterStatus(shown, capped.length, query);
+    if (clearBtn) clearBtn.disabled = String(query).trim() === '';
     if (status) {
         status.textContent = text;
         status.hidden = text === '';
@@ -535,7 +633,8 @@ function syncActivityLevelChips() {
     if (!empty) return;
     const filtering = activityLevelFilter.size > 0;
     const matches = filtering ? filterActivityItems(activityLog, activityLevelFilter).length : activityLog.length;
-    empty.hidden = !filtering || matches > 0;
+    // An empty log uses the feed placeholder, not the filter-miss line.
+    empty.hidden = !filtering || matches > 0 || activityLog.length === 0;
 }
 
 // #1029: sessionStorage can be missing or throw (privacy mode, quota). Never fatal.
@@ -767,6 +866,9 @@ function applyComparisonBaselines() {
             );
             if (series.placeholder) placeholderCount += 1;
             else realCount += 1;
+            if (typeof chartPalette === 'function') {
+                series.borderColor = chartPalette(resolvedTheme()).baseline;
+            }
             next.push(series);
         });
         chart.data.datasets = next;
@@ -1338,6 +1440,7 @@ function notePollOutcome(ok) {
 function setConnectionStatus(kind, pipelineRunning) {
     // kind: 'online' | 'never' | 'offline'
     const state = connectionState(kind, pipelineRunning, consecutiveFetchFailures);
+    connectionStateKey = state.key;
     const sys = document.getElementById('system-status');
     const top = document.getElementById('topbar-status');
     const labels = {
@@ -1895,6 +1998,8 @@ function setupShortcuts() {
     document.addEventListener('keydown', (event) => {
         // Stage drill-down owns the keyboard while it is open (#1033).
         if (stageDrilldownIsOpen()) return;
+        const jobDrawer = document.getElementById('job-detail-drawer');
+        if (jobDrawer && jobDrawer.open) return; // #998: modal owns the keyboard
         const action = shortcutAction(event, visibleTabNames());
         if (!action) return;
         event.preventDefault();
@@ -1977,6 +2082,38 @@ function setupLocaleSwitcher() {
     };
     sync();
     select.addEventListener('change', sync);
+}
+
+// #973: native leave prompt only while opted in and metrics are mid-error,
+// or a recent non-restored danger row is still in the activity log.
+function onLeaveGuard(event) {
+    const decision = leaveGuardShouldPrompt({
+        enabled: leaveGuardEnabled,
+        status: connectionStateKey,
+        activityLog: activityLog,
+    });
+    if (!decision.prompt) return;
+    event.preventDefault();
+    event.returnValue = '';
+}
+
+function setupLeaveGuard() {
+    leaveGuardEnabled = parseLeaveGuardEnabled(storeGet(STORE_LEAVE_GUARD_KEY));
+    const box = document.getElementById('leave-guard-toggle');
+    if (box) {
+        box.checked = leaveGuardEnabled;
+        box.addEventListener('change', () => {
+            leaveGuardEnabled = !!box.checked;
+            storeSet(STORE_LEAVE_GUARD_KEY, leaveGuardEnabled ? '1' : '0');
+            const live = document.getElementById('refresh-status');
+            if (live) {
+                live.textContent = leaveGuardEnabled
+                    ? 'Ask before leaving while metrics are in error'
+                    : 'Leave confirmation off';
+            }
+        });
+    }
+    window.addEventListener('beforeunload', onLeaveGuard);
 }
 
 // #1015: 5/10/30s interval picker, remembered in localStorage.
@@ -2562,6 +2699,139 @@ function setupJsBudget() {
     renderJsBudget();
 }
 
+// #950: point-in-time accessibility audit. Off until toggled. axe-core is optional.
+function a11yHelpLink(url) {
+    if (typeof a11yHelpUrl === 'function') return a11yHelpUrl(url);
+    const value = String(url || '');
+    return /^https:\/\//i.test(value) && !/[\s"'<>]/.test(value) ? value : '';
+}
+
+function focusA11yTarget(selector) {
+    if (!selector || selector === 'html' || selector === 'body') return;
+    let node = null;
+    try { node = document.querySelector(selector); } catch (_) { node = null; }
+    if (!node) return;
+    if (typeof node.scrollIntoView === 'function') {
+        try { node.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { /* ignore */ }
+    }
+    if (typeof node.focus === 'function') {
+        try { node.focus({ preventScroll: true }); } catch (_) {
+            try { node.focus(); } catch (__) { /* not focusable */ }
+        }
+    }
+}
+
+function renderA11yAudit(report) {
+    const status = document.getElementById('a11y-audit-status');
+    const list = document.getElementById('a11y-audit-list');
+    if (status) {
+        status.hidden = !report;
+        status.textContent = report && typeof a11yStatusText === 'function' ? a11yStatusText(report) : '';
+    }
+    if (!list) return;
+    list.replaceChildren();
+    const issues = report && Array.isArray(report.issues) ? report.issues : [];
+    if (!issues.length) {
+        list.hidden = true;
+        return;
+    }
+    list.hidden = false;
+    for (const issue of issues) {
+        const li = document.createElement('li');
+        li.className = 'a11y-audit-item';
+        const impact = document.createElement('span');
+        impact.className = 'a11y-audit-impact';
+        impact.textContent = `${issue.impact || 'minor'}:`;
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'a11y-audit-jump';
+        const where = issue.selector ? ` (${issue.selector})` : '';
+        jump.textContent = `${issue.message || issue.id || 'Issue'}${where}`;
+        jump.addEventListener('click', () => focusA11yTarget(issue.selector));
+        li.append(impact, document.createTextNode(' '), jump);
+        const help = a11yHelpLink(issue.helpUrl);
+        if (help) {
+            const link = document.createElement('a');
+            applyExternalLink(link, help);
+            link.textContent = 'Help';
+            li.append(document.createTextNode(' '), link);
+        }
+        list.append(li);
+    }
+}
+
+async function setA11yAuditMode(on) {
+    const token = ++a11yAuditToken;
+    a11yAuditOn = !!on;
+    const btn = document.getElementById('a11y-audit-toggle');
+    const exportBtn = document.getElementById('a11y-audit-export');
+    const status = document.getElementById('a11y-audit-status');
+    if (btn) {
+        btn.setAttribute('aria-pressed', a11yAuditOn ? 'true' : 'false');
+        btn.setAttribute('aria-busy', a11yAuditOn ? 'true' : 'false');
+    }
+    if (!a11yAuditOn) {
+        if (typeof clearA11yHighlights === 'function') clearA11yHighlights(document);
+        a11yReport = null;
+        if (exportBtn) exportBtn.disabled = true;
+        renderA11yAudit(null);
+        if (btn) btn.setAttribute('aria-busy', 'false');
+        return;
+    }
+    if (typeof runA11yAudit !== 'function' || typeof highlightA11yIssues !== 'function') {
+        a11yAuditOn = false;
+        if (btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-busy', 'false');
+        }
+        if (status) {
+            status.hidden = false;
+            status.textContent = 'Accessibility audit is unavailable.';
+        }
+        return;
+    }
+    if (status) {
+        status.hidden = false;
+        status.textContent = 'Scanning for accessibility issues…';
+    }
+    try {
+        let axe = null;
+        if (typeof loadOptionalAxe === 'function') axe = await loadOptionalAxe(document);
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        const report = await runA11yAudit(document, { axe: axe || null, now: Date.now() });
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        a11yReport = report;
+        highlightA11yIssues(document, report.issues);
+        if (exportBtn) exportBtn.disabled = false;
+        renderA11yAudit(report);
+    } catch (_) {
+        if (token !== a11yAuditToken || !a11yAuditOn) return;
+        a11yReport = null;
+        if (exportBtn) exportBtn.disabled = true;
+        if (status) {
+            status.hidden = false;
+            status.textContent = 'Accessibility audit failed.';
+        }
+    } finally {
+        if (btn && token === a11yAuditToken) btn.setAttribute('aria-busy', 'false');
+    }
+}
+
+function exportA11yReport() {
+    if (!a11yReport || typeof a11yReportJson !== 'function') return;
+    downloadBlob('a11y-audit.json', 'application/json', a11yReportJson(a11yReport));
+}
+
+function setupA11yAudit() {
+    const btn = document.getElementById('a11y-audit-toggle');
+    if (btn) btn.addEventListener('click', () => { setA11yAuditMode(!a11yAuditOn); });
+    const exportBtn = document.getElementById('a11y-audit-export');
+    if (exportBtn) {
+        exportBtn.disabled = true;
+        exportBtn.addEventListener('click', exportA11yReport);
+    }
+}
+
 function applyEnvBadge() {
     const env = (window.__CC_FEATURES__ && window.__CC_FEATURES__.env) || window.__CC_ENV__ || 'local';
     const el = document.getElementById('env-badge');
@@ -2571,6 +2841,60 @@ function applyEnvBadge() {
     if (/prod/i.test(env)) el.classList.add('env-prod');
 }
 
+function syncThemeToggle() {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', resolvedTheme() === 'dark' ? 'true' : 'false');
+}
+
+// #946: system scheme unless the operator has stored light or dark.
+// features.dark === false forces light and hides the toggle.
+function setupTheme() {
+    const featureOn = !(window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false);
+    const root = document.documentElement;
+    const btn = document.getElementById('theme-toggle');
+    if (!featureOn) {
+        if (root) root.dataset.theme = 'light';
+        if (btn) btn.hidden = true;
+        applyChartTheme('light');
+        return;
+    }
+    if (btn) btn.hidden = false;
+    const stored = typeof parseStoredColorScheme === 'function'
+        ? parseStoredColorScheme(storeGet(STORE_THEME_KEY))
+        : null;
+    if (root) {
+        if (stored) root.dataset.theme = stored;
+        else delete root.dataset.theme;
+    }
+    syncThemeToggle();
+    applyChartTheme(resolvedTheme());
+    if (themeToggleBound) return;
+    themeToggleBound = true;
+    if (btn) {
+        btn.addEventListener('click', () => {
+            const next = resolvedTheme() === 'dark' ? 'light' : 'dark';
+            storeSet(STORE_THEME_KEY, next);
+            if (document.documentElement) document.documentElement.dataset.theme = next;
+            syncThemeToggle();
+            applyChartTheme(next);
+            const live = document.getElementById('refresh-status');
+            if (live) live.textContent = next === 'dark' ? 'Dark mode on' : 'Light mode on';
+        });
+    }
+    let mql = null;
+    try { mql = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); } catch (_) { mql = null; }
+    const onScheme = () => {
+        if (parseStoredColorScheme(storeGet(STORE_THEME_KEY))) return;
+        if (window.__CC_FEATURES__ && window.__CC_FEATURES__.dark === false) return;
+        if (document.documentElement) delete document.documentElement.dataset.theme;
+        syncThemeToggle();
+        applyChartTheme(resolvedTheme());
+    };
+    if (mql && mql.addEventListener) mql.addEventListener('change', onScheme);
+    else if (mql && mql.addListener) mql.addListener(onScheme);
+}
+
 function applyFeatureFlags() {
     const f = window.__CC_FEATURES__ || {};
     // Hide jobs tab unless flag on (#1047)
@@ -2578,9 +2902,7 @@ function applyFeatureFlags() {
         el.hidden = !f.jobs;
         if (!f.jobs) el.style.display = 'none';
     });
-    if (f.dark === false) {
-        document.documentElement.dataset.theme = 'light';
-    }
+    setupTheme();
     applyEnvBadge();
 }
 
@@ -2718,6 +3040,56 @@ function setupPrintLayout() {
     else if (mql.addListener) mql.addListener(onChange);
 }
 
+// #998: job detail drawer stub. Placeholders only — no jobs API, no crawl control.
+function setupJobDetailDrawer() {
+    const dialog = document.getElementById('job-detail-drawer');
+    const openBtn = document.getElementById('open-job-detail');
+    const closeBtn = document.getElementById('job-detail-close');
+    if (!dialog || !openBtn || typeof dialog.showModal !== 'function') return;
+    let opener = null;
+
+    function closeDrawer() {
+        if (!dialog.open) return;
+        dialog.close();
+    }
+
+    function openDrawer() {
+        if (dialog.open) return;
+        if (typeof closeStageDrilldown === 'function' && stageDrilldownIsOpen()) closeStageDrilldown();
+        opener = openBtn;
+        try {
+            dialog.showModal();
+        } catch (_) {
+            opener = null;
+            return;
+        }
+        openBtn.setAttribute('aria-expanded', 'true');
+        const initial = dialog.querySelector('[data-drawer-initial]') || closeBtn;
+        if (initial && typeof initial.focus === 'function') initial.focus();
+    }
+
+    openBtn.addEventListener('click', openDrawer);
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) closeDrawer();
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' && event.key !== 'Esc') return;
+        event.preventDefault();
+        closeDrawer();
+    });
+    dialog.addEventListener('close', () => {
+        openBtn.setAttribute('aria-expanded', 'false');
+        const back = opener && typeof opener.focus === 'function' ? opener : openBtn;
+        opener = null;
+        // After the UA restores its own focus, put it back on the opener.
+        setTimeout(() => {
+            if (back && typeof back.focus === 'function') back.focus();
+        }, 0);
+    });
+    openBtn.setAttribute('aria-expanded', 'false');
+}
+
 function initialize() {
     console.log('Initializing Pipeline Control Center...');
 
@@ -2735,6 +3107,7 @@ function initialize() {
     setupTabs();
     setupActivitySearch();
     setupStageDrilldown();
+    setupJobDetailDrawer();
     setupShortcuts();
     const initialTab = pickInitialTab(tabFromLocation(), storeGet(STORE_TAB_KEY), visibleTabNames());
     if (initialTab) activateTab(initialTab, false);
@@ -2743,12 +3116,14 @@ function initialize() {
     ensureChartPlaceholders();
     setupPrintLayout();
     setupComparisonToggle();
+    setupA11yAudit();
     refreshScheduler = createRefreshScheduler({ interval: REFRESH_INTERVAL, fetch: fetchAndAnnounce });
     setupConnectivityBanner();
     setupIntervalControl();
     setupLocaleSwitcher();
     setupVisibilityPause();
     setupDangerSound();
+    setupLeaveGuard();
     startCountdown();
 
     const pauseBtn = document.getElementById('pause-refresh');

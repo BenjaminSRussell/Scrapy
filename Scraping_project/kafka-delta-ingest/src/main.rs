@@ -731,7 +731,9 @@ async fn ingest(
                     // Nothing unwritten for Delta (poison skip, or a later
                     // offset-commit retry). Commit so the partition advances.
                     match pending_offsets.commit(&consumer) {
-                        Ok(()) => metrics.incr("offsets.committed").ok(),
+                        Ok(()) => {
+                            metrics.incr("offsets.committed").ok();
+                        }
                         Err(e) => {
                             warn!("Offset commit failed: {}", e);
                             metrics.incr("errors.offset_commit_failed").ok();
