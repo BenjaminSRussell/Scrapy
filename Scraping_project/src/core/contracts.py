@@ -119,8 +119,10 @@ STAGE2_STAGE3 = Contract(
 STAGE2_STAGE4 = Contract(
     "stage2_stage4",
     1,
-    required={"url": _STR, "url_hash": _STR, "status": _STR},
+    required={"url": _STR, "url_hash": _STR},
     optional={
+        # Rows queued before ``status`` existed carry none; Stage 4 reads that as pending (#611).
+        "status": _STR,
         "word_count": _INT, "content_length": _INT, "text_content": _STR,
         "is_pdf": _BOOL, "content_type": _STR, "queued_at": _TS,
     },
