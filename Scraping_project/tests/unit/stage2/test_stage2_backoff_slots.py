@@ -24,6 +24,13 @@ def worker(monkeypatch):
     w.http_attempts = 2
     w.in_request_backoff_max = 5.0
     monkeypatch.setattr(w, "_cached_html", lambda url_hash: None)
+
+    # No robots.txt (allow-all). Without this the gate does a real DNS lookup for
+    # a.test while holding the slots, and a slow resolver lands inside the probe window.
+    async def no_robots(robots_url):
+        return None
+
+    monkeypatch.setattr(w, "_fetch_robots", no_robots)
     return w
 
 
