@@ -68,16 +68,20 @@ class TestDeltaLake:
 class TestPostgresManager:
 
     def test_postgres_manager_graceful_degradation(self):
-        from src.utils.postgres import get_postgres_manager
+        from src.utils.postgres import get_postgres_manager, reset_postgres_manager
 
         old_password = os.environ.get("DB_PASSWORD")
         if "DB_PASSWORD" in os.environ:
             del os.environ["DB_PASSWORD"]
+        # get_postgres_manager caches a manager; an earlier test that had a password would
+        # otherwise hand that cached instance back and this test would depend on order.
+        reset_postgres_manager()
 
         try:
             manager = get_postgres_manager()
             assert manager is None
         finally:
+            reset_postgres_manager()
             if old_password:
                 os.environ["DB_PASSWORD"] = old_password
 

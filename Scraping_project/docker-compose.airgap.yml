@@ -25,6 +25,9 @@ services:
   dashboard:
     image: scraping-pipeline/crawler:airgap
     pull_policy: never
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.7.1
+    pull_policy: never
   redis:
     image: redis:7-alpine
     pull_policy: never

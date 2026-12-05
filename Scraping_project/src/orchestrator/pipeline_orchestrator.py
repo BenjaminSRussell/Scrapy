@@ -232,7 +232,6 @@ class PipelineOrchestrator:
             data_dir,
             seed_manager,
             dedup=dedup,
-            write_uconn_urls=True,
             enqueue_stage2=True,
         )
         injected = result.get("injected", 0)

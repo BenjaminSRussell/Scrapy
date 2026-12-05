@@ -13,10 +13,10 @@ try:
     KAFKA_AVAILABLE = True
 except ImportError:
     KAFKA_AVAILABLE = False
-    Consumer = None
-    Producer = None
-    KafkaError = None
-    TopicPartition = None
+    Consumer = None  # type: ignore[misc]  # optional dependency sentinel
+    Producer = None  # type: ignore[misc]  # optional dependency sentinel
+    KafkaError = None  # type: ignore[misc]  # optional dependency sentinel
+    TopicPartition = None  # type: ignore[misc]  # optional dependency sentinel
 
 try:
     from transformers import pipeline

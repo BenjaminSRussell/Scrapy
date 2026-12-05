@@ -690,7 +690,8 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
         if route in self.POST_ROUTES:
             getattr(self, self.POST_ROUTES[route])()
             return
-        self.send_error(404, "Not Found")
+        # POSTs only target the JSON API, so the 404 is JSON too (#426).
+        self._send_json(404, {"ok": False, "error": "not found"})
 
     def do_GET(self):
         if not self._guard():

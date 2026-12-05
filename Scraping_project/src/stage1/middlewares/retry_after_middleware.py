@@ -20,7 +20,8 @@ response and clamps it to ``AUTOTHROTTLE_MAX_DELAY``, so without this a
 single successful in-flight response would cancel the wait.
 
 Scrapy measures the slot delay from when the *previous request was sent*
-(``slot.lastseen``), not from when its response arrived. A slow 429 would
+(``slot.lastseen``, a ``time.monotonic()`` reading since Scrapy 2.13), not
+from when its response arrived. A slow 429 would
 therefore eat into the wait (a 150 ms round trip turns Retry-After: 1 into a
 0.85 s gap). The wait is anchored to the moment the 429/503 is received by
 moving ``slot.lastseen`` forward to "now".
@@ -99,9 +100,12 @@ class RetryAfterMiddleware:
                  backoff_min: float = DEFAULT_BACKOFF_MIN,
                  backoff_max: float = DEFAULT_BACKOFF_FLOOR_MAX,
                  cooldown_factor: float = DEFAULT_COOLDOWN_FACTOR,
-                 wall_clock: Callable[[], float] = time.time):
+                 wall_clock: Callable[[], float] = time.monotonic):
         self.crawler = crawler
-        self.wall_clock = wall_clock  # same clock as Scrapy's Slot.lastseen
+        # Must be the clock Scrapy's Downloader stamps Slot.lastseen with
+        # (monotonic). A wall-clock reading there puts the next request decades
+        # in the future and the crawl never sends it.
+        self.wall_clock = wall_clock
         self.max_delay = max_delay
         self.clock = clock
         self.backoff_min = max(0.0, backoff_min)
