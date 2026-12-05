@@ -20,6 +20,8 @@ scraping-pipeline/stage3:airgap
 # bases. `bundle --extras` saves these too. The default pack does not.
 apache/kafka:3.9.1
 confluentinc/cp-schema-registry:7.7.1
+opensearchproject/opensearch:2.19.6
+alpine/minio:RELEASE.2025-10-15T17-29-55Z
 grafana/loki:2.9.3
 jaegertracing/all-in-one:1.52
 otel/opentelemetry-collector:0.91.0
