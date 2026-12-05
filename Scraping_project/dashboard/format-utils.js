@@ -254,6 +254,13 @@
         if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
         return Math.round(num).toLocaleString('en-US');
     }
+    // #965: chart hover keeps the full value. Axis ticks use formatNumber (K/M).
+    function formatPreciseNumber(num) {
+        if (num === null || num === undefined || num === '') return '';
+        const n = Number(num);
+        if (!Number.isFinite(n)) return '';
+        return n.toLocaleString('en-US', { maximumFractionDigits: 20, useGrouping: true });
+    }
     function formatBytes(bytes) {
         bytes = Number(bytes) || 0;
         if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + ' GB';
@@ -577,11 +584,22 @@
         const v = Number(value);
         return REFRESH_INTERVAL_CHOICES.includes(v) ? v : fallback;
     }
+    // #1016: card density. Only "compact" is remembered; anything else is comfortable.
+    function parseDensity(value) {
+        return String(value == null ? '' : value).trim().toLowerCase() === 'compact' ? 'compact' : 'comfortable';
+    }
+    function nextDensity(value) {
+        return parseDensity(value) === 'compact' ? 'comfortable' : 'compact';
+    }
     // #952/#1010: keyboard shortcuts. Digits 1..N pick the Nth visible tab, R
     // refreshes. #556: S starts a job (see jobStartShortcutDecision), P pauses or
     // resumes auto-refresh, E exports the activity log as JSON and C as CSV.
     // Ignored with modifier keys, during IME composition, or while typing in a
     // form field / contenteditable.
+    // #952/#1010/#1008: keyboard shortcuts. Digits 1..N pick the Nth visible tab,
+    // R refreshes, ? opens the shortcut map, Escape closes it. Ignored with
+    // modifier keys, during IME composition, or while typing in a form field /
+    // contenteditable (so ? inside an input does not open the map).
     function shortcutAction(event, tabNames) {
         if (!event || event.defaultPrevented || event.isComposing) return null;
         if (event.ctrlKey || event.metaKey || event.altKey) return null;
@@ -594,6 +612,8 @@
             return tab ? { type: 'tab', tab } : null;
         }
         if (key === 'r' || key === 'R') return { type: 'refresh' };
+        if (key === '?') return { type: 'help' };
+        if (key === 'Escape' || key === 'Esc') return { type: 'dismiss' };
         // Holding a key must not repeat a job start, a pause toggle, or an export.
         if (event.repeat) return null;
         const letter = key.toLowerCase();
@@ -610,6 +630,19 @@
     function jobStartShortcutDecision(startControl) {
         if (startControl && !startControl.disabled) return { run: true };
         return { run: false, message: 'Start is unavailable: it needs the job API (#147).' };
+    }
+    // #1008: rows for the ? overlay. Tab digits follow the visible tab count
+    // (same 1..9 cap as shortcutHintText). `keys` is a display label.
+    function shortcutMapEntries(tabCount) {
+        const n = Math.min(Math.max(0, Number(tabCount) || 0), 9);
+        const rows = [];
+        if (n > 0) {
+            rows.push({ keys: n === 1 ? '1' : '1\u2013' + n, action: 'Switch tabs' });
+        }
+        rows.push({ keys: 'R', action: 'Refresh metrics' });
+        rows.push({ keys: '?', action: 'Show this shortcut list' });
+        rows.push({ keys: 'Esc', action: 'Close this dialog' });
+        return rows;
     }
     // #1034: a deep link (?tab= / #tab) wins; otherwise the remembered tab if it
     // still exists; otherwise null (keep the default tab).
@@ -637,6 +670,35 @@
         if (o.prefersMuted) return { play: false, reason: 'prefers-muted' };
         if (o.announced === false) return { play: false, reason: 'repeat' };
         return { play: true, reason: 'danger' };
+    }
+    // #973: confirm-before-leave is opt-in. Missing or unrecognised storage stays off.
+    function parseLeaveGuardEnabled(stored) {
+        return parseDangerSoundEnabled(stored);
+    }
+    // Newest-first activity log. A danger row inside this window is live error
+    // context. Rows restored from before a reload are stale and do not count.
+    const LEAVE_GUARD_RECENT = 10;
+    function leaveGuardStatusIsError(status) {
+        const s = String(status == null ? '' : status).trim();
+        if (s === 'never' || s === 'offline' || s === 'error') return true;
+        return s.indexOf('ERROR') === 0;
+    }
+    function leaveGuardShouldPrompt(opts) {
+        const o = opts || {};
+        if (!parseLeaveGuardEnabled(o.enabled)) return { prompt: false, reason: 'off' };
+        if (leaveGuardStatusIsError(o.status)) return { prompt: true, reason: 'error' };
+        const items = Array.isArray(o.activityLog) ? o.activityLog : [];
+        let windowSize = LEAVE_GUARD_RECENT;
+        if (o.recent != null) {
+            const n = Math.floor(Number(o.recent));
+            windowSize = Number.isFinite(n) && n >= 0 ? n : LEAVE_GUARD_RECENT;
+        }
+        for (let i = 0; i < items.length && i < windowSize; i++) {
+            const item = items[i];
+            if (!item || item.restored) continue;
+            if (String(item.type || '') === 'danger') return { prompt: true, reason: 'danger' };
+        }
+        return { prompt: false, reason: 'clear' };
     }
     // #767: a timed-out metrics request is its own activity type, not a generic error.
     function metricsFailureActivity(error, timeoutMs) {
@@ -701,11 +763,20 @@
         if (n === 0) return `No activity matches "${q}".`;
         return `Showing ${n} of ${t}`;
     }
+    // #961: cleared or unused feeds. A non-empty log that a chip or a search
+    // filters down to nothing is not this case.
+    const ACTIVITY_EMPTY_COPY = 'No activity yet';
+    function activityEmptyCopy(logLength) {
+        if (typeof logLength !== 'number' || !Number.isFinite(logLength) || logLength > 0) return null;
+        return ACTIVITY_EMPTY_COPY;
+    }
     // #503: on-screen hint text for the digit shortcuts.
+    // #503/#1008: on-screen hint. The trailing "? list" is how the map is found.
     function shortcutHintText(tabCount) {
         const n = Math.min(Math.max(0, Number(tabCount) || 0), 9);
-        if (n === 0) return 'Shortcut: R refresh';
-        return `Shortcuts: ${n === 1 ? '1' : '1\u2013' + n} switch tabs \u00b7 R refresh`;
+        const tail = ' \u00b7 ? list';
+        if (n === 0) return 'Shortcut: R refresh' + tail;
+        return `Shortcuts: ${n === 1 ? '1' : '1\u2013' + n} switch tabs \u00b7 R refresh` + tail;
     }
     // #153 / #1026: WAI-ARIA tabs keyboard model. Index of the tab to focus
     // for `key` from `index` among `count` tabs (wrapping), or null if not a
@@ -877,6 +948,12 @@
         const ageMs = Math.max(0, Number(now) - Number(lastSuccessAt));
         const limit = Math.max(1, Number(intervalMs) || 5000) * Math.max(1, Number(factor) || 3);
         return { stale: ageMs > limit, ageMs, limitMs: limit };
+    }
+    // #1005: the offline shell must show the stale badge even before the first
+    // successful metrics fetch. Aged samples keep the #351 rule.
+    function offlineShellStale(onLine, agedStale) {
+        if (onLine === false) return true;
+        return !!agedStale;
     }
     // #1038: series the dashboard reads, and the UI fields each one fills.
     // Rendered in the System tab Settings panel. An exporter rename moves a
@@ -1586,5 +1663,350 @@
         return sampled;
     }
 
-    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates };
+    // #946: explicit "light" / "dark" wins; anything else follows the system.
+    function parseStoredColorScheme(value) {
+        return value === 'dark' || value === 'light' ? value : null;
+    }
+    function resolveColorScheme(stored, systemDark, featureEnabled) {
+        if (featureEnabled === false) return 'light';
+        const explicit = parseStoredColorScheme(stored);
+        if (explicit) return explicit;
+        return systemDark ? 'dark' : 'light';
+    }
+    // Light series are the original Chart.js colours. On a #1e293b card the
+    // light blue and purple are under 3:1, so the dark palette is lighter.
+    const CHART_PALETTE_LIGHT = {
+        blue: 'rgb(37, 99, 235)',
+        blueFill: 'rgba(37, 99, 235, 0.1)',
+        purple: 'rgb(124, 58, 237)',
+        purpleFill: 'rgba(124, 58, 237, 0.1)',
+        green: 'rgb(16, 185, 129)',
+        greenFill: 'rgba(16, 185, 129, 0.1)',
+        amber: 'rgb(245, 158, 11)',
+        blueBar: 'rgba(37, 99, 235, 0.7)',
+        purpleBar: 'rgba(124, 58, 237, 0.7)',
+        greenBar: 'rgba(16, 185, 129, 0.7)',
+        amberBar: 'rgba(245, 158, 11, 0.7)',
+        tick: '#374151',
+        grid: 'rgba(55, 65, 81, 0.2)',
+        baseline: '#475569',
+    };
+    const CHART_PALETTE_DARK = {
+        blue: '#93c5fd',
+        blueFill: 'rgba(147, 197, 253, 0.22)',
+        purple: '#c4b5fd',
+        purpleFill: 'rgba(196, 181, 253, 0.22)',
+        green: '#6ee7b7',
+        greenFill: 'rgba(110, 231, 183, 0.22)',
+        amber: '#fcd34d',
+        blueBar: 'rgba(147, 197, 253, 0.85)',
+        purpleBar: 'rgba(196, 181, 253, 0.85)',
+        greenBar: 'rgba(110, 231, 183, 0.85)',
+        amberBar: 'rgba(252, 211, 77, 0.85)',
+        tick: '#e2e8f0',
+        grid: 'rgba(226, 232, 240, 0.28)',
+        baseline: '#cbd5e1',
+    };
+    function chartPalette(theme) {
+        return Object.assign({}, theme === 'dark' ? CHART_PALETTE_DARK : CHART_PALETTE_LIGHT);
+    }
+    // #999: start-crawl stub. Submit stays disabled until the job API flag
+    // (`__CC_FEATURES__.jobs`, #147) is strictly true. The tooltip string is
+    // the contract for that disabled state.
+    const START_CRAWL_API_TITLE = 'Requires job API (#147)';
+    function jobApiEnabled(features) {
+        return !!(features && features.jobs === true);
+    }
+    function validateSeedUrl(raw) {
+        const value = String(raw == null ? '' : raw).trim();
+        if (!value) return { ok: false, message: 'Enter a seed URL.' };
+        let url;
+        try {
+            url = new URL(value);
+        } catch (e) {
+            return { ok: false, message: 'Enter a valid http(s) URL.' };
+        }
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return { ok: false, message: 'Seed URL must use http:// or https://.' };
+        }
+        if (!url.hostname) return { ok: false, message: 'Enter a valid http(s) URL.' };
+        return { ok: true, href: url.href, message: '' };
+    }
+    function startCrawlSubmitState(features, seed) {
+        const seedResult = validateSeedUrl(seed);
+        const api = jobApiEnabled(features);
+        if (!api) {
+            return { disabled: true, title: START_CRAWL_API_TITLE, api: false, seed: seedResult };
+        }
+        return { disabled: false, title: '', api: true, seed: seedResult };
+    }
+    // #1019: clipboard text of the last successfully parsed metrics object.
+    // null means nothing has been parsed yet (do not write "{}").
+    function metricsSnapshotJson(metrics) {
+        if (metrics == null || typeof metrics !== 'object' || Array.isArray(metrics)) return null;
+        return JSON.stringify(metrics, null, 2);
+    }
+    function metricsCopyToast(outcome) {
+        if (outcome === 'copied') return 'Metrics snapshot copied';
+        if (outcome === 'empty') return 'No metrics snapshot to copy yet';
+        return 'Could not copy metrics snapshot';
+    }
+    // writeText(text) resolves after the clipboard write. It is not called
+    // when there is no snapshot.
+    function copyMetricsSnapshot(metrics, writeText) {
+        const text = metricsSnapshotJson(metrics);
+        if (text == null) {
+            return Promise.resolve({ outcome: 'empty', message: metricsCopyToast('empty'), text: null });
+        }
+        if (typeof writeText !== 'function') {
+            return Promise.resolve({ outcome: 'failed', message: metricsCopyToast('failed'), text });
+        }
+        return Promise.resolve()
+            .then(() => writeText(text))
+            .then(() => ({ outcome: 'copied', message: metricsCopyToast('copied'), text }))
+            .catch(() => ({ outcome: 'failed', message: metricsCopyToast('failed'), text }));
+    }
+    // #1002: horizontal bars for pipeline hops, read from a parseMetrics map.
+    // Comparisons match the shipped alerts (`>`), not new SLOs. QueueBacklog
+    // stays redis_queue_length > 10000; the warning line is the low watermark
+    // 8000. DeltaWriteQueueBacklog stays delta_write_queue_depth > 100; the
+    // warning line is 50 (half of that alert, display only). A missing series
+    // is unknown, never a fabricated zero. Colours are the dashboard tokens.
+    const QUEUE_DEPTH_LEVELS = {
+        ok: { color: '#10b981', label: 'ok' },
+        warn: { color: '#f59e0b', label: 'warning' },
+        critical: { color: '#ef4444', label: 'backlog' },
+        unknown: { color: '#64748b', label: 'not reported' },
+    };
+    const QUEUE_DEPTH_HOPS = [
+        {
+            id: 'stage1-stage2',
+            label: 'Stage 1 \u2192 2',
+            warn: 8000,
+            critical: 10000,
+            sources: [{ metric: 'redis_queue_length', queues: ['stage1_discovered_urls', 'stage1_to_stage2'] }],
+        },
+        {
+            id: 'stage1-js',
+            label: 'Stage 1 \u2192 JS',
+            warn: 8000,
+            critical: 10000,
+            sources: [
+                { metric: 'redis_queue_length', queues: ['priority_queue', 'js_spider:priority_queue', 'stage1_js_render_pending'] },
+                { metric: 'js_priority_queue_size', queues: null },
+            ],
+        },
+        {
+            id: 'stage2-stage3',
+            label: 'Stage 2 \u2192 3',
+            warn: 8000,
+            critical: 10000,
+            sources: [{ metric: 'redis_queue_length', queues: ['stage2_analyzed_pages', 'stage2_to_stage3'] }],
+        },
+        {
+            id: 'stage2-stage4',
+            label: 'Stage 2 \u2192 4',
+            warn: 8000,
+            critical: 10000,
+            sources: [{ metric: 'redis_queue_length', queues: ['stage2_large_docs', 'stage2_to_stage4'] }],
+        },
+        {
+            id: 'delta-write',
+            label: 'Delta write',
+            warn: 50,
+            critical: 100,
+            sources: [{ metric: 'delta_write_queue_depth', queues: null }],
+        },
+    ];
+    function promLabel(key, name) {
+        const re = new RegExp('(?:^|[{,])' + name + '="((?:[^"\\\\]|\\\\.)*)"');
+        const m = String(key).match(re);
+        return m ? m[1].replace(/\\(.)/g, '$1') : null;
+    }
+    // Max across matching series. Labelled samples win; the bare key is the
+    // unlabelled gauge only when no labelled series exist (parseMetrics stores
+    // the sum of labelled series under the bare name, which is not a depth).
+    function maxSeries(metrics, metricName, queues) {
+        const want = queues ? new Set(queues) : null;
+        let best = null;
+        let sawLabelled = false;
+        const prefix = metricName + '{';
+        for (const key of Object.keys(metrics)) {
+            if (!key.startsWith(prefix)) continue;
+            sawLabelled = true;
+            if (want && !want.has(promLabel(key, 'queue'))) continue;
+            const v = Number(metrics[key]);
+            if (!Number.isFinite(v)) continue;
+            if (best === null || v > best) best = v;
+        }
+        if (best !== null) return best;
+        if (!want && !sawLabelled && Object.prototype.hasOwnProperty.call(metrics, metricName)) {
+            const v = Number(metrics[metricName]);
+            if (Number.isFinite(v)) return v;
+        }
+        return null;
+    }
+    function queueDepthLevel(depth, warn, critical) {
+        const d = Number(depth);
+        if (!Number.isFinite(d)) return 'unknown';
+        if (d > critical) return 'critical';
+        if (d > warn) return 'warn';
+        return 'ok';
+    }
+    function queueDepthPct(depth, critical) {
+        const d = Number(depth);
+        const c = Number(critical);
+        if (!Number.isFinite(d) || !Number.isFinite(c) || c <= 0) return 0;
+        return Math.max(0, Math.min(100, (d / c) * 100));
+    }
+    function queueDepthBar(id, label, depth, warn, critical) {
+        const known = depth !== null && Number.isFinite(Number(depth));
+        const level = known ? queueDepthLevel(depth, warn, critical) : 'unknown';
+        const spec = QUEUE_DEPTH_LEVELS[level];
+        const pct = known ? queueDepthPct(depth, critical) : 0;
+        const depthText = known ? formatNumber(depth) : '\u2014';
+        const meta = known ? depthText + ' \u00b7 ' + spec.label : spec.label;
+        return {
+            id: id,
+            label: label,
+            depth: known ? Number(depth) : null,
+            warn: warn,
+            critical: critical,
+            level: level,
+            color: spec.color,
+            levelLabel: spec.label,
+            pct: pct,
+            depthText: depthText,
+            meta: meta,
+            aria: label + ': ' + (known ? depth + ' ' + spec.label : spec.label) +
+                '. Warning above ' + warn + ', backlog above ' + critical + '.',
+        };
+    }
+    function queueDepthSummary(bars) {
+        const crit = bars.filter(b => b.level === 'critical').map(b => b.label);
+        const warn = bars.filter(b => b.level === 'warn').map(b => b.label);
+        if (crit.length) return 'Backlog: ' + crit.join(', ');
+        if (warn.length) return 'Warning: ' + warn.join(', ');
+        if (bars.every(b => b.level === 'unknown')) return 'Queue depths not reported by the metrics exporter.';
+        return 'Reported queues are under the warning line.';
+    }
+    function queueDepthView(metrics) {
+        const m = metrics && typeof metrics === 'object' ? metrics : {};
+        const claimed = new Set();
+        for (const hop of QUEUE_DEPTH_HOPS) {
+            for (const source of hop.sources) {
+                if (source.metric === 'redis_queue_length' && source.queues) {
+                    for (const q of source.queues) claimed.add(q);
+                }
+            }
+        }
+        const bars = QUEUE_DEPTH_HOPS.map(hop => {
+            let depth = null;
+            for (const source of hop.sources) {
+                const found = maxSeries(m, source.metric, source.queues || null);
+                if (found !== null) { depth = found; break; }
+            }
+            return queueDepthBar(hop.id, hop.label, depth, hop.warn, hop.critical);
+        });
+        const extras = new Map();
+        for (const key of Object.keys(m)) {
+            if (!key.startsWith('redis_queue_length{')) continue;
+            const q = promLabel(key, 'queue');
+            if (!q || claimed.has(q)) continue;
+            const v = Number(m[key]);
+            if (!Number.isFinite(v)) continue;
+            const prev = extras.get(q);
+            if (prev === undefined || v > prev) extras.set(q, v);
+        }
+        for (const name of [...extras.keys()].sort()) {
+            bars.push(queueDepthBar('redis:' + name, name, extras.get(name), 8000, 10000));
+        }
+        return { levels: QUEUE_DEPTH_LEVELS, bars: bars, summary: queueDepthSummary(bars) };
+    }
+    // #1021: first-visit coach marks. `onboardingDone` in localStorage hides the
+    // checklist after Skip, Done, or Finish. Steps point at Overview, System
+    // Health, and the Grafana link.
+    const ONBOARDING_STORAGE_KEY = 'onboardingDone';
+    const ONBOARDING_STEPS = Object.freeze([
+        { id: 'overview', targetId: 'tabbtn-overview', tab: 'overview', title: 'Overview' },
+        { id: 'system', targetId: 'tabbtn-system', tab: 'system', title: 'System Health' },
+        { id: 'grafana', targetId: 'grafana-link', tab: null, title: 'Grafana' },
+    ]);
+    function onboardingIsDone(stored) {
+        if (stored == null) return false;
+        const s = String(stored).trim().toLowerCase();
+        return s !== '' && s !== '0' && s !== 'false';
+    }
+    function onboardingShouldShow(stored) {
+        return !onboardingIsDone(stored);
+    }
+    function onboardingClamp(index) {
+        const n = ONBOARDING_STEPS.length;
+        const i = Math.floor(Number(index));
+        if (!Number.isFinite(i) || i < 0) return 0;
+        if (i >= n) return n - 1;
+        return i;
+    }
+    function onboardingView(index, show, persist) {
+        const i = onboardingClamp(index);
+        const step = ONBOARDING_STEPS[i];
+        return {
+            show: !!show,
+            persist: !!persist,
+            index: i,
+            stepId: show ? step.id : null,
+            targetId: show ? step.targetId : null,
+            tab: show ? step.tab : null,
+            title: show ? step.title : null,
+            total: ONBOARDING_STEPS.length,
+        };
+    }
+    // action.type: show | next | prev | goto | skip | done.
+    // Skip, Done, and Next on the last step persist so the tour shows once.
+    function onboardingReduce(state, action) {
+        const index = onboardingClamp(state && state.index);
+        const kind = action && action.type;
+        if (kind === 'skip' || kind === 'done') return onboardingView(index, false, true);
+        if (kind === 'next') {
+            if (index >= ONBOARDING_STEPS.length - 1) return onboardingView(index, false, true);
+            return onboardingView(index + 1, true, false);
+        }
+        if (kind === 'prev') return onboardingView(index - 1, true, false);
+        if (kind === 'goto') {
+            const found = ONBOARDING_STEPS.findIndex(s => s.id === (action && action.id));
+            return onboardingView(found < 0 ? index : found, true, false);
+        }
+        return onboardingView(index, true, false);
+    }
+    // #1003: errors/sec from a counter between polls. null when this sample has
+    // no finite value, or there is no previous sample yet — the card shows an
+    // em dash, not a fake zero. A flat counter or a reset is a real 0/s.
+    function errorPerSecond(current, previous, elapsedMs) {
+        if (current === undefined || current === null || current === '') return null;
+        const c = Number(current);
+        if (!Number.isFinite(c)) return null;
+        const p = Number(previous);
+        const ms = Number(elapsedMs);
+        if (!Number.isFinite(p) || !Number.isFinite(ms) || ms <= 0) return null;
+        const delta = c - p;
+        if (delta <= 0) return 0;
+        return delta / (ms / 1000);
+    }
+    function formatErrorRate(rate) {
+        // Number(null) is 0; a missing rate must stay an em dash, not 0/s.
+        if (rate == null || rate === '') return '\u2014';
+        const n = Number(rate);
+        if (!Number.isFinite(n)) return '\u2014';
+        const abs = Math.abs(n);
+        const body = abs >= 100 ? n.toFixed(0) : abs >= 10 ? n.toFixed(1) : n.toFixed(2);
+        return body + '/s';
+    }
+    // > 0.1/s matches PipelineHighErrorRate, on the summed counter rather than
+    // one stage+site series.
+    function errorRateBadge(rate) {
+        if (rate == null || !Number.isFinite(Number(rate))) return { text: '\u2014', level: 'info' };
+        if (Number(rate) > 0.1) return { text: 'High', level: 'danger' };
+        return { text: 'OK', level: 'success' };
+    }
+    return { tabKeyTarget, staleState, queueDepthRows, metricsFailureActivity, shortcutHintText, parseMetrics, metricSeriesCount, METRICS_FLOOD_DEFAULTS, metricsFloodLimits, advanceMetricsFlood, metricsFloodBannerText, ratePerMinute, resolveMetricsUrl, metricsEndpoint, metricsEndpointLabel, formatNumber, formatPreciseNumber, formatBytes, formatEpochTime, countLabelValues, createRefreshScheduler, stageActivity, jobProgress, stageDrilldown, stageDrilldownKey, doughnutLegendLayout, connectionState, documentTitle, createActivityAnnouncer, metricsUrlProblem, splitLinks, createMetricsFetcher, REFRESH_INTERVAL_CHOICES, parseRefreshInterval, shortcutAction, pickInitialTab, METRIC_UI_MAP, renderMetricNameMap, parseDangerSoundEnabled, dangerSoundDecision, HEALTH_HISTORY_LIMIT, pushPollOutcome, healthHistoryView, COMPARISON_BASELINE_ROLE, PREV_HOUR_AVG_KEYS, readPrevHourAverage, comparisonBaselineSeries, comparisonNote, ACTIVITY_LOG_CAP, capActivityLog, activityStaleNote, restoreActivityLog, topScrapeTargets, SCRAPE_TARGET_EMPTY, ACTIVITY_LEVELS, activityLevelCounts, filterActivityItems, filterActivityMessages, activityFilterStatus, toggleActivityLevel, HISTORY_MAX_POINTS, HISTORY_RAW_POINTS, assertHistoryBound, boundHistoryBuffer, pushHistorySample, enforceHistoryCap, downsampleIndices, grafanaHomeUrl, jobStartedPresentation, JS_PRESET_PAGES, jsBudgetSplit, jsRenderBudget, DEFAULT_ACCENT, parseAccentColor, accentInk, accentBorder, accentCssVars, rustmapperDegradedModes, jobStartShortcutDecision, ACTIVITY_TIME_ZONE, activityTimeMs, compareActivityNewestFirst, formatActivityTime, stageBadgeStates, ACTIVITY_EMPTY_COPY, activityEmptyCopy, parseStoredColorScheme, resolveColorScheme, chartPalette, parseLeaveGuardEnabled, leaveGuardShouldPrompt, LEAVE_GUARD_RECENT, START_CRAWL_API_TITLE, jobApiEnabled, validateSeedUrl, startCrawlSubmitState, metricsSnapshotJson, metricsCopyToast, copyMetricsSnapshot, offlineShellStale, queueDepthView, queueDepthLevel, QUEUE_DEPTH_LEVELS, QUEUE_DEPTH_HOPS, parseDensity, nextDensity, shortcutMapEntries, ONBOARDING_STORAGE_KEY, ONBOARDING_STEPS, onboardingShouldShow, onboardingReduce, errorPerSecond, formatErrorRate, errorRateBadge };
 });

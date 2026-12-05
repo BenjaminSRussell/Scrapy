@@ -71,6 +71,9 @@ def _run_burst() -> None:
     reset_queue_backpressure()
     fakeredis = pytest.importorskip("fakeredis")
     client = fakeredis.FakeRedis(decode_responses=True)
+    # The seed gate also reads INFO memory (#569), which fakeredis rejects. maxmemory 0
+    # means "no limit", so only the depth watermark decides, which is what #700 tests.
+    client.info = lambda section=None, *args, **kwargs: {"maxmemory": 0, "used_memory": 0}
     queue = JSPriorityQueue(client, queue_key=QUEUE, max_size=MAX_SIZE, ttl_seconds=0)
     limits = queue_watermark_settings()
     assert (limits["high"], limits["low"], limits["mode"]) == (HIGH, LOW, "shed")

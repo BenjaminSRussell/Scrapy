@@ -250,7 +250,7 @@ class SeedManager:
 
     def __init__(
         self,
-        lakehouse: LakehouseManager | object,
+        lakehouse: LakehouseManager | Any,
         url_hasher: Callable[[str], str] | None = None,
         *,
         write_domain_urls: bool | None = None,
