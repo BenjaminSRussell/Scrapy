@@ -18,6 +18,7 @@ from src.core.config import get_config, stage2_quality_thresholds, stage_worker_
 from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
+from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -551,6 +552,10 @@ class Stage2Worker:
             item for item in all_queue_items if item.get("status") == "pending" and _accept_queue_envelope(item)
         ]
         _record_queue_state(len(pending))
+        # Versioned stage1->stage2 contract (#667): rows from an unknown (newer)
+        # producer or missing required fields are left untouched, not processed.
+        pending, rejected = split_valid(pending, STAGE1_STAGE2)
+        record_rejects(rejected, logger)
 
         logger.info(f"[STAGE2] Found {len(pending)} pending URLs to analyze (out of {len(all_queue_items)} total)")
 
@@ -736,7 +741,7 @@ class Stage2Worker:
 
     async def _write_analysis(self, accepted: list[dict[str, Any]]) -> bool:
         """Upsert accepted analysis rows into stage2_page_analysis by url_hash (#311)."""
-        rows = ensure_url_hash(accepted)
+        rows = [stamp(r, STAGE2_STAGE3) for r in ensure_url_hash(accepted)]  # #668
         update_columns = sorted({k for r in rows for k in r} - {"url_hash"})
         try:
             affected = await asyncio.to_thread(
@@ -1391,6 +1396,7 @@ class Stage2Worker:
             "content_length": content_length,
             "status": "pending",
             "queued_at": datetime.now().isoformat(),
+            "schema_version": STAGE2_STAGE4.version,
             "text_content": text if text and 0 < len(text) <= limit else "",
             "content_type": "html",
         }
@@ -1407,6 +1413,7 @@ class Stage2Worker:
             "word_count": 0,
             "content_length": 0,
             "status": "pending",
+            "schema_version": STAGE2_STAGE4.version,
             "is_pdf": True,
             "queued_at": datetime.now().isoformat(),
         }

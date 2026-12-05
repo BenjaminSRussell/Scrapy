@@ -28,6 +28,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 from urllib.parse import urlparse
 
+from src.core.contracts import STAGE1_STAGE2
 from src.lakehouse.lakehouse_manager import LakehouseManager
 from src.utils.url_canon import canonical_or_raw, url_hash
 from src.utils.discovery_allowlist import DISCOVERY_SEED_SOURCES, record_cross_domain_drop
@@ -634,6 +635,7 @@ class SeedManager:
                         "url_hash": r["url_hash"],
                         "enqueued_at": now,
                         "status": "pending",
+                        "schema_version": STAGE1_STAGE2.version,  # #667
                     }
                     for r in rows
                 ]
