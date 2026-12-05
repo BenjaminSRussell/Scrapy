@@ -140,10 +140,11 @@ def test_contributing_documents_every_cli_subcommand():
         [__import__("sys").executable, str(ROOT / "cli.py"), "--help"],
         capture_output=True, text=True, cwd=ROOT, timeout=60,
     ).stdout
-    m = re.search(r"\{([a-z_,-]+)\}", help_text)
+    m = re.search(r"\{([a-z0-9_,\s-]+)\}", help_text)  # argparse wraps the list across lines
     assert m, help_text
+    names = re.sub(r"\s", "", m.group(1)).split(",")
     contributing = (ROOT.parent / "CONTRIBUTING.md").read_text(encoding="utf-8")
-    missing = [c for c in m.group(1).split(",") if f"python cli.py {c}" not in contributing]
+    missing = [c for c in names if f"python cli.py {c}" not in contributing]
     assert missing == []
     assert "There is no `cli.py load_seeds`" in contributing
     assert "cli-help:" in (ROOT / "Makefile").read_text(encoding="utf-8")

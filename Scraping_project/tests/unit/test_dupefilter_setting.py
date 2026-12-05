@@ -1,5 +1,7 @@
 """#197: production settings must use a real request dupefilter."""
 
+from types import SimpleNamespace
+
 import scrapy
 from scrapy.core.scheduler import Scheduler
 from scrapy.dupefilters import BaseDupeFilter, RFPDupeFilter
@@ -35,6 +37,9 @@ def test_duplicate_requests_are_dropped():
 
 def test_scheduler_drops_duplicates_but_honours_dont_filter():
     crawler = _crawler()
+    # Scrapy 2.20's priority queues read crawler.engine.downloader on open, and the
+    # engine is only set when a real crawl starts. A stub downloader is enough here.
+    crawler._engine = SimpleNamespace(downloader=SimpleNamespace(slots={}, active=set(), get_slot_key=lambda request: "slot"))
     sched = Scheduler.from_crawler(crawler)
     crawler.spider = scrapy.Spider.from_crawler(crawler, name="t")
     sched.open(crawler.spider)

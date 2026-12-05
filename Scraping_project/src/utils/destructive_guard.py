@@ -132,12 +132,10 @@ def lake_targets(base: Path) -> list[dict[str, Any]]:
         try:
             from deltalake import DeltaTable
 
-            batch = DeltaTable(str(table)).get_add_actions(flatten=True)
-            if not hasattr(batch, "to_pydict"):  # deltalake>=1.0 returns an arro3 batch
-                import pyarrow as pa
+            import pyarrow as pa
 
-                batch = pa.record_batch(batch)
-            actions = batch.to_pydict()
+            # deltalake>=1.0 returns an arro3 Table; pa.table() reads it via the Arrow C interface.
+            actions = pa.table(DeltaTable(str(table)).get_add_actions(flatten=True)).to_pydict()
             rows = actions.get("num_records") or []
             entry["rows"] = int(sum(r for r in rows if r is not None))
             entry["bytes"] = int(sum(actions.get("size_bytes") or []))

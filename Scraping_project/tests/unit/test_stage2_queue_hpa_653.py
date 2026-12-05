@@ -136,19 +136,25 @@ def test_example_overlay_adds_external_metric_value():
 
 @needs_helm
 def test_keda_replaces_stage2_hpa_and_keeps_cpu_trigger():
+    # The shipped ScaledObject is the #512 template: it keeps the CPU and memory
+    # targets as triggers and takes its threshold from keda.threshold.
+    values = yaml.safe_load((CHART / "values.yaml").read_text())
+    auto = values["stage2Worker"]["autoscaling"]
+    port = values["prometheus"]["service"]["port"]
     text = _render("stage2Worker.autoscaling.keda.enabled=true")
     docs = [d for d in yaml.safe_load_all(text) if d]
     hpas = [d for d in docs if d["kind"] == "HorizontalPodAutoscaler"]
     assert not any(d["metadata"]["name"].endswith("-stage2") for d in hpas)
     assert any(d["metadata"]["name"].endswith("-scrapy") for d in hpas)
     scaled = next(d for d in docs if d["kind"] == "ScaledObject")
-    kinds = {t["type"] for t in scaled["spec"]["triggers"]}
-    assert kinds == {"cpu", "prometheus"}
-    prom = next(t for t in scaled["spec"]["triggers"] if t["type"] == "prometheus")
-    assert prom["metadata"]["metricName"] == "stage2_queue_pending"
-    assert prom["metadata"]["query"] == "max(stage2_queue_pending)"
-    assert prom["metadata"]["threshold"] == "100"
-    assert prom["metadata"]["serverAddress"].endswith("-prometheus:9100")
+    triggers = {t["type"]: t["metadata"] for t in scaled["spec"]["triggers"]}
+    assert set(triggers) == {"cpu", "memory", "prometheus"}
+    assert triggers["cpu"]["value"] == str(auto["targetCPUUtilizationPercentage"])
+    assert triggers["memory"]["value"] == str(auto["targetMemoryUtilizationPercentage"])
+    prom = triggers["prometheus"]
+    assert prom["query"] == "max(stage2_queue_pending)"
+    assert prom["threshold"] == str(auto["keda"]["threshold"])
+    assert prom["serverAddress"].endswith(f"-prometheus.default.svc:{port}")
 
 
 @needs_helm
