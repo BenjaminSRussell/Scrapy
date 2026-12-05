@@ -30,5 +30,6 @@ New experimental features must **default to off**. Add each new flag to `FLAGS` 
 | `STAGE2_EVENT_EXTRACT_ENABLED` | off | `src/stage2/intelligent_analyzer.py`, `src/stage2/stage2_worker.py` | Store schema.org Event and h-event stub rows in the analysis `events` JSON field (#648). Absent microdata is `[]` and does not fail the page |
 | `JS_SCREENSHOTS_ENABLED` | off | `src/stage1/experimental/js_screenshots.py`, `js_spider.py` | PNG of each javascript-spider render (`data/screenshots/{url_hash}.png`) on success and, when the page is still open, on failure (#630). A capture error does not fail the crawl |
 | `SEARCH_EXPORT_ENABLED` | off | `scripts/export_gold_summaries.py`, `docker-compose.yml` (profile `search`) | Bulk-index Stage 3 and Stage 4 summaries into OpenSearch or Elasticsearch (#687). Off unless set or `--enable` |
+| `PEOPLE_DIRECTORY_PARSE_ENABLED` | off | `src/stage2/intelligent_analyzer.py`, `src/stage2/people_directory.py` | Emit high-confidence faculty/people `PersonItem` rows (`name`, `email`, `title`) from a short directory card. Prose and generic mailboxes are skipped (#642) |
 
 `feature_flags.snapshot()` returns the effective value of every registered flag, which is useful when debugging a deployment.

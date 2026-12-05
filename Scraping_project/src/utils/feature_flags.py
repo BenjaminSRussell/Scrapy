@@ -132,6 +132,10 @@ FLAGS: dict[str, tuple[Any, str]] = {
         False,
         "Bulk-index Stage 3 and Stage 4 summaries into OpenSearch or Elasticsearch (#687).",
     ),
+    "PEOPLE_DIRECTORY_PARSE_ENABLED": (
+        False,
+        "Emit PersonItem rows from a faculty/people directory card when confidence is high (#642).",
+    ),
 }
 
 
