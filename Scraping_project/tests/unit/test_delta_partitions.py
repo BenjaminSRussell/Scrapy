@@ -212,7 +212,7 @@ def test_metadata_queue_is_declared_partitioned_and_vacuumed(manager):
     assert partitions_of(manager.get_table_path("metadata_queue")) == ["date"]
     # Column contract matches MetadataExtractionPipeline's written row (#433).
     assert set(get_schema("metadata_queue").names) == {
-        "url", "title", "keywords", "entities", "extraction_timestamp", "spider_name",
+        "url", "title", "keywords", "entities", "extraction_timestamp", "spider_name", "tenant_id",
     }
 
 
