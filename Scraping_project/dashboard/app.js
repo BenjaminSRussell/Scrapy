@@ -26,6 +26,8 @@ const STORE_THEME_KEY = 'cc.colorScheme'; // #946 light | dark; absent follows t
 let themeToggleBound = false;
 const ACTIVITY_STORE_KEY = 'cc.activityLog'; // #1029 sessionStorage ring
 const STORE_ACCENT_KEY = 'cc.accent'; // #1017
+const STORE_DENSITY_KEY = 'cc.density'; // #1016
+// #1021: first-visit tour writes this exact localStorage key (format-utils.js).
 let refreshPaused = false;
 let metricsFetcher = null;
 let metricsWasDown = false;
@@ -50,14 +52,20 @@ let historicalData = {
     urls: [],
     pages: [],
     summaries: [],
+    errorRates: [],  // errors/sec samples (#1003); only when the counter is present
+    errorMetricPresent: null,  // null unknown, false absent, true reported
     sampleTimes: [],  // ms, parallel to the arrays above (#141)
     // Plotted points stay HISTORY_MAX_POINTS. rawCap is the in-memory buffer
     // for rates and sparklines (#1014). The activity log stays on the shared
     // 50-point ring and does not follow a chart axis (#691).
     rawCap: HISTORY_RAW_POINTS,
 };
+// Bare name. parseMetrics sums labelled series onto it (#365, #1003).
+const ERROR_COUNTER = 'pipeline_errors_total';
 let previousMetrics = {};
 let previousMetricsAt = 0;  // ms timestamp of previousMetrics (#141)
+let lastParsedMetrics = null; // last successful parseMetrics result (#1019)
+let metricsCopyToastTimer = null;
 let startTime = Date.now();
 let activityLog = [];
 let activityStaleText = null; // #1029 note for entries restored after a reload
@@ -746,9 +754,8 @@ function detectSignificantChanges(metrics) {
     }
 }
 
-function updateHistoricalData(metrics) {
+function updateHistoricalData(metrics, now = new Date()) {
     latestMetrics = metrics || {};
-    const now = new Date();
     const timeLabel = now.toLocaleTimeString();
 
     // Each series is capped on its own at rawCap. A short chart-label series
@@ -761,14 +768,10 @@ function updateHistoricalData(metrics) {
     pushHistorySample(historicalData.summaries, metrics['stage3_summaries_created_total'] || 0, cap);
     pushHistorySample(historicalData.sampleTimes, now.getTime(), cap);
     enforceHistoryCap(historicalData, 'start');
-
+    recordOverviewErrorRate(metrics, now.getTime());
     updatePerformanceCharts();
-    // Leave the cold-chart state (#1076) on the first real sample. The helper
-    // existed but was never called, so legends/tooltips stayed off and the
-    // "Waiting for first metrics sample" placeholder never cleared (#977).
     markChartsHaveSample();
 }
-
 function projectAt(values, indices) {
     const out = new Array(indices.length);
     for (let k = 0; k < indices.length; k++) out[k] = values[indices[k]];
@@ -788,19 +791,19 @@ function updatePerformanceCharts() {
     if (charts.urls) {
         charts.urls.data.labels = labels;
         charts.urls.data.datasets[0].data = projectAt(historicalData.urls, idx);
-        charts.urls.update('none');
+        scheduleMetricsChartPaint(charts.urls);
     }
 
     if (charts.pages) {
         charts.pages.data.labels = labels;
         charts.pages.data.datasets[0].data = projectAt(historicalData.pages, idx);
-        charts.pages.update('none');
+        scheduleMetricsChartPaint(charts.pages);
     }
 
     if (charts.summaries) {
         charts.summaries.data.labels = labels;
         charts.summaries.data.datasets[0].data = projectAt(historicalData.summaries, idx);
-        charts.summaries.update('none');
+        scheduleMetricsChartPaint(charts.summaries);
     }
 
     if (charts.throughput && historicalData.timestamps.length > 1) {
@@ -821,7 +824,7 @@ function updatePerformanceCharts() {
         charts.throughput.data.labels = projectAt(rateLabels, rateIdx);
         charts.throughput.data.datasets[0].data = projectAt(urlsRate, rateIdx);
         charts.throughput.data.datasets[1].data = projectAt(pagesRate, rateIdx);
-        charts.throughput.update('none');
+        scheduleMetricsChartPaint(charts.throughput);
     }
     applyComparisonBaselines();
     syncAllChartTables();
@@ -1101,6 +1104,28 @@ function renderJobProgress(metrics, rates) {
     p.stages.forEach((s, i) => set(`job-progress-stage${i + 1}`, fmt(s.total)));
 }
 
+// #666: one Chart.js update per frame. Data is already the latest snapshot;
+// a second sample before the frame runs only joins this set.
+let chartPaintScheduled = false;
+const chartsPendingPaint = new Set();
+
+function scheduleMetricsChartPaint(chart) {
+    if (chart && typeof chart.update === 'function') chartsPendingPaint.add(chart);
+    if (chartPaintScheduled || chartsPendingPaint.size === 0) return;
+    chartPaintScheduled = true;
+    const flush = () => {
+        chartPaintScheduled = false;
+        const pending = Array.from(chartsPendingPaint);
+        chartsPendingPaint.clear();
+        for (const ch of pending) {
+            try { ch.update('none'); } catch (_) {}
+        }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+    else if (typeof setTimeout === 'function') setTimeout(flush, 0);
+    else flush();
+}
+
 // #987: warning triangle for a stage row or card whose series was not exported.
 function warningIcon(extraClass) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1315,6 +1340,8 @@ function updateDashboard(metrics) {
     if (!metricsFlood.degraded) updateHistoricalData(metrics);
     renderScrapeTargets(metrics);
 
+    renderQueueDepthViz(metrics);
+
     if (metricsFlood.degraded) {
         previousMetrics = {
             stage1_urls_discovered_total: metrics['stage1_urls_discovered_total'],
@@ -1401,6 +1428,45 @@ function applyMetricsFlood(decision) {
         const line = formatActivity('success', 'Metrics flood cleared: charts resumed');
         addActivityLogItem(line.type, line.message);
     }
+}
+
+// #1002: horizontal bars from queueDepthView(metrics). Text nodes only.
+function renderQueueDepthViz(metrics) {
+    const root = document.getElementById('queue-depth-viz');
+    const tbody = document.querySelector('#queue-depth-viz-table tbody');
+    const status = document.getElementById('queue-depth-viz-status');
+    if (!root || !tbody || typeof queueDepthView !== 'function') return;
+    const view = queueDepthView(metrics);
+    root.replaceChildren();
+    tbody.replaceChildren();
+    for (const bar of view.bars) {
+        const row = document.createElement('div');
+        row.className = 'qd-row';
+        const name = document.createElement('div');
+        name.className = 'qd-name';
+        name.textContent = bar.label;
+        const track = document.createElement('div');
+        track.className = 'qd-track';
+        track.setAttribute('role', 'img');
+        track.setAttribute('aria-label', bar.aria);
+        const fill = document.createElement('div');
+        fill.className = 'qd-fill qd-' + bar.level;
+        fill.style.width = bar.pct.toFixed(1) + '%';
+        track.appendChild(fill);
+        const meta = document.createElement('div');
+        meta.className = 'qd-meta';
+        meta.textContent = bar.meta;
+        row.append(name, track, meta);
+        root.appendChild(row);
+        const tr = document.createElement('tr');
+        for (const value of [bar.label, bar.depthText, bar.levelLabel, String(bar.warn), String(bar.critical)]) {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+    }
+    if (status && status.textContent !== view.summary) status.textContent = view.summary;
 }
 
 
@@ -1498,6 +1564,8 @@ async function fetchQueueDepths() {
     }
 }
 
+let metricsApplySeq = 0; // #666: newest in-flight fetchMetrics owns the snapshot
+
 // #1013: mark once, after the first successful metrics response has painted.
 // Duration is performance.now() (ms since navigation) when User Timing exists,
 // otherwise ms since this script started. Local warm-cache target is <2s.
@@ -1535,6 +1603,7 @@ function noteFirstMeaningfulMetrics() {
 function acceptMetricsText(text) {
     const parseStarted = clockMs();
     const metrics = parseMetrics(text);
+    lastParsedMetrics = metrics;
     const decision = advanceMetricsFlood(metricsFlood, {
         seriesCount: metricSeriesCount(metrics),
         parseMs: clockMs() - parseStarted,
@@ -1582,6 +1651,7 @@ function startMetricsStream() {
 }
 
 async function fetchMetrics() {
+    const applySeq = ++metricsApplySeq;
     const main = document.getElementById('main') || document.querySelector('.container');
     if (main) main.setAttribute('aria-busy', 'true');
     try {
@@ -1590,6 +1660,8 @@ async function fetchMetrics() {
             metricsFetcher = createMetricsFetcher({ fetch: (u, init) => fetch(u, init), timeoutMs: METRICS_TIMEOUT_MS });
         }
         const text = await metricsFetcher.fetchText(METRICS_URL);
+        // #666: a slower overlapping response must not paint over a newer snapshot.
+        if (applySeq !== metricsApplySeq) return;
         acceptMetricsText(text);
     } catch (error) {
         if (error && error.superseded) return; // a newer request owns the result (#1031)
@@ -1637,6 +1709,51 @@ async function fetchMetrics() {
 }
 
 
+function showMetricsCopyToast(message, ok) {
+    const el = document.getElementById('metrics-copy-toast');
+    if (!el) return;
+    el.classList.toggle('is-error', !ok);
+    el.hidden = false;
+    el.textContent = message;
+    if (metricsCopyToastTimer) clearTimeout(metricsCopyToastTimer);
+    metricsCopyToastTimer = setTimeout(() => {
+        el.hidden = true;
+        metricsCopyToastTimer = null;
+    }, 3200);
+}
+
+async function writeClipboardText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(text);
+            return;
+        } catch (_) { /* permission or insecure context; try the fallback */ }
+    }
+    if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
+        throw new Error('clipboard unavailable');
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+        ta.select();
+        ok = document.execCommand('copy');
+    } finally {
+        ta.remove();
+    }
+    if (!ok) throw new Error('clipboard unavailable');
+}
+
+async function copyMetricsSnapshotToClipboard() {
+    const result = await copyMetricsSnapshot(lastParsedMetrics, writeClipboardText);
+    showMetricsCopyToast(result.message, result.outcome === 'copied');
+}
+
 function downloadBlob(filename, mime, text) {
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -1650,6 +1767,55 @@ function downloadBlob(filename, mime, text) {
     URL.revokeObjectURL(url);
     const live = document.getElementById('refresh-status');
     if (live) live.textContent = `Downloaded ${filename}`;
+}
+
+// #1018: one PNG per chart for incident notes. Stamp is UTC so two uploads
+// of the same second sort together; canvas id is the filename prefix.
+function chartPngStamp(when) {
+    const d = when instanceof Date && !Number.isNaN(when.getTime()) ? when : new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
+}
+
+function chartPngFilename(canvasId, when) {
+    const slug = String(canvasId || 'chart').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'chart';
+    return `${slug}-${chartPngStamp(when)}.png`;
+}
+
+function downloadChartPng(canvas, when) {
+    const live = document.getElementById('refresh-status');
+    const fail = () => {
+        if (live) live.textContent = 'Chart PNG unavailable';
+        return null;
+    };
+    if (!canvas || typeof canvas.toDataURL !== 'function') return fail();
+    let href;
+    try {
+        href = canvas.toDataURL('image/png');
+    } catch (_) {
+        return fail();
+    }
+    if (typeof href !== 'string' || href.indexOf('data:image/png') !== 0) return fail();
+    const canvasId = canvas.id || (typeof canvas.getAttribute === 'function' ? canvas.getAttribute('id') : '');
+    const filename = chartPngFilename(canvasId, when);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.rel = 'noopener';
+    if (document.body) document.body.appendChild(a);
+    a.click();
+    if (typeof a.remove === 'function') a.remove();
+    if (live) live.textContent = `Downloaded ${filename}`;
+    return filename;
+}
+
+function setupChartPngExports() {
+    document.querySelectorAll('[data-chart-export]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-chart-export');
+            downloadChartPng(id ? document.getElementById(id) : null);
+        });
+    });
 }
 
 function exportActivityLog(format) {
@@ -1734,6 +1900,43 @@ function syncChartDataTable(chart, tableId) {
 }
 
 
+// #1003: Overview error/sec. A missing counter stays an em dash and does not
+// append a zero (that would look like a quiet pipeline). The first sample
+// has no previous counter, so the rate stays unknown until the next poll.
+function recordOverviewErrorRate(metrics, nowMs) {
+    const present = !!metrics && Object.prototype.hasOwnProperty.call(metrics, ERROR_COUNTER);
+    historicalData.errorMetricPresent = present;
+    if (!present) {
+        setMetricText('overview-error-rate', '\u2014');
+        setErrorRateBadge(null);
+        return;
+    }
+    const elapsed = previousMetricsAt ? nowMs - previousMetricsAt : 0;
+    const previous = Object.prototype.hasOwnProperty.call(previousMetrics, ERROR_COUNTER)
+        ? previousMetrics[ERROR_COUNTER]
+        : undefined;
+    const rate = errorPerSecond(metrics[ERROR_COUNTER], previous, elapsed);
+    if (rate == null) {
+        setMetricText('overview-error-rate', '\u2014');
+        setErrorRateBadge(null);
+        return;
+    }
+    historicalData.errorRates.push(rate);
+    if (historicalData.errorRates.length > historicalData.rawCap) {
+        historicalData.errorRates.shift();
+    }
+    setMetricText('overview-error-rate', formatErrorRate(rate));
+    setErrorRateBadge(rate);
+}
+
+function setErrorRateBadge(rate) {
+    const badge = document.getElementById('overview-error-badge');
+    if (!badge) return;
+    const state = errorRateBadge(rate);
+    badge.textContent = state.text;
+    badge.className = 'card-badge badge-' + state.level;
+}
+
 function sparkPath(values, w = 100, h = 28) {
     if (!values || values.length < 2) return '';
     const min = Math.min(...values);
@@ -1752,11 +1955,17 @@ function updateOverviewSparklines() {
         ['overview-s2-analyzed', historicalData.pages],
         ['overview-s3-summaries', historicalData.summaries],
         ['overview-s4-summaries', historicalData.summaries],
+        ['overview-error-rate', historicalData.errorRates],
     ];
     for (const [id, values] of series) {
         const svg = document.getElementById(`spark-${id}`);
         const dir = document.getElementById(`spark-dir-${id}`);
         if (!svg) continue;
+        if (id === 'overview-error-rate' && historicalData.errorMetricPresent === false) {
+            if (dir) dir.textContent = 'Trend: metric not reported';
+            if (!values || values.length < 2) svg.innerHTML = '';
+            continue;
+        }
         if (!values || values.length < 2) {
             svg.innerHTML = '';
             if (dir) dir.textContent = 'Trend: waiting for samples';
@@ -1767,8 +1976,9 @@ function updateOverviewSparklines() {
         const last = values[values.length - 1];
         const delta = last - first;
         const arrow = delta > 0 ? '▲ rising' : delta < 0 ? '▼ falling' : '● flat';
+        const shown = Number.isInteger(delta) ? String(delta) : delta.toFixed(2);
         svg.innerHTML = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" />`;
-        if (dir) dir.textContent = `Trend: ${arrow} (${delta >= 0 ? '+' : ''}${delta})`;
+        if (dir) dir.textContent = `Trend: ${arrow} (${delta >= 0 ? '+' : ''}${shown})`;
     }
 }
 
@@ -1792,6 +2002,12 @@ function resetChartHistory() {
     for (const key of Object.keys(historicalData)) {
         if (Array.isArray(historicalData[key])) historicalData[key].length = 0;
     }
+    historicalData.timestamps.length = 0;
+    historicalData.urls.length = 0;
+    historicalData.pages.length = 0;
+    historicalData.summaries.length = 0;
+    historicalData.errorRates.length = 0;
+    historicalData.errorMetricPresent = null;
     lastHistoryDayKey = null;
     Object.values(charts || {}).forEach(ch => {
         if (!ch?.data) return;
@@ -1982,6 +2198,44 @@ function visibleTabNames() {
 // #556: S starts a job, P pauses or resumes auto-refresh, E and C export the
 // activity log. Each one clicks or calls the same control the mouse uses, and
 // none of them moves focus.
+// #952/#1010: digits switch visible tabs (1-6 with Jobs), R refreshes
+// (see shortcutAction in format-utils.js).
+// #952/#1010/#1008: 1-5 switch tabs, R refreshes, ? lists them (format-utils.js).
+function shortcutMapDialog() {
+    return document.getElementById('shortcut-map');
+}
+
+function fillShortcutMap() {
+    const rows = document.getElementById('shortcut-map-rows');
+    if (!rows || typeof shortcutMapEntries !== 'function') return;
+    rows.replaceChildren();
+    for (const entry of shortcutMapEntries(visibleTabNames().length)) {
+        const tr = document.createElement('tr');
+        const keyCell = document.createElement('th');
+        keyCell.scope = 'row';
+        const kbd = document.createElement('kbd');
+        kbd.textContent = entry.keys;
+        keyCell.appendChild(kbd);
+        const actionCell = document.createElement('td');
+        actionCell.textContent = entry.action;
+        tr.append(keyCell, actionCell);
+        rows.appendChild(tr);
+    }
+}
+
+function openShortcutMap() {
+    const dlg = shortcutMapDialog();
+    if (!dlg || dlg.open) return;
+    fillShortcutMap();
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+}
+
+function closeShortcutMap() {
+    const dlg = shortcutMapDialog();
+    if (dlg && dlg.open) dlg.close();
+}
+
 function setupShortcuts() {
     visibleTabNames().forEach((name, i) => {
         const btn = document.querySelector(`.tab-button[data-tab="${name}"]`);
@@ -1995,6 +2249,8 @@ function setupShortcuts() {
     }
     const hint = document.getElementById('shortcut-hint');
     if (hint) hint.textContent = shortcutHintText(visibleTabNames().length);  // #503
+    const closeBtn = document.getElementById('shortcut-map-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeShortcutMap);
     document.addEventListener('keydown', (event) => {
         // Stage drill-down owns the keyboard while it is open (#1033).
         if (stageDrilldownIsOpen()) return;
@@ -2002,6 +2258,26 @@ function setupShortcuts() {
         if (jobDrawer && jobDrawer.open) return; // #998: modal owns the keyboard
         const action = shortcutAction(event, visibleTabNames());
         if (!action) return;
+        const dlg = shortcutMapDialog();
+        if (action.type === 'dismiss') {
+            if (dlg && dlg.open) {
+                event.preventDefault();
+                closeShortcutMap();
+            }
+            return;
+        }
+        if (action.type === 'help') {
+            event.preventDefault();
+            if (event.repeat) return;
+            if (dlg && dlg.open) closeShortcutMap();
+            else openShortcutMap();
+            return;
+        }
+        // The map is modal: tab and refresh keys wait until it is closed.
+        if (dlg && dlg.open) {
+            event.preventDefault();
+            return;
+        }
         event.preventDefault();
         if (action.type === 'tab') {
             activateTab(action.tab, true);
@@ -2071,19 +2347,6 @@ function setupDangerSound() {
     });
 }
 
-// #1007: English is the only live locale. Selecting it does not navigate,
-// persist, or rewrite documentElement.lang. A non-en value is put back.
-function setupLocaleSwitcher() {
-    const select = document.getElementById('locale-switcher');
-    if (!select || typeof applyLocaleChoice !== 'function') return;
-    const sync = () => {
-        const result = applyLocaleChoice(select.value);
-        if (select.value !== result.locale) select.value = result.locale;
-    };
-    sync();
-    select.addEventListener('change', sync);
-}
-
 // #973: native leave prompt only while opted in and metrics are mid-error,
 // or a recent non-restored danger row is still in the activity log.
 function onLeaveGuard(event) {
@@ -2115,6 +2378,45 @@ function setupLeaveGuard() {
     }
     window.addEventListener('beforeunload', onLeaveGuard);
 }
+// #1016: comfortable (default) or compact. Compact is the `compact` class on <html>,
+// which cuts card padding 30%. Remembered in localStorage.
+function applyDensityMode(mode) {
+    const next = parseDensity(mode);
+    document.documentElement.classList.toggle('compact', next === 'compact');
+    const btn = document.getElementById('density-toggle');
+    if (btn) {
+        btn.setAttribute('aria-pressed', next === 'compact' ? 'true' : 'false');
+        btn.textContent = next === 'compact' ? 'Compact' : 'Comfortable';
+    }
+    return next;
+}
+
+function setupDensityControl() {
+    applyDensityMode(storeGet(STORE_DENSITY_KEY));
+    const btn = document.getElementById('density-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const current = btn.getAttribute('aria-pressed') === 'true' ? 'compact' : 'comfortable';
+        const next = nextDensity(current);
+        applyDensityMode(next);
+        storeSet(STORE_DENSITY_KEY, next);
+        const live = document.getElementById('refresh-status');
+        if (live) live.textContent = next === 'compact' ? 'Card density set to compact' : 'Card density set to comfortable';
+    });
+}
+
+// #1007: English is the only live locale. Selecting it does not navigate,
+// persist, or rewrite documentElement.lang. A non-en value is put back.
+function setupLocaleSwitcher() {
+    const select = document.getElementById('locale-switcher');
+    if (!select || typeof applyLocaleChoice !== 'function') return;
+    const sync = () => {
+        const result = applyLocaleChoice(select.value);
+        if (select.value !== result.locale) select.value = result.locale;
+    };
+    sync();
+    select.addEventListener('change', sync);
+}
 
 // #1015: 5/10/30s interval picker, remembered in localStorage.
 function setupIntervalControl() {
@@ -2133,6 +2435,73 @@ function setupIntervalControl() {
     });
 }
 
+// #1021: coach-mark checklist. Shows until Skip, Done, or Finish writes
+// localStorage onboardingDone, then stays hidden.
+function setupOnboarding() {
+    const root = document.getElementById('onboarding');
+    if (!root || typeof onboardingShouldShow !== 'function') return;
+    let index = 0;
+    if (!onboardingShouldShow(storeGet(ONBOARDING_STORAGE_KEY))) {
+        root.hidden = true;
+        return;
+    }
+    const paint = (view) => {
+        root.hidden = !view.show;
+        const status = document.getElementById('onboarding-status');
+        const nextBtn = document.getElementById('onboarding-next');
+        const prevBtn = document.getElementById('onboarding-prev');
+        document.querySelectorAll('.is-coach-target').forEach(el => el.classList.remove('is-coach-target'));
+        root.querySelectorAll('[data-onboarding-step]').forEach(el => {
+            const on = view.show && el.getAttribute('data-onboarding-step') === view.stepId;
+            el.classList.toggle('is-current', on);
+            el.setAttribute('aria-current', on ? 'step' : 'false');
+        });
+        if (!view.show) {
+            if (view.persist) storeSet(ONBOARDING_STORAGE_KEY, '1');
+            if (status) status.textContent = 'First-visit tour dismissed';
+            const active = document.activeElement;
+            if (active && root.contains(active)) {
+                const back = document.getElementById('tabbtn-overview');
+                if (back && typeof back.focus === 'function') back.focus();
+            }
+            return;
+        }
+        const target = view.targetId ? document.getElementById(view.targetId) : null;
+        if (target) target.classList.add('is-coach-target');
+        if (prevBtn) prevBtn.disabled = view.index === 0;
+        if (nextBtn) nextBtn.textContent = view.index >= view.total - 1 ? 'Finish' : 'Next';
+        if (status && view.title) status.textContent = `Step ${view.index + 1} of ${view.total}: ${view.title}`;
+    };
+    const run = (action) => {
+        const view = onboardingReduce({ index }, action);
+        index = view.index;
+        paint(view);
+    };
+    run({ type: 'show' });
+    root.addEventListener('click', (event) => {
+        const t = event.target;
+        if (!t || typeof t.closest !== 'function') return;
+        if (t.closest('#onboarding-skip')) { event.preventDefault(); run({ type: 'skip' }); return; }
+        if (t.closest('#onboarding-done')) { event.preventDefault(); run({ type: 'done' }); return; }
+        if (t.closest('#onboarding-next')) { event.preventDefault(); run({ type: 'next' }); return; }
+        if (t.closest('#onboarding-prev')) { event.preventDefault(); run({ type: 'prev' }); return; }
+        const step = t.closest('[data-onboarding-step]');
+        if (!step) return;
+        event.preventDefault();
+        const id = step.getAttribute('data-onboarding-step');
+        run({ type: 'goto', id });
+        const spec = (typeof ONBOARDING_STEPS !== 'undefined' ? ONBOARDING_STEPS : []).find(s => s.id === id);
+        if (spec && spec.tab) activateTab(spec.tab, true);
+        const mark = spec && document.getElementById(spec.targetId);
+        if (mark && typeof mark.focus === 'function') mark.focus();
+    });
+    root.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || root.hidden) return;
+        event.preventDefault();
+        run({ type: 'skip' });
+    });
+}
+
 function tabFromLocation() {
     const params = new URLSearchParams(window.location.search);
     const q = params.get('tab');
@@ -2142,6 +2511,7 @@ function tabFromLocation() {
 }
 
 function setupTabs() {
+    setupChartPngExports();
     const resetHist = document.getElementById('reset-chart-history');
     if (resetHist) resetHist.addEventListener('click', resetChartHistory);
 
@@ -2301,18 +2671,41 @@ function setupCopyDiagnose() {
 }
 
 // #351: Stale badge once the last good sample is older than 3 refresh intervals.
+// #1005: also while the browser is offline, so a cached shell cannot look live.
 let staleShown = false;
 function renderStale() {
     const interval = refreshScheduler ? refreshScheduler.getInterval() : REFRESH_INTERVAL;
-    const { stale } = staleState(lastMetricsAt, Date.now(), interval, 3);
-    if (stale === staleShown) return;
-    staleShown = stale;
+    const aged = staleState(lastMetricsAt, Date.now(), interval, 3).stale;
+    const onLine = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    const stale = offlineShellStale(onLine, aged);
+    const banner = document.getElementById('offline-shell-banner');
+    if (banner && banner.hidden !== onLine) banner.hidden = onLine;
     ['stale-badge', 'topbar-stale'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.hidden = !stale;
+        if (!el) return;
+        const hide = !stale;
+        if (el.hidden !== hide) el.hidden = hide;
+        if (!onLine) el.title = 'Offline: metrics are not live and are not served from cache';
     });
+    if (stale === staleShown) return;
+    staleShown = stale;
     const live = document.getElementById('refresh-status');
-    if (live) live.textContent = stale ? 'Metrics are stale: no successful update for several intervals' : 'Metrics are current again';
+    // The offline banner is the announcement. Avoid claiming metrics are current
+    // when this session has not had a successful fetch (#1005).
+    if (!live || !onLine) return;
+    if (stale) live.textContent = 'Metrics are stale: no successful update for several intervals';
+    else if (lastMetricsAt) live.textContent = 'Metrics are current again';
+}
+
+// #1005: optional. flags.sw defaults on; false skips registration entirely.
+function registerOptionalShellCache() {
+    const flags = window.__CC_FEATURES__ || {};
+    if (!flags.sw) return;
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+        console.warn('Optional shell cache was not registered', err);
+    });
 }
 
 // #349: Refresh now shows a busy state while a fetch is in flight (it stays
@@ -2894,6 +3287,65 @@ function setupTheme() {
     if (mql && mql.addEventListener) mql.addEventListener('change', onScheme);
     else if (mql && mql.addListener) mql.addListener(onScheme);
 }
+// #999: seed URL is checked in the browser. Submit is disabled exactly while
+// the job API flag is off; the form never POSTs a crawl.
+function syncStartCrawlForm() {
+    if (typeof startCrawlSubmitState !== 'function') return;
+    const seedEl = document.getElementById('start-crawl-seed');
+    const submit = document.getElementById('start-crawl-submit');
+    const errorEl = document.getElementById('start-crawl-seed-error');
+    const note = document.getElementById('start-crawl-api-note');
+    if (!seedEl || !submit) return;
+    const features = (typeof window !== 'undefined' && window.__CC_FEATURES__) || {};
+    const state = startCrawlSubmitState(features, seedEl.value);
+    submit.disabled = state.disabled;
+    if (state.title) submit.setAttribute('title', state.title);
+    else submit.removeAttribute('title');
+    const showError = seedEl.getAttribute('data-touched') === '1' && !state.seed.ok;
+    seedEl.setAttribute('aria-invalid', showError ? 'true' : 'false');
+    if (errorEl) {
+        errorEl.textContent = showError ? state.seed.message : '';
+        errorEl.hidden = !showError;
+    }
+    if (note) {
+        note.textContent = state.api
+            ? 'Job API flag is on. This page still does not start a crawl.'
+            : START_CRAWL_API_TITLE + '.';
+    }
+}
+
+function setupStartCrawlForm() {
+    const form = document.getElementById('start-crawl-form');
+    if (!form || form.getAttribute('data-bound') === '1') return;
+    form.setAttribute('data-bound', '1');
+    const seedEl = document.getElementById('start-crawl-seed');
+    if (seedEl) {
+        seedEl.addEventListener('input', () => {
+            seedEl.setAttribute('data-touched', '1');
+            syncStartCrawlForm();
+        });
+    }
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (seedEl) seedEl.setAttribute('data-touched', '1');
+        syncStartCrawlForm();
+        const status = document.getElementById('start-crawl-status');
+        if (!status || typeof startCrawlSubmitState !== 'function') return;
+        const features = window.__CC_FEATURES__ || {};
+        const state = startCrawlSubmitState(features, seedEl ? seedEl.value : '');
+        const submit = document.getElementById('start-crawl-submit');
+        if (!state.api || (submit && submit.disabled)) {
+            status.textContent = '';
+            return;
+        }
+        if (!state.seed.ok) {
+            status.textContent = state.seed.message;
+            return;
+        }
+        status.textContent = 'Not sent. This form does not call the job API.';
+    });
+    syncStartCrawlForm();
+}
 
 function applyFeatureFlags() {
     const f = window.__CC_FEATURES__ || {};
@@ -2904,6 +3356,7 @@ function applyFeatureFlags() {
     });
     setupTheme();
     applyEnvBadge();
+    syncStartCrawlForm();
 }
 
 function applyVersionWatermark() {
@@ -3011,35 +3464,6 @@ async function setupFirstRunWizard() {
     });
 }
 
-// #974: hidden tabs have a 0-size canvas until shown, and print media is
-// applied too late for Chart.js to measure. Expand on screen, resize, restore.
-function resizeChartsNow() {
-    Object.values(charts || {}).forEach(ch => { try { ch.resize(); } catch (_) {} });
-}
-
-function setupPrintLayout() {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-    const root = document.documentElement;
-    if (!root || !root.classList) return;
-    const onBefore = () => {
-        root.classList.add('cc-print');
-        resizeChartsNow();
-        // A second pass after layout, in case print media applies on the next frame.
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resizeChartsNow);
-    };
-    const onAfter = () => {
-        root.classList.remove('cc-print');
-        resizeChartsNow();
-    };
-    window.addEventListener('beforeprint', onBefore);
-    window.addEventListener('afterprint', onAfter);
-    if (typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia('print');
-    const onChange = (e) => { if (e.matches) onBefore(); else onAfter(); };
-    if (mql.addEventListener) mql.addEventListener('change', onChange);
-    else if (mql.addListener) mql.addListener(onChange);
-}
-
 // #998: job detail drawer stub. Placeholders only — no jobs API, no crawl control.
 function setupJobDetailDrawer() {
     const dialog = document.getElementById('job-detail-drawer');
@@ -3090,12 +3514,78 @@ function setupJobDetailDrawer() {
     openBtn.setAttribute('aria-expanded', 'false');
 }
 
+// #1000: transport controls are a stub. There is no job-control API, so Stop,
+// Pause, and Resume stay disabled and this function never sends a request.
+// Stop opens its confirm dialog only after that control is enabled.
+function setupJobControls() {
+    const reasonEl = document.getElementById('job-controls-reason');
+    const reason = reasonEl ? reasonEl.textContent : '';
+    ['job-control-stop', 'job-control-pause', 'job-control-resume', 'job-stop-confirm-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = true;
+        if (reason) el.title = reason;
+    });
+    const stop = document.getElementById('job-control-stop');
+    const dialog = document.getElementById('job-stop-confirm');
+    const cancel = document.getElementById('job-stop-cancel');
+    const confirmBtn = document.getElementById('job-stop-confirm-btn');
+    if (stop && dialog) {
+        stop.addEventListener('click', () => {
+            if (stop.disabled) return;
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+        });
+    }
+    if (cancel && dialog) {
+        cancel.addEventListener('click', () => {
+            if (typeof dialog.close === 'function') dialog.close();
+        });
+    }
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+        });
+    }
+}
+
+// #974: hidden tabs have a 0-size canvas until shown, and print media is
+// applied too late for Chart.js to measure. Expand on screen, resize, restore.
+function resizeChartsNow() {
+    Object.values(charts || {}).forEach(ch => { try { ch.resize(); } catch (_) {} });
+}
+
+function setupPrintLayout() {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const root = document.documentElement;
+    if (!root || !root.classList) return;
+    const onBefore = () => {
+        root.classList.add('cc-print');
+        resizeChartsNow();
+        // A second pass after layout, in case print media applies on the next frame.
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resizeChartsNow);
+    };
+    const onAfter = () => {
+        root.classList.remove('cc-print');
+        resizeChartsNow();
+    };
+    window.addEventListener('beforeprint', onBefore);
+    window.addEventListener('afterprint', onAfter);
+    if (typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('print');
+    const onChange = (e) => { if (e.matches) onBefore(); else onAfter(); };
+    if (mql.addEventListener) mql.addEventListener('change', onChange);
+    else if (mql.addListener) mql.addListener(onChange);
+}
+
 function initialize() {
     console.log('Initializing Pipeline Control Center...');
 
     applyFeatureFlags();
     setupAccentControl();
+    setupStartCrawlForm();
     applyVersionWatermark();
+    setupJobControls();
+    setupDensityControl();
     // #1038: Settings panel. A missing helper must not block the metrics poll.
     if (typeof renderMetricNameMap === 'function') {
         renderMetricNameMap(document.getElementById('metric-name-map-body'), document);
@@ -3104,6 +3594,7 @@ function initialize() {
     applyGrafanaLink();
     setupFirstRunWizard();
     renderConnectionPopover();
+    if (typeof mountProfilePicker === 'function') mountProfilePicker(document); // #1001
     setupTabs();
     setupActivitySearch();
     setupStageDrilldown();
@@ -3111,12 +3602,14 @@ function initialize() {
     setupShortcuts();
     const initialTab = pickInitialTab(tabFromLocation(), storeGet(STORE_TAB_KEY), visibleTabNames());
     if (initialTab) activateTab(initialTab, false);
+    setupOnboarding();
     markLoading();
     initializeCharts();
     ensureChartPlaceholders();
     setupPrintLayout();
     setupComparisonToggle();
     setupA11yAudit();
+    renderQueueDepthViz({});
     refreshScheduler = createRefreshScheduler({ interval: REFRESH_INTERVAL, fetch: fetchAndAnnounce });
     setupConnectivityBanner();
     setupIntervalControl();
@@ -3141,6 +3634,8 @@ function initialize() {
     }
     const manualBtn = document.getElementById('manual-refresh');
     if (manualBtn) manualBtn.addEventListener('click', requestRefresh);
+    const copyMetricsBtn = document.getElementById('copy-metrics-json');
+    if (copyMetricsBtn) copyMetricsBtn.addEventListener('click', () => { copyMetricsSnapshotToClipboard(); });
     const retryBtn = document.getElementById('retry-fetch');
     if (retryBtn) retryBtn.addEventListener('click', requestRefresh);
     setupCopyDiagnose();
@@ -3173,6 +3668,11 @@ function initialize() {
         const line = formatActivity('danger', '{detail}', { detail: metricsProblem });
         addActivityLogItem(line.type, line.message);
     }
+
+    registerOptionalShellCache();
+    window.addEventListener('online', renderStale);
+    window.addEventListener('offline', renderStale);
+    renderStale();
 
     console.log('Dashboard ready!');
 }

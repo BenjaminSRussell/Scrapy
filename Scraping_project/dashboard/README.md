@@ -22,6 +22,7 @@ tab (#1029). A reload restores them and shows a note that they came from before
 the reload and may be stale. Closing the tab drops them; Clear drops them
 immediately.
 
+**Copy metrics JSON** on the refresh bar copies the last successfully parsed metrics object (pretty-printed JSON) to the clipboard and shows a toast. Nothing is copied before the first successful fetch (#1019).
 Printing or saving a PDF (#974) uses the print stylesheet: the purple top bar and
 tab buttons are left off the page, every section is expanded with black text, and
 charts keep a fixed height instead of being clipped. Use the browser print dialog.
@@ -33,7 +34,9 @@ so rates and the overview sparklines still see every poll. The activity log
 stays on the 50-point ring (#1014).
 Labelled series such as `errors_total{stage="stage1"}` are kept under their full key and
 also summed under the bare name (`errors_total`) unless an unlabelled series of that name
-exists (#365).
+exists (#365). The Overview **Error rate** card uses that sum of `pipeline_errors_total`
+as errors per second between polls, with a sparkline (#1003). When the counter is absent
+the card shows an em dash, not zero.
 
 ## Metrics flood (#690)
 
@@ -57,7 +60,7 @@ fall back to the defaults. `floodRecover` must be at least 1. Example:
 
 ```bash
 python Scraping_project/dashboard/serve.py
-# open http://localhost:8080  (styleguide: /styleguide.html)
+# open http://localhost:8080  (styleguide: /styleguide.html, plans: /plans.html)
 node --test Scraping_project/dashboard/tests/   # helper unit tests
 ```
 
@@ -86,6 +89,9 @@ the failure policy.
   deploy). A content hash in the file name (`app.a1b2c3d4.js`) or a `?v=`,
   `?ver=`, `?version=`, or `?hash=` query is `public, max-age=31536000, immutable`.
   Error and `OPTIONS` responses stay `no-store`.
+- Jobs tab (#996): empty state copy "Job API not connected" and a disabled Start
+  button. The panel does not list or start crawl jobs. `jobs: false` in
+  `features.js` hides the tab (#1047). The default is on so the shell is visible.
 - Redis queue depths (#401): the System tab polls `/api/queues`, which reads the keys in
   `CC_QUEUE_KEYS` (comma list, default `js_spider:priority_queue`) with the type-aware
   length (`LLEN`/`ZCARD`/`SCARD`/`XLEN`/`HLEN`, so a list matches `redis-cli llen`).
@@ -95,6 +101,29 @@ the failure policy.
   keys; see Grafana for those. System Health links to Grafana home
   (`CC_GRAFANA_URL`, default `http://localhost:3000/`), not a `/d/<uid>` dashboard,
   so the card still works when that JSON is absent (#1040).
+- Queue depth bars (#1002): the Overview tab draws one horizontal bar per hop from the
+  parsed metrics map (`queueDepthView` in `format-utils.js`), not from `/api/queues`.
+  Redis hops are Stage 1 → 2 (`redis_queue_length` queue `stage1_discovered_urls`),
+  Stage 1 → JS (`priority_queue`, or `js_priority_queue_size` only when that series is
+  absent), Stage 2 → 3, and Stage 2 → 4. Any other `redis_queue_length` queue is an
+  extra bar. Delta write reads `delta_write_queue_depth`. Labelled samples use the max
+  (same as `max by (queue)`); a bare summed name is not a depth. A missing series is
+  **not reported**, never a zero.
+
+  Threshold colors (fill plus the word beside the bar; `#` values are the dashboard tokens):
+
+  | Level | Color | When |
+  |---|---|---|
+  | ok | `#10b981` | depth ≤ warning line |
+  | warning | `#f59e0b` | depth > warning line and ≤ backlog line |
+  | backlog | `#ef4444` | depth > backlog line |
+  | not reported | `#64748b` | series absent |
+
+  Redis warning line is **8000** (low watermark) and the backlog line is **10000**
+  (`QueueBacklog`: `redis_queue_length > 10000`). Delta write warns above **50** and
+  backlogs above **100** (`DeltaWriteQueueBacklog`). 50 is a display warning only; it
+  is not an alert and not a fourth SLO. The bar width is depth ÷ backlog line, capped
+  at 100%.
 
 ## Grafana empty home (#980)
 
@@ -133,6 +162,9 @@ transport. For anything beyond a trusted LAN, keep `serve.py` on loopback and pu
 through a reverse proxy or ingress that terminates TLS and authenticates users (for example
 nginx/Traefik with OAuth2 Proxy, or a Kubernetes ingress with an auth annotation). Set
 `CC_CORS_ORIGINS` only if another site really needs to read the API.
+- Contributor styleguide: [`styleguide.html`](styleguide.html) (buttons, badges, tokens, and job/config form fields in `form-fields.css`, #993)
+- Contributor styleguide: [`styleguide.html`](styleguide.html)
+- Plan catalog (#674): [`plans.html`](plans.html). Static Free / Team / Enterprise matrix, a Free current-plan badge, and a `mailto:` upgrade stub. It does not enforce a plan or fill null `cost_controls` caps.
 - Contributor styleguide: [`styleguide.html`](styleguide.html). Button variants (primary, secondary, danger, ghost) live in [`buttons.css`](buttons.css) (#992).
 - Accessibility checklist for PRs: [`A11Y_CHECKLIST.md`](A11Y_CHECKLIST.md)
 - Manual keyboard-only smoke checklist (run by hand, not part of `node --test`): [`KEYBOARD_SMOKE.md`](KEYBOARD_SMOKE.md)
@@ -197,6 +229,22 @@ Control Center does not embed Grafana. The page is served from this origin (`:80
 | Delta commits | http://127.0.0.1:3001/d/ops-lag-depth-commits?viewPanel=5 |
 
 The same uid is provisioned on the monitoring-profile Grafana at http://localhost:3000/d/ops-lag-depth-commits. Redis depth on the System tab (`/api/queues`) is the live key length. The Grafana panel is `redis_queue_length` from StatsD. They are the same frontier, two views.
+
+## Chart PNG export (#1018)
+
+Each chart card has a **Download PNG** button. The click reads that canvas with
+`canvas.toDataURL('image/png')` and saves a file named
+`<canvas-id>-YYYYMMDDTHHMMSSZ.png` (UTC). The refresh status region announces
+the filename. If the canvas cannot be read, nothing is downloaded.
+## Card density (#1016)
+
+The topbar **Density** control switches `.card` and `.stage-card` between comfortable
+(default, `1.5rem` padding) and compact (30% less padding, `calc(1.5rem * 0.7)`).
+Compact sets the `compact` class on `<html>`. The choice is stored as `cc.density`
+in `localStorage` and restored on the next visit. A missing or unknown value stays comfortable.
+## First visit (#1021)
+
+On the first load, a checklist coach-marks the Overview tab, the System Health tab, and the Grafana link in the top bar. Compose publishes that dashboard at `http://localhost:3000/d/scraping-pipeline-health` (separate from this page). Skip, Done, Finish, or Escape writes `onboardingDone` in `localStorage` so the tour does not show again. The Grafana link stays after the tour.
 
 ## Connection state in the tab title (#945)
 
@@ -335,6 +383,16 @@ Then check:
 - Metrics: label/value rows and fallback tables stay aligned to the writing direction. Activity export actions sit at the inline-end; the activity stripe stays on the inline-start edge.
 
 Set `document.documentElement.dir = 'ltr'` (or remove the attribute) to restore the normal layout. This is not a translation.
+## Job detail drawer (#998)
+
+**Job details** (above the tabs) opens a right-side drawer. Status, Profile, Timestamps, and Actions are labeled placeholders only: nothing calls a jobs API, and Pause / Stop / Retry do not start or stop a crawl. Escape, Close, or a click on the backdrop dismisses it and returns focus to the button that opened it. The jobs list (#996) is a separate stub and is not wired up yet. Opening this drawer closes the stage drill-down panel if that panel is open.
+## Crawl profile picker (#1001)
+
+Above the tabs, a combobox chooses the crawl profile before a job is started.
+The list is **mock** (UConn, UConn Today, Sandbox) and each row plus the field
+carries a `mock` badge until `GET /api/profiles` exists. The picker does not
+call that path and does not start a crawl. Arrow keys, Home, End, Enter, Space,
+and Escape operate it; the choice is stored in `localStorage` as `cc.siteProfile`.
 ## Time to first meaningful metrics (#1013)
 
 Control Center records **TTFM** once: milliseconds from navigation until the first successful metrics fetch has painted. The hook waits two animation frames after that DOM update (so the numbers are on screen), then stores:
@@ -348,9 +406,6 @@ Control Center records **TTFM** once: milliseconds from navigation until the fir
 The page footer has a language `<select>`. English (`en`) is the only enabled
 option; choosing it does not navigate, store a preference, or change
 `<html lang>`. Other languages are visible but disabled, labelled Coming soon.
-## Job detail drawer (#998)
-
-**Job details** (above the tabs) opens a right-side drawer. Status, Profile, Timestamps, and Actions are labeled placeholders only: nothing calls a jobs API, and Pause / Stop / Retry do not start or stop a crawl. Escape, Close, or a click on the backdrop dismisses it and returns focus to the button that opened it. The jobs list (#996) is a separate stub and is not wired up yet. Opening this drawer closes the stage drill-down panel if that panel is open.
 
 ## Threat model notes (#1046)
 
@@ -367,6 +422,8 @@ Do not introduce `innerHTML` writes of unescaped data.
 **CSP and headers (#245).** `serve.py` sends an enforcing
 `Content-Security-Policy`: `default-src 'self'`, scripts only from this origin and
 jsDelivr (Chart.js on load, and axe-core only if Accessibility audit is turned on; both pinned with an SRI `integrity` hash), `connect-src 'self'`,
+jsDelivr (Chart.js, pinned with an SRI `integrity` hash), `worker-src 'self'`
+(optional shell service worker, #1005), `connect-src 'self'`,
 `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Inline `<script>` is
 not allowed (feature flags live in `features.js`). Inline style attributes are, via
 `style-src 'unsafe-inline'`, until they move to CSS classes. It also sends
@@ -386,6 +443,25 @@ CORS headers unless `CC_CORS_ORIGINS` is set.
 
 **Feature flags / env.** `window.__CC_FEATURES__` and `__CC_ENV__` are UI hints,
 not authorization. Anything sensitive must be enforced server-side.
+`jobs` (default `false`) is the crawl job API flag (#147). The Overview
+**Start crawl** form (#999) checks the seed URL in the browser (http or https
+only) and keeps Submit disabled, with tooltip `Requires job API (#147)`, until
+`jobs` is strictly `true`. The profile select lists the sample profiles
+`uconn` and `example`. Turning the flag on does not POST a job; this page is
+still a stub and does not start a crawl.
+
+## Offline shell (#1005)
+
+`window.__CC_FEATURES__.sw` defaults to true. `app.js` then registers `/sw.js`
+(secure contexts only: localhost or HTTPS). The worker caches same-origin HTML,
+CSS, and JS, network-first, and falls back to that cache when the network fails,
+so a hard refresh still shows the last shell. `/api/metrics`, `/api/queues`,
+`/api/health`, and any `/metrics` URL are fetched with `cache: 'no-store'` and
+are never written to the Cache API. While `navigator.onLine` is false the page
+shows the offline banner and the stale-data badges, including before the first
+successful metrics fetch. Set `sw: false` in `features.js` (or set
+`__CC_FEATURES__.sw` before `app.js` loads) to skip registration. The cached
+shell is the static UI only; it does not include metric samples.
 
 ## Live metrics stream (#656, opt-in)
 
