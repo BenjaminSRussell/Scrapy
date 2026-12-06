@@ -546,12 +546,8 @@ def extract_citations(html: Any = None, text: Any = None, soup: Any = None) -> l
         return []
 
 
-def _extract_citations(html: Any, text: Any, soup: Any) -> list[dict[str, Any]]:
-    html_text = _as_text(html)
-    body_text = _as_text(text)
-    if not html_text.strip() and not body_text.strip() and soup is None:
-        return []
-    parsed_soup = _soup_for(html_text, soup)
+def _meta_and_doi_rows(html_text: str, body_text: str, parsed_soup: Any) -> list[dict[str, Any]]:
+    """Python path for the ``meta`` row and ``doi`` rows (Rust twin: stage2_analysis/src/citations.rs)."""
     grouped = _meta_groups(parsed_soup)
     rows: list[dict[str, Any]] = []
 
@@ -588,6 +584,18 @@ def _extract_citations(html: Any, text: Any, soup: Any) -> list[dict[str, Any]]:
         for found in _dois_in(blob):
             rows.append(_citation(doi=found, raw=found, source="doi"))
 
+    return rows
+
+
+def _extract_citations(html: Any, text: Any, soup: Any) -> list[dict[str, Any]]:
+    html_text = _as_text(html)
+    body_text = _as_text(text)
+    if not html_text.strip() and not body_text.strip() and soup is None:
+        return []
+    parsed_soup = _soup_for(html_text, soup)
+    # Default off: STAGE2_RUST_CITATIONS=1 takes the meta + DOI rows from the Rust crate.
+    rust = rust_analysis.citation_rows(html_text, body_text) if html_text.strip() else None
+    rows: list[dict[str, Any]] = list(rust) if rust is not None else _meta_and_doi_rows(html_text, body_text, parsed_soup)
     rows.extend(_parser_citations(_parser_text(html_text, body_text, parsed_soup)))
 
     kept: list[dict[str, Any]] = []
