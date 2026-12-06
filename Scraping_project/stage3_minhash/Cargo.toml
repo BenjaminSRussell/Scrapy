@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.90"
 publish = false
+default-run = "stage3_minhash"
 description = "Bit-exact datasketch scheme=\"legacy\" MinHash fingerprints for Stage 3 dedup (Rust conversion step 1)."
 
 [dependencies]
@@ -14,3 +15,7 @@ serde_json = "1.0"
 [[bin]]
 name = "stage3_minhash"
 path = "src/main.rs"
+
+[[bin]]
+name = "stage3_lsh"
+path = "src/bin/stage3_lsh.rs"
