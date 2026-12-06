@@ -49,11 +49,14 @@ def _disable(reason: str) -> None:
         _proc = None
 
 
-def metrics(html: str) -> dict | None:
-    """Rust metrics for ``html`` or None when unavailable."""
+def citations_enabled() -> bool:
+    """Citations slice (#stage2-citations). Default off: ``STAGE2_RUST_CITATIONS=1``."""
+    return os.environ.get("STAGE2_RUST_CITATIONS", "").strip().lower() in {"1", "true", "yes", "on"} and not _disabled
+
+
+def _call(payload: dict) -> dict | None:
+    """Send one JSONL request to the binary. Any failure disables the Rust path and returns None."""
     global _proc
-    if not enabled():
-        return None
     with _lock:
         try:
             if _proc is None or _proc.poll() is not None:
@@ -69,12 +72,40 @@ def metrics(html: str) -> dict | None:
                     encoding="utf-8",
                 )
             assert _proc.stdin is not None and _proc.stdout is not None
-            _proc.stdin.write(json.dumps({"html": html}) + "\n")
+            _proc.stdin.write(json.dumps(payload) + "\n")
             _proc.stdin.flush()
-            result = json.loads(_proc.stdout.readline())["metrics"]
-            if not isinstance(result, dict) or "word_count" not in result:
-                raise ValueError("bad metrics")
-            return result
+            reply = json.loads(_proc.stdout.readline())
+            if not isinstance(reply, dict):
+                raise ValueError("bad reply")
+            return reply
         except Exception as exc:  # noqa: BLE001 - any failure falls back to Python
             _disable(str(exc))
             return None
+
+
+def metrics(html: str) -> dict | None:
+    """Rust metrics for ``html`` or None when unavailable."""
+    if not enabled():
+        return None
+    reply = _call({"html": html})
+    if reply is None:
+        return None
+    result = reply.get("metrics")
+    if not isinstance(result, dict) or "word_count" not in result:
+        _disable("bad metrics")
+        return None
+    return result
+
+
+def citation_rows(html: str, text: str) -> list[dict] | None:
+    """Rust ``<meta>`` + DOI citation rows (pre-parser, pre-dedupe) or None to use Python."""
+    if not citations_enabled():
+        return None
+    reply = _call({"op": "citations", "html": html, "text": text})
+    if reply is None:
+        return None
+    rows = reply.get("citations")
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        _disable("bad citations")
+        return None
+    return rows
