@@ -26,8 +26,13 @@ routing for documents:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
+
+from src.stage1 import rust_policy
+
+logger = logging.getLogger(__name__)
 
 HTML_MEDIA_TYPES = frozenset({"text/html", "application/xhtml+xml"})
 BINARY_MAGIC = (
@@ -81,6 +86,16 @@ def looks_like_html(body: bytes) -> bool:
 
 
 def classify(content_type: Any, body: bytes, *, is_text_response: bool = True) -> ContentDecision:
+    if rust_policy.enabled() and rust_policy.supports(content_type):
+        try:
+            reply = rust_policy.classify_many([(content_type, body, is_text_response)])[0]
+            return ContentDecision(bool(reply["parse_html"]), str(reply["reason"]), str(reply["media_type"]))
+        except RuntimeError as exc:
+            logger.warning("Stage 1 Rust content policy failed, using Python: %s", exc)
+    return _classify_python(content_type, body, is_text_response=is_text_response)
+
+
+def _classify_python(content_type: Any, body: bytes, *, is_text_response: bool = True) -> ContentDecision:
     mt = media_type(content_type)
     body = body or b""
     if not body.strip():
