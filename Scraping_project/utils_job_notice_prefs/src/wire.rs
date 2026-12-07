@@ -54,6 +54,10 @@ fn handle(op: &str, a: &Value) -> Result<Value, String> {
             let quiet = parse_quiet(&a["quiet_hours"])?;
             Ok(json!(hour_in_quiet_window(&a["local_hour"], quiet)?))
         }
+        "parse_quiet_hours" => Ok(match crate::parse_quiet_hours(&a["value"])? {
+            None => Value::Null,
+            Some((s, e)) => json!([s, e]),
+        }),
         "allow_notice" => {
             let kind = a["kind"].as_str().unwrap_or("");
             let prefs = parse_prefs(&a["prefs"])?;

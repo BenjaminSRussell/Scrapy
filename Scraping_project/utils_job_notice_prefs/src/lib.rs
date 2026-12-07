@@ -35,6 +35,20 @@ pub fn hour_in_quiet_window(local_hour: &serde_json::Value, quiet: Option<(i64, 
     Ok(in_window(hour, quiet))
 }
 
+pub const PAIR_ERROR: &str = "quiet_hours must be a pair of hours or empty";
+
+/// `parse_quiet_hours(value)`: `None` for null or an empty array; otherwise exactly two valid hours.
+/// Only arrays are sequences here (strings, objects and numbers are rejected, as in Python).
+pub fn parse_quiet_hours(value: &serde_json::Value) -> Result<Option<(i64, i64)>, String> {
+    match value {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::Array(items) if items.is_empty() => Ok(None),
+        serde_json::Value::Array(items) if items.len() == 2 => Ok(Some((as_hour(&items[0])?, as_hour(&items[1])?))),
+        serde_json::Value::Array(_) => Err(PAIR_ERROR.to_string()),
+        _ => Err(PAIR_ERROR.to_string()),
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Prefs {
     pub notify_fail: bool,

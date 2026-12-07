@@ -36,6 +36,8 @@ def _python_response(req):
         q = a["quiet_hours"]
         pair = None if q is None else tuple(q)
         return _canon(_respond(lambda: jn._hour_in_quiet_window_py(a["local_hour"], pair)))
+    if req["op"] == "parse_quiet_hours":
+        return _canon(_respond(lambda: jn._parse_quiet_hours_py(a["value"])))
     p = a["prefs"]
     prefs = jn.NoticePrefs(
         notify_fail=p["notify_fail"],
@@ -78,5 +80,9 @@ def test_flag_on_routes_to_rust(monkeypatch):
     assert jn.allow_notice("fail", prefs, 20) is True
     with pytest.raises(ValueError, match="unknown notice kind"):
         jn.allow_notice("bogus", prefs, 20)
+    assert jn.parse_quiet_hours([22, 6]) == (22, 6)
+    assert jn.parse_quiet_hours([]) is None
+    with pytest.raises(ValueError, match="must be a pair"):
+        jn.parse_quiet_hours("22")
     with pytest.raises(ValueError, match="integers 0..23"):
         jn.hour_in_quiet_window(24, (22, 6))

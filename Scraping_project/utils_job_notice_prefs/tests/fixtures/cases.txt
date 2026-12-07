@@ -440,3 +440,27 @@
 {"args":{"kind":"bogus","local_hour":true,"prefs":{"notify_fail":false,"notify_stall":true,"notify_success":false,"quiet_hours":[0,23]}},"op":"allow_notice"}	{"error":"unknown notice kind: bogus","ok":false,"value":null}
 {"args":{"kind":"bogus","local_hour":null,"prefs":{"notify_fail":false,"notify_stall":true,"notify_success":false,"quiet_hours":[0,23]}},"op":"allow_notice"}	{"error":"unknown notice kind: bogus","ok":false,"value":null}
 {"args":{"kind":"bogus","local_hour":"9","prefs":{"notify_fail":false,"notify_stall":true,"notify_success":false,"quiet_hours":[0,23]}},"op":"allow_notice"}	{"error":"unknown notice kind: bogus","ok":false,"value":null}
+{"args":{"value":null},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":null}
+{"args":{"value":[]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":null}
+{"args":{"value":[22,6]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":[22,6]}
+{"args":{"value":[6,22]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":[6,22]}
+{"args":{"value":[5,5]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":[5,5]}
+{"args":{"value":[0,23]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":[0,23]}
+{"args":{"value":[24,1]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[1]},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":[1,2,3]},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":"22"},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":""},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":{"a":1}},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":5},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":5.0},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":true},"op":"parse_quiet_hours"}	{"error":"quiet_hours must be a pair of hours or empty","ok":false,"value":null}
+{"args":{"value":[true,3]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[5.0,3]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":["5",3]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[23,null]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[0,-1]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[25,1]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[-1,0]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[[1],2]},"op":"parse_quiet_hours"}	{"error":"quiet-hours endpoints and local hour must be integers 0..23","ok":false,"value":null}
+{"args":{"value":[8,17]},"op":"parse_quiet_hours"}	{"error":null,"ok":true,"value":[8,17]}

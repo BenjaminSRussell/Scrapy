@@ -94,6 +94,18 @@ def _as_hour(value: Any) -> int:
 
 
 def parse_quiet_hours(value: Any) -> tuple[int, int] | None:
+    """``None`` or a pair of local hours. Rust port when UTILS_RUST_JOB_NOTICE_PREFS is on (default off)."""
+    if rust_job_notice_prefs.enabled() and (value is None or isinstance(value, (list, tuple))):
+        try:
+            out = rust_job_notice_prefs.parse_quiet_hours(None if value is None else list(value))
+        except RuntimeError as exc:
+            logger.warning("[NOTICE_PREFS] Rust parse_quiet_hours unavailable, using Python: %s", exc)
+        else:
+            return None if out is None else (out[0], out[1])
+    return _parse_quiet_hours_py(value)
+
+
+def _parse_quiet_hours_py(value: Any) -> tuple[int, int] | None:
     """``None`` or a pair of local hours. An empty sequence is no window."""
     if value is None:
         return None

@@ -25,6 +25,10 @@ PREFS = [
 ]
 KINDS = ["fail", "success", "stall", "bogus"]
 VALID_HOURS = [0, 7, 8, 12, 17, 22, 23, 24, -1, True, None, "9"]
+PARSE_VALUES = [
+    None, [], [22, 6], [6, 22], [5, 5], [0, 23], [24, 1], [1], [1, 2, 3], "22", "", {"a": 1}, 5, 5.0,
+    True, [True, 3], [5.0, 3], ["5", 3], [23, None], [0, -1], [25, 1], [-1, 0], [[1], 2], [8, 17],
+]
 
 
 def canon(obj):
@@ -70,6 +74,10 @@ def main():
                 )
                 resp = respond(lambda: jn._allow_notice_py(kind, prefs, hour))
                 lines.append(canon(req) + "\t" + canon(resp))
+    for value in PARSE_VALUES:
+        req = {"op": "parse_quiet_hours", "args": {"value": value}}
+        resp = respond(lambda: jn._parse_quiet_hours_py(value))
+        lines.append(canon(req) + "	" + canon(resp))
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "cases.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(len(lines), "job notice prefs cases")

@@ -60,5 +60,9 @@ def hour_in_quiet_window(local_hour: Any, quiet_hours: list[int] | None) -> bool
     return bool(_value("hour_in_quiet_window", {"local_hour": local_hour, "quiet_hours": quiet_hours}))
 
 
+def parse_quiet_hours(value: Any) -> Any:
+    return _value("parse_quiet_hours", {"value": value})
+
+
 def allow_notice(kind: str, prefs: dict[str, Any], local_hour: Any) -> bool:
     return bool(_value("allow_notice", {"kind": kind, "prefs": prefs, "local_hour": local_hour}))
