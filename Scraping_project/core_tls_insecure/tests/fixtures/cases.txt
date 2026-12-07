@@ -1,0 +1,14 @@
+{"args":{"value":null},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"1"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"0"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":""},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"true"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"yes"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":" 1"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"1 "},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"01"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"TRUE"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"1\n"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"None"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"2"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"-1"},"op":"insecure_enabled"}	{"error":null,"ok":true,"value":false}
