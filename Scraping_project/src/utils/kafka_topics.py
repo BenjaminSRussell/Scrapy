@@ -25,6 +25,8 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from src.utils import rust_kafka_topic_name
+
 logger = logging.getLogger(__name__)
 
 # Logical topics every deployment needs, and the producer of each.
@@ -51,8 +53,17 @@ class TopicSpec:
 
 
 def topic_name(cfg: Any, logical: str) -> str:
-    """Kafka topic name for a logical topic, from ``kafka.topics``."""
+    """Kafka topic name for a logical topic, from ``kafka.topics``. Rust port when UTILS_RUST_KAFKA_TOPIC_NAME is on."""
     value = cfg.get(f"kafka.topics.{logical}") if cfg is not None else None
+    if rust_kafka_topic_name.enabled() and (value is None or isinstance(value, str)):
+        try:
+            return rust_kafka_topic_name.topic_name(value, logical)
+        except RuntimeError as exc:
+            logger.warning("[KAFKA_TOPICS] Rust topic_name unavailable, using Python: %s", exc)
+    return _topic_name_py(value, logical)
+
+
+def _topic_name_py(value: Any, logical: str) -> str:
     return str(value or DEFAULT_TOPIC_NAMES[logical])
 
 

@@ -1,0 +1,60 @@
+{"args":{"logical":"scraped_items","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items"}
+{"args":{"logical":"dead_letter","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items-dlq"}
+{"args":{"logical":"validation_failures","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"validation_failures"}
+{"args":{"logical":"unknown","value":null},"op":"topic_name"}	{"error":"'unknown'","ok":false,"value":null}
+{"args":{"logical":"","value":null},"op":"topic_name"}	{"error":"''","ok":false,"value":null}
+{"args":{"logical":"Scraped_Items","value":null},"op":"topic_name"}	{"error":"'Scraped_Items'","ok":false,"value":null}
+{"args":{"logical":"scraped_items","value":""},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items"}
+{"args":{"logical":"dead_letter","value":""},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items-dlq"}
+{"args":{"logical":"validation_failures","value":""},"op":"topic_name"}	{"error":null,"ok":true,"value":"validation_failures"}
+{"args":{"logical":"unknown","value":""},"op":"topic_name"}	{"error":"'unknown'","ok":false,"value":null}
+{"args":{"logical":"","value":""},"op":"topic_name"}	{"error":"''","ok":false,"value":null}
+{"args":{"logical":"Scraped_Items","value":""},"op":"topic_name"}	{"error":"'Scraped_Items'","ok":false,"value":null}
+{"args":{"logical":"scraped_items","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"dead_letter","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"validation_failures","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"unknown","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"Scraped_Items","value":" "},"op":"topic_name"}	{"error":null,"ok":true,"value":" "}
+{"args":{"logical":"scraped_items","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"dead_letter","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"validation_failures","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"unknown","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"Scraped_Items","value":"custom-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"custom-topic"}
+{"args":{"logical":"scraped_items","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"dead_letter","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"validation_failures","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"unknown","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"Scraped_Items","value":"a.b_c"},"op":"topic_name"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"logical":"scraped_items","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"dead_letter","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"validation_failures","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"unknown","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"Scraped_Items","value":"\u00fcn\u00efcode-topic"},"op":"topic_name"}	{"error":null,"ok":true,"value":"\u00fcn\u00efcode-topic"}
+{"args":{"logical":"scraped_items","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"dead_letter","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"validation_failures","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"unknown","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"Scraped_Items","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"topic_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"logical":"scraped_items","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"dead_letter","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"validation_failures","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"unknown","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"Scraped_Items","value":"  spaced  "},"op":"topic_name"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"logical":"scraped_items","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"dead_letter","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"validation_failures","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"unknown","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"Scraped_Items","value":"0"},"op":"topic_name"}	{"error":null,"ok":true,"value":"0"}
+{"args":{"logical":"scraped_items","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items"}
+{"args":{"logical":"dead_letter","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"scraped-items-dlq"}
+{"args":{"logical":"validation_failures","value":null},"op":"topic_name"}	{"error":null,"ok":true,"value":"validation_failures"}
+{"args":{"logical":"unknown","value":null},"op":"topic_name"}	{"error":"'unknown'","ok":false,"value":null}
+{"args":{"logical":"","value":null},"op":"topic_name"}	{"error":"''","ok":false,"value":null}
+{"args":{"logical":"Scraped_Items","value":null},"op":"topic_name"}	{"error":"'Scraped_Items'","ok":false,"value":null}
