@@ -10,6 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from src.core.config import stage2_quality_thresholds
+from src.stage2 import rust_events
 from src.stage2.people_directory import extract_people
 from src.utils.delta import get_delta
 from src.utils.feature_flags import get_bool
@@ -59,6 +60,11 @@ def events_json_field(html: str) -> str | None:
     """
     if not _event_extract_enabled():
         return None
+    if rust_events.enabled():
+        try:
+            return rust_events.events_json(html)
+        except RuntimeError as exc:
+            logger.warning("stage2 rust events unavailable, using Python: %s", exc)
     return json.dumps(extract_event_stubs(html), separators=(",", ":"), ensure_ascii=False)
 
 

@@ -1,0 +1,20 @@
+[package]
+name = "stage2_events"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the stage 2 schema.org / h-event extractor (src/stage2/intelligent_analyzer.py)"
+publish = false
+
+[lib]
+name = "stage2_events"
+path = "src/lib.rs"
+
+[[bin]]
+name = "stage2_events"
+path = "src/bin/stage2_events.rs"
+
+[dependencies]
+scraper = "0.20"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[workspace]
