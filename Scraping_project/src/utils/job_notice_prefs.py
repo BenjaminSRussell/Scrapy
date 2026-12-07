@@ -14,8 +14,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import logging
 from datetime import datetime
 from typing import Any, Literal
+
+from src.utils import rust_job_notice_prefs
+
+logger = logging.getLogger(__name__)
 
 NoticeKind = Literal["fail", "success", "stall"]
 
@@ -139,7 +144,24 @@ def store_notice_prefs(metadata: dict[str, Any], prefs: NoticePrefs | None = Non
     return metadata
 
 
+def _plain_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def hour_in_quiet_window(local_hour: int, quiet_hours: tuple[int, int] | None) -> bool:
+    """True when ``local_hour`` falls inside a set window. Rust port when UTILS_RUST_JOB_NOTICE_PREFS is on."""
+    if rust_job_notice_prefs.enabled() and (quiet_hours is None or (
+        isinstance(quiet_hours, tuple) and len(quiet_hours) == 2 and all(_plain_int(h) for h in quiet_hours)
+    )):
+        quiet = None if quiet_hours is None else [quiet_hours[0], quiet_hours[1]]
+        try:
+            return rust_job_notice_prefs.hour_in_quiet_window(local_hour, quiet)
+        except RuntimeError as exc:
+            logger.warning("[NOTICE_PREFS] Rust hour_in_quiet_window unavailable, using Python: %s", exc)
+    return _hour_in_quiet_window_py(local_hour, quiet_hours)
+
+
+def _hour_in_quiet_window_py(local_hour: int, quiet_hours: tuple[int, int] | None) -> bool:
     """True when ``local_hour`` falls inside a set window. Empty windows match nothing."""
     if quiet_hours is None:
         return False
@@ -166,6 +188,27 @@ def local_hour_of(when: datetime) -> int:
 
 
 def allow_notice(kind: str, prefs: NoticePrefs, local_hour: int) -> bool:
+    """Return True when this event should be delivered. Rust port when UTILS_RUST_JOB_NOTICE_PREFS is on."""
+    if kind not in _KINDS:
+        raise ValueError(f"unknown notice kind: {kind}")
+    if not isinstance(prefs, NoticePrefs):
+        raise ValueError("prefs must be NoticePrefs")
+    if rust_job_notice_prefs.enabled():
+        quiet = None if prefs.quiet_hours is None else [prefs.quiet_hours[0], prefs.quiet_hours[1]]
+        payload = {
+            "notify_fail": prefs.notify_fail,
+            "notify_success": prefs.notify_success,
+            "notify_stall": prefs.notify_stall,
+            "quiet_hours": quiet,
+        }
+        try:
+            return rust_job_notice_prefs.allow_notice(kind, payload, local_hour)
+        except RuntimeError as exc:
+            logger.warning("[NOTICE_PREFS] Rust allow_notice unavailable, using Python: %s", exc)
+    return _allow_notice_py(kind, prefs, local_hour)
+
+
+def _allow_notice_py(kind: str, prefs: NoticePrefs, local_hour: int) -> bool:
     """Return True when this event should be delivered.
 
     Drops a success event when success is off. Drops any event whose local

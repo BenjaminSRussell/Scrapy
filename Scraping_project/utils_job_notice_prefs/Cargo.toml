@@ -1,0 +1,15 @@
+[package]
+name = "utils_job_notice_prefs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of hour_in_quiet_window and allow_notice in src/utils/job_notice_prefs.py (#notice prefs)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_job_notice_prefs"
+path = "src/bin/utils_job_notice_prefs.rs"
+
+[workspace]
