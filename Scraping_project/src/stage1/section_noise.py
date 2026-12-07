@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qsl, urlparse
 
+from src.stage1 import rust_section_noise
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -63,6 +65,15 @@ def section_of(url: str) -> str:
 
 
 def looks_like_trap(url: str) -> bool:
+    if rust_section_noise.enabled():
+        try:
+            return bool(rust_section_noise.classify_many([url])[0]["trap"])
+        except RuntimeError as exc:
+            logger.debug(f"[NOISE] rust trap check unavailable, using Python: {exc}")
+    return _looks_like_trap_py(url)
+
+
+def _looks_like_trap_py(url: str) -> bool:
     parsed = urlparse(url)
     path = parsed.path.lower()
     if _DATED_PATH.search(path):

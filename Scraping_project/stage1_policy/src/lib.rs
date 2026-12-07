@@ -3,6 +3,8 @@
 //! Inputs are the raw Content-Type header bytes (or None) and the response body.
 //! Header bytes are decoded as latin-1, as Python does for bytes headers.
 
+pub mod section_noise;
+
 pub const HTML_MEDIA_TYPES: [&str; 2] = ["text/html", "application/xhtml+xml"];
 const BINARY_MAGIC: [&[u8]; 12] = [
     b"%PDF-",
