@@ -21,6 +21,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
+from src.core import rust_crawl_quota
+
 logger = logging.getLogger(__name__)
 
 # Same shape as a site/tenant id (#191). Not a URL, job id, or host.
@@ -236,6 +238,38 @@ def resolve_crawl_profile(
     )
 
 
+def _admission_decision_py(
+    job_cap: int | None, active: int, url_cap: int | None, used: int, urls: int | None
+) -> dict[str, Any]:
+    """Pure admission rules: error is None or concurrent_jobs / urls_unbounded / urls_over."""
+    if job_cap is not None and active + 1 > job_cap:
+        return {"error": "concurrent_jobs", "holds_slot": False, "charged": 0}
+    if url_cap is not None and urls is None:
+        return {"error": "urls_unbounded", "holds_slot": False, "charged": 0}
+    if url_cap is not None and urls is not None and used + urls > url_cap:
+        return {"error": "urls_over", "holds_slot": False, "charged": 0}
+    # A null cap is not recorded: holds_slot is false when max_concurrent_jobs is null.
+    return {"error": None, "holds_slot": job_cap is not None, "charged": urls if url_cap is not None and urls else 0}
+
+
+def _admission_decision(
+    job_cap: int | None, active: int, url_cap: int | None, used: int, urls: int | None
+) -> dict[str, Any]:
+    """``_admission_decision_py``, or the Rust port when UTILS_RUST_CRAWL_QUOTA is on (default off)."""
+    plain = all(v is None or (isinstance(v, int) and not isinstance(v, bool)) for v in (job_cap, url_cap, urls))
+    if rust_crawl_quota.enabled() and plain:
+        try:
+            out = rust_crawl_quota.decide(job_cap, active, url_cap, used, urls)
+        except RuntimeError as exc:
+            logger.warning("[CRAWL_QUOTA] Rust decide unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                value = out["value"]
+                return {"error": None, "holds_slot": bool(value["holds_slot"]), "charged": int(value["charged"])}
+            return {"error": str(out.get("error")), "holds_slot": False, "charged": 0}
+    return _admission_decision_py(job_cap, active, url_cap, used, urls)
+
+
 def admit_job(
     profile: CrawlProfile,
     urls: int | None,
@@ -254,7 +288,11 @@ def admit_job(
     with _LOCK:
         active = _ACTIVE.get(profile.profile_id, 0)
         job_cap = profile.max_concurrent_jobs
-        if job_cap is not None and active + 1 > job_cap:
+        used = _URLS.get((profile.profile_id, day), 0)
+        url_cap = profile.max_urls_per_day
+        decision = _admission_decision(job_cap, active, url_cap, used, urls)
+        error = decision["error"]
+        if error == "concurrent_jobs":
             _mark_exceeded(profile.profile_id, REASON_CONCURRENT_JOBS)
             raise QuotaExceededError(
                 profile.profile_id,
@@ -267,9 +305,7 @@ def admit_job(
                 ),
                 requested=urls,
             )
-        used = _URLS.get((profile.profile_id, day), 0)
-        url_cap = profile.max_urls_per_day
-        if url_cap is not None and urls is None:
+        if error == "urls_unbounded":
             _mark_exceeded(profile.profile_id, REASON_URLS_PER_DAY)
             raise QuotaExceededError(
                 profile.profile_id,
@@ -283,7 +319,7 @@ def admit_job(
                 ),
                 requested=None,
             )
-        if url_cap is not None and urls is not None and used + urls > url_cap:
+        if error == "urls_over":
             _mark_exceeded(profile.profile_id, REASON_URLS_PER_DAY)
             raise QuotaExceededError(
                 profile.profile_id,
@@ -299,8 +335,8 @@ def admit_job(
             )
         # A null cap is not recorded. Charging it would make a later numeric
         # cap on the same profile id count runs that were uncapped.
-        holds_slot = job_cap is not None
-        charged = urls if url_cap is not None and urls else 0
+        holds_slot = decision["holds_slot"]
+        charged = decision["charged"]
         if holds_slot:
             _ACTIVE[profile.profile_id] = active + 1
         if charged:
