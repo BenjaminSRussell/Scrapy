@@ -21,6 +21,8 @@ from src.core.exceptions import (
     RateLimitError,
 )
 
+from src.utils import rust_retry_statuses
+
 logger = logging.getLogger(__name__)
 
 T = TypeVar('T')
@@ -504,6 +506,22 @@ def _as_statuses(value: Any) -> Optional[frozenset[int]]:
 
 
 def ensure_retryable_statuses(codes: Any, *, fallback: Optional[frozenset[int]] = None) -> frozenset[int]:
+    """Status set that always includes 429 and 503 (#215). Rust port when UTILS_RUST_RETRY_STATUSES is on (default off)."""
+    if fallback is None and rust_retry_statuses.enabled() and _plain_int_list_or_none(codes):
+        try:
+            return frozenset(rust_retry_statuses.ensure_statuses(codes))
+        except RuntimeError as exc:
+            logger.warning("[RETRY] Rust ensure_retryable_statuses unavailable, using Python: %s", exc)
+    return _ensure_retryable_statuses_py(codes, fallback=fallback)
+
+
+def _plain_int_list_or_none(codes: Any) -> bool:
+    if codes is None:
+        return True
+    return isinstance(codes, list) and all(isinstance(c, int) and not isinstance(c, bool) for c in codes)
+
+
+def _ensure_retryable_statuses_py(codes: Any, *, fallback: Optional[frozenset[int]] = None) -> frozenset[int]:
     """Status set that always includes 429 and 503 (#215)."""
     parsed = _as_statuses(codes)
     if parsed is None:

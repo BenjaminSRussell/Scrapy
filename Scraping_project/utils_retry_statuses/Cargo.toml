@@ -1,0 +1,15 @@
+[package]
+name = "utils_retry_statuses"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of ensure_retryable_statuses (no fallback) in src/utils/retry.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_retry_statuses"
+path = "src/bin/utils_retry_statuses.rs"
+
+[workspace]
