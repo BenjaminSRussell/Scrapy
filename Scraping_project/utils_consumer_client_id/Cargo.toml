@@ -1,0 +1,15 @@
+[package]
+name = "utils_consumer_client_id"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of client_id_for_group in src/utils/kafka_consumer_groups.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_consumer_client_id"
+path = "src/bin/utils_consumer_client_id.rs"
+
+[workspace]

@@ -1,0 +1,99 @@
+{"args":{"group_id":"g","suffix":"1"},"op":"client_id"}	{"error":null,"ok":true,"value":"g-1"}
+{"args":{"group_id":"g","suffix":"pid42"},"op":"client_id"}	{"error":null,"ok":true,"value":"g-pid42"}
+{"args":{"group_id":"g","suffix":""},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"g","suffix":"a-b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"g","suffix":" "},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"g","suffix":"x y"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"g","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":null,"ok":true,"value":"g-\u00fcn\u00ef"}
+{"args":{"group_id":"g","suffix":"7"},"op":"client_id"}	{"error":null,"ok":true,"value":"g-7"}
+{"args":{"group_id":"g","suffix":"a\u2003b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"group-1","suffix":"1"},"op":"client_id"}	{"error":null,"ok":true,"value":"group-1-1"}
+{"args":{"group_id":"group-1","suffix":"pid42"},"op":"client_id"}	{"error":null,"ok":true,"value":"group-1-pid42"}
+{"args":{"group_id":"group-1","suffix":""},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"group-1","suffix":"a-b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"group-1","suffix":" "},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"group-1","suffix":"x y"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"group-1","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":null,"ok":true,"value":"group-1-\u00fcn\u00ef"}
+{"args":{"group_id":"group-1","suffix":"7"},"op":"client_id"}	{"error":null,"ok":true,"value":"group-1-7"}
+{"args":{"group_id":"group-1","suffix":"a\u2003b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":" ","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a b","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"x\ty","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"1"},"op":"client_id"}	{"error":null,"ok":true,"value":"\u00fcn\u00ef-1"}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"pid42"},"op":"client_id"}	{"error":null,"ok":true,"value":"\u00fcn\u00ef-pid42"}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":""},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"a-b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":" "},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"x y"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":null,"ok":true,"value":"\u00fcn\u00ef-\u00fcn\u00ef"}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"7"},"op":"client_id"}	{"error":null,"ok":true,"value":"\u00fcn\u00ef-7"}
+{"args":{"group_id":"\u00fcn\u00ef","suffix":"a\u2003b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u001cb","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"1"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"pid42"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":""},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"a-b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":" "},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"x y"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"7"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"a\u00a0b","suffix":"a\u2003b"},"op":"client_id"}	{"error":"group id must be non-empty and have no whitespace","ok":false,"value":null}
+{"args":{"group_id":"grp","suffix":"1"},"op":"client_id"}	{"error":null,"ok":true,"value":"grp-1"}
+{"args":{"group_id":"grp","suffix":"pid42"},"op":"client_id"}	{"error":null,"ok":true,"value":"grp-pid42"}
+{"args":{"group_id":"grp","suffix":""},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"grp","suffix":"a-b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"grp","suffix":" "},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"grp","suffix":"x y"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"grp","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":null,"ok":true,"value":"grp-\u00fcn\u00ef"}
+{"args":{"group_id":"grp","suffix":"7"},"op":"client_id"}	{"error":null,"ok":true,"value":"grp-7"}
+{"args":{"group_id":"grp","suffix":"a\u2003b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a.b_c","suffix":"1"},"op":"client_id"}	{"error":null,"ok":true,"value":"a.b_c-1"}
+{"args":{"group_id":"a.b_c","suffix":"pid42"},"op":"client_id"}	{"error":null,"ok":true,"value":"a.b_c-pid42"}
+{"args":{"group_id":"a.b_c","suffix":""},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a.b_c","suffix":"a-b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a.b_c","suffix":" "},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a.b_c","suffix":"x y"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
+{"args":{"group_id":"a.b_c","suffix":"\u00fcn\u00ef"},"op":"client_id"}	{"error":null,"ok":true,"value":"a.b_c-\u00fcn\u00ef"}
+{"args":{"group_id":"a.b_c","suffix":"7"},"op":"client_id"}	{"error":null,"ok":true,"value":"a.b_c-7"}
+{"args":{"group_id":"a.b_c","suffix":"a\u2003b"},"op":"client_id"}	{"error":"client.id suffix must be one hyphen-free segment","ok":false,"value":null}
