@@ -1,0 +1,15 @@
+[package]
+name = "utils_feature_flags"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of parse_bool in src/utils/feature_flags.py (#304)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_feature_flags"
+path = "src/bin/utils_feature_flags.rs"
+
+[workspace]
