@@ -1,0 +1,15 @@
+[package]
+name = "core_timeutil"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the UTC ISO-8601 formatting in src/core/timeutil.py (clock injected by the caller)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "core_timeutil"
+path = "src/bin/core_timeutil.rs"
+
+[workspace]

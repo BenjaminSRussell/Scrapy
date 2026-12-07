@@ -1,0 +1,15 @@
+{"args":{"day":7,"hour":22,"microsecond":123456,"minute":30,"month":10,"second":0,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-10-07T22:30:00.123456Z"}
+{"args":{"day":1,"hour":0,"microsecond":0,"minute":0,"month":1,"second":0,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-01-01T00:00:00Z"}
+{"args":{"day":1,"hour":0,"microsecond":0,"minute":0,"month":1,"second":0,"year":1},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"0001-01-01T00:00:00Z"}
+{"args":{"day":31,"hour":23,"microsecond":999999,"minute":59,"month":12,"second":59,"year":9999},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"9999-12-31T23:59:59.999999Z"}
+{"args":{"day":29,"hour":12,"microsecond":1,"minute":0,"month":2,"second":0,"year":2000},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2000-02-29T12:00:00.000001Z"}
+{"args":{"day":15,"hour":8,"microsecond":500,"minute":5,"month":6,"second":3,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-06-15T08:05:03.000500Z"}
+{"args":{"day":1,"hour":0,"microsecond":0,"minute":0,"month":1,"second":0,"year":1970},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"1970-01-01T00:00:00Z"}
+{"args":{"day":31,"hour":23,"microsecond":0,"minute":59,"month":12,"second":59,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-12-31T23:59:59Z"}
+{"args":{"day":4,"hour":5,"microsecond":8,"minute":6,"month":3,"second":7,"year":999},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"0999-03-04T05:06:07.000008Z"}
+{"args":{"day":4,"hour":0,"microsecond":100000,"minute":0,"month":7,"second":0,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-07-04T00:00:00.100000Z"}
+{"args":{"day":31,"hour":12,"microsecond":1000,"minute":30,"month":12,"second":45,"year":1999},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"1999-12-31T12:30:45.001000Z"}
+{"args":{"day":19,"hour":3,"microsecond":0,"minute":14,"month":1,"second":8,"year":2038},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2038-01-19T03:14:08Z"}
+{"args":{"day":8,"hour":1,"microsecond":999999,"minute":59,"month":3,"second":59,"year":2026},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2026-03-08T01:59:59.999999Z"}
+{"args":{"day":7,"hour":6,"microsecond":5,"minute":0,"month":11,"second":0,"year":2027},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"2027-11-07T06:00:00.000005Z"}
+{"args":{"day":1,"hour":1,"microsecond":1,"minute":1,"month":1,"second":1,"year":9999},"op":"format_utc_iso"}	{"error":null,"ok":true,"value":"9999-01-01T01:01:01.000001Z"}
