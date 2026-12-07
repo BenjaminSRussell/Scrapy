@@ -4,79 +4,86 @@
 Open GitHub issues whose titles start with `[P1]`, `[P2]`, `[P3]`, or `[P4]`.
 The build order stays in [ROADMAP.md](ROADMAP.md). This page is only the live backlog.
 
-Generated: 2026-10-14T20:20:00Z
-Open items: 413
+Generated: 2026-12-07T19:37:05Z
+Open items: 291
 
-Tracker: <https://github.com/BenjaminSRussell/scrapy/issues>
+Tracker: <https://github.com/BenjaminSRussell/Scrapy/issues>
 
 ## P1
 
 Correctness and trustworthy glass.
 
-47 open.
+57 open.
 
-- [#404](https://github.com/BenjaminSRussell/Scrapy/issues/404) \[P1\] Guided first-run wizard after python start.py
 - [#405](https://github.com/BenjaminSRussell/Scrapy/issues/405) \[P1\] Seed URL upload UX in Control Center &#40;CSV/paste&#41;
 - [#411](https://github.com/BenjaminSRussell/Scrapy/issues/411) \[P1\] Crawl job create/start/stop from Control Center
-- [#412](https://github.com/BenjaminSRussell/Scrapy/issues/412) \[P1\] Live job progress panel &#40;URLs/min, queue depth, stage counts&#41;
 - [#418](https://github.com/BenjaminSRussell/Scrapy/issues/418) \[P1\] One-click export of stage summaries to CSV/JSON
 - [#420](https://github.com/BenjaminSRussell/Scrapy/issues/420) \[P1\] Site profile: save domain allowlist + crawl politeness presets
-- [#426](https://github.com/BenjaminSRussell/Scrapy/issues/426) \[P1\] Alert destination: Slack/webhook for crawl job failure
 - [#427](https://github.com/BenjaminSRussell/Scrapy/issues/427) \[P1\] Onboarding checklist page &#40;Docker, seeds, first crawl, dashboard&#41;
 - [#430](https://github.com/BenjaminSRussell/Scrapy/issues/430) \[P1\] Pause/resume active crawl with durable frontier checkpoint UX
-- [#431](https://github.com/BenjaminSRussell/Scrapy/issues/431) \[P1\] Seed set library: name, version, and reuse across jobs
 - [#432](https://github.com/BenjaminSRussell/Scrapy/issues/432) \[P1\] Crawl template gallery: news, docs portal, SPA, sitemap-heavy
 - [#435](https://github.com/BenjaminSRussell/Scrapy/issues/435) \[P1\] Job run history timeline in Control Center
 - [#436](https://github.com/BenjaminSRussell/Scrapy/issues/436) \[P1\] Health strip: Redis/Postgres/Delta/Kafka/Grafana status chips
 - [#437](https://github.com/BenjaminSRussell/Scrapy/issues/437) \[P1\] Sample demo crawl button &#40;safe public demo URLs&#41;
 - [#443](https://github.com/BenjaminSRussell/Scrapy/issues/443) \[P1\] Implement src/utils/health_check.py and expose /healthz for workers
-- [#446](https://github.com/BenjaminSRussell/Scrapy/issues/446) \[P1\] Operator runbook links from every job error state
 - [#447](https://github.com/BenjaminSRussell/Scrapy/issues/447) \[P1\] Stage toggle matrix: enable/disable stage2/3/4 per job
 - [#448](https://github.com/BenjaminSRussell/Scrapy/issues/448) \[P1\] Domain allow/deny list editor with live validation
-- [#453](https://github.com/BenjaminSRussell/Scrapy/issues/453) \[P1\] Queue depth warning banner before starting large seed sets
 - [#454](https://github.com/BenjaminSRussell/Scrapy/issues/454) \[P1\] Post-crawl quality scorecard &#40;success rate, dedup, JS %, content score&#41;
 - [#459](https://github.com/BenjaminSRussell/Scrapy/issues/459) \[P1\] Sitemap-first job mode from UI &#40;use sitemap_parser&#41;
-- [#460](https://github.com/BenjaminSRussell/Scrapy/issues/460) \[P1\] JS-heavy crawl preset with Playwright resource budget UX
 - [#461](https://github.com/BenjaminSRussell/Scrapy/issues/461) \[P1\] Empty-state UX for brand-new installs &#40;no seeds, no jobs&#41;
 - [#475](https://github.com/BenjaminSRussell/Scrapy/issues/475) \[P1\] CLI+UI parity matrix doc generated from command list
 - [#477](https://github.com/BenjaminSRussell/Scrapy/issues/477) \[P1\] Soft delete / archive completed jobs &#40;keep lake data&#41;
 - [#479](https://github.com/BenjaminSRussell/Scrapy/issues/479) \[P1\] Honor If-Modified-Since / ETag on re-crawl of known URLs
 - [#502](https://github.com/BenjaminSRussell/Scrapy/issues/502) \[P1\] Dashboard dark mode with prefers-color-scheme + manual toggle
-- [#518](https://github.com/BenjaminSRussell/Scrapy/issues/518) \[P1\] Crawl-data-manager integration test with temp lake
 - [#525](https://github.com/BenjaminSRussell/Scrapy/issues/525) \[P1\] Align bot_name/uconn_scraper branding with sample-profile wording
 - [#527](https://github.com/BenjaminSRussell/Scrapy/issues/527) \[P1\] UI: Empty-state copy for charts with all-zero datasets
-- [#561](https://github.com/BenjaminSRussell/Scrapy/issues/561) \[P1\] Disk/inode fill on lake or log volume silently stops writes without SEV1
 - [#562](https://github.com/BenjaminSRussell/Scrapy/issues/562) \[P1\] Integrate rustmapper &#40;Rust-sitemap&#41; as Stage1 discovery backend feeding SeedManager
 - [#565](https://github.com/BenjaminSRussell/Scrapy/issues/565) \[P1\] Docker/deps: package rustmapper into Stage1 image &#40;not Stage2–4&#41;
-- [#569](https://github.com/BenjaminSRussell/Scrapy/issues/569) \[P1\] Seed thundering herd: mass reseed can overwhelm Redis and Stage1 simultaneously
 - [#574](https://github.com/BenjaminSRussell/Scrapy/issues/574) \[P1\] Map rustmapper JSONL output → SeedManager / Stage2 queue records
 - [#588](https://github.com/BenjaminSRussell/Scrapy/issues/588) \[P1\] Health-check flapping restarts workers mid-drain causing duplicate claims
 - [#645](https://github.com/BenjaminSRussell/Scrapy/issues/645) \[P1\] js_spider_queue filled by Scout but never drained by orchestrator
 - [#659](https://github.com/BenjaminSRussell/Scrapy/issues/659) \[P1\] Test&#40;contract&#41;: stage3→stage4 chunk handoff schema
 - [#664](https://github.com/BenjaminSRussell/Scrapy/issues/664) \[P1\] Test&#40;spiders&#41;: unicode/encoding edge cases in parse
-- [#667](https://github.com/BenjaminSRussell/Scrapy/issues/667) \[P1\] Test&#40;contract&#41;: stage1→stage2 URL record envelope version
 - [#668](https://github.com/BenjaminSRussell/Scrapy/issues/668) \[P1\] Test&#40;contract&#41;: stage2→stage3 summary payload required fields
 - [#685](https://github.com/BenjaminSRussell/Scrapy/issues/685) \[P1\] Test&#40;docker&#41;: entrypoint-smoke gate required on compose PRs
-- [#686](https://github.com/BenjaminSRussell/Scrapy/issues/686) \[P1\] Test&#40;replay&#41;: stage handoff from recorded fixture files
 - [#787](https://github.com/BenjaminSRussell/Scrapy/issues/787) \[P1\] Unify config.yml and settings.py crawl concurrency knobs
 - [#948](https://github.com/BenjaminSRussell/Scrapy/issues/948) \[P1\] Pipeline contracts: align config.yml tables/queues with worker read/write paths
 - [#960](https://github.com/BenjaminSRussell/Scrapy/issues/960) \[P1\] UI: Locale-aware number and time formatting throughout dashboard
 - [#979](https://github.com/BenjaminSRussell/Scrapy/issues/979) \[P1\] UI: Add connection details popover &#40;metrics URL, refresh interval&#41;
+- [#1510](https://github.com/BenjaminSRussell/Scrapy/issues/1510) \[P1\] Stage4: queue rows are acked 'completed' even when the summary write fails &#40;DeltaHelper.write returns False, never raises&#41;
+- [#1511](https://github.com/BenjaminSRussell/Scrapy/issues/1511) \[P1\] Stage3: MinHash fingerprint is persisted before the summary is durable, so a failed write drops the document forever
+- [#1512](https://github.com/BenjaminSRussell/Scrapy/issues/1512) \[P1\] Stage3/Stage4: no work claims, but Helm runs 2 Stage 3 replicas, so documents are summarized and appended twice
+- [#1513](https://github.com/BenjaminSRussell/Scrapy/issues/1513) \[P1\] Stage4: transient failures are retried forever with no attempt cap, backoff, or DLQ, so poison docs burn budget every cycle
+- [#1515](https://github.com/BenjaminSRussell/Scrapy/issues/1515) \[P1\] Stage4: unbounded document download and in-process Office parsing &#40;no size cap, zip-bomb exposure&#41;
+- [#1516](https://github.com/BenjaminSRussell/Scrapy/issues/1516) \[P1\] Stage2: content cache serves cached HTML without revalidation, so pages stay stale for up to the TTL
+- [#1519](https://github.com/BenjaminSRussell/Scrapy/issues/1519) \[P1\] Stage2: soft-ban cooldown and per-host limits are per-process and reset every poll, so politeness is not enforced
+- [#1528](https://github.com/BenjaminSRussell/Scrapy/issues/1528) \[P1\] Stage1 KafkaPipeline: produce retries call blocking 'poll&#40;&#41;' / 'time.sleep&#40;&#41;' on the Twisted reactor
+- [#1535](https://github.com/BenjaminSRussell/Scrapy/issues/1535) \[P1\] Legacy 'LargeDocProcessor.process_queue' overwrites the whole 'stage4_large_docs' table from a stale snapshot, dropping rows routed during the run
+- [#1554](https://github.com/BenjaminSRussell/Scrapy/issues/1554) \[P1\] Seed reset paths write 64-char raw-URL hashes and bypass SeedManager, breaking url_hash joins after --reset
+- [#1556](https://github.com/BenjaminSRussell/Scrapy/issues/1556) \[P1\] Stage 1 via PipelineOrchestrator replaces EXTENSIONS, so scrapy :9410 metrics and OTel never run in compose
+- [#1558](https://github.com/BenjaminSRussell/Scrapy/issues/1558) \[P1\] Compose 'dashboard' can't reach Prometheus or Redis: /api/metrics and /api/queues always fail
+- [#1565](https://github.com/BenjaminSRussell/Scrapy/issues/1565) \[P1\] DX: 'python cli.py drain' crashes with ImportError &#40;'drain_tables' does not exist in scripts/drain_lake.py&#41;
+- [#1566](https://github.com/BenjaminSRussell/Scrapy/issues/1566) \[P1\] DX: kafka-delta-ingest no longer compiles on main &#40;E0308 in offset-commit match, main.rs L683-L689&#41;
+- [#1568](https://github.com/BenjaminSRussell/Scrapy/issues/1568) \[P1\] DX: rebuild_env.sh deletes every Docker volume &#40;and image&#41; on the host whose name contains redis/postgres/grafana/…
+- [#1604](https://github.com/BenjaminSRussell/Scrapy/issues/1604) \[P1\] Stage 4 document fetcher skips SSRF, robots, User-Agent and kill-switch policy
+- [#1619](https://github.com/BenjaminSRussell/Scrapy/issues/1619) \[P1\] 'cli.py seeds add/disable' write a JSON registry the crawler never reads
+- [#1627](https://github.com/BenjaminSRussell/Scrapy/issues/1627) \[P1\] 'shutdown.py --purge-data' never deletes the Delta lake, yet says it does
+- [#1640](https://github.com/BenjaminSRussell/Scrapy/issues/1640) \[P1\] Scout seed expansion writes off-site, excluded and static URLs into 'seed_urls', and the next run fetches them all as start requests, bypassing offsite and dupe filters
+- [#1641](https://github.com/BenjaminSRussell/Scrapy/issues/1641) \[P1\] The streaming path carries no page content: Stage 1 emits no content items, and Kafka only receives offsite candidates that kafka-delta-ingest rejects
+- [#1648](https://github.com/BenjaminSRussell/Scrapy/issues/1648) \[P1\] Stage 2/3/4 continuous loops swallow every exception forever: log line only, fixed sleep, no metric, liveness stays green &#40;a Stage 4 pod missing ML deps retries every 30 s indefinitely&#41;
+- [#1652](https://github.com/BenjaminSRussell/Scrapy/issues/1652) \[P1\] Metrics exporter reads ~13 whole Delta tables into Python lists every 5 s &#40;twice for 4 of them&#41; and runs Redis 'KEYS' on a keyspace with one key per discovered URL
 
 ## P2
 
 Reliability and the same-origin shell.
 
-171 open.
+197 open.
 
-- [#378](https://github.com/BenjaminSRussell/Scrapy/issues/378) \[P2\] Wire HiddenURLExtractor findings into Stage2 with provenance tags
-- [#384](https://github.com/BenjaminSRussell/Scrapy/issues/384) \[P2\] UI: Drive stage Active/Running/Standby badges from live metrics
 - [#386](https://github.com/BenjaminSRussell/Scrapy/issues/386) \[P2\] Canonicalize query/fragment filtering for scout URL discovery
 - [#406](https://github.com/BenjaminSRussell/Scrapy/issues/406) \[P2\] Product: crawl job progress view with ETA
 - [#409](https://github.com/BenjaminSRussell/Scrapy/issues/409) \[P2\] OffsiteCandidatePipeline: review workflow and allowlist promotion
 - [#414](https://github.com/BenjaminSRussell/Scrapy/issues/414) \[P2\] Per-domain politeness profile store &#40;delay, concurrency, crawl-delay&#41;
 - [#416](https://github.com/BenjaminSRussell/Scrapy/issues/416) \[P2\] Change-detection: skip reprocessing when content hash unchanged
-- [#417](https://github.com/BenjaminSRussell/Scrapy/issues/417) \[P2\] Data: Soft-delete/tombstone contract for retracted URLs
 - [#421](https://github.com/BenjaminSRussell/Scrapy/issues/421) \[P2\] Export API: Parquet/CSV slices of stage2_page_analysis
 - [#423](https://github.com/BenjaminSRussell/Scrapy/issues/423) \[P2\] Kafka: Consumer rebalance timeouts unset for slow Delta flushes
 - [#463](https://github.com/BenjaminSRussell/Scrapy/issues/463) \[P2\] RecencyScoringPipeline: version and document the scoring formula
@@ -92,7 +99,6 @@ Reliability and the same-origin shell.
 - [#507](https://github.com/BenjaminSRussell/Scrapy/issues/507) \[P2\] Entity watchlist: alert when named entities appear in summaries
 - [#508](https://github.com/BenjaminSRussell/Scrapy/issues/508) \[P2\] Content language / locale filter on job create
 - [#510](https://github.com/BenjaminSRussell/Scrapy/issues/510) \[P2\] Drift detector UX: page content hash change rate
-- [#512](https://github.com/BenjaminSRussell/Scrapy/issues/512) \[P2\] Helm HPA: scale stage workers on Redis/Kafka queue depth
 - [#513](https://github.com/BenjaminSRussell/Scrapy/issues/513) \[P2\] Multi-user stub: local user switcher &#40;owner/operator/viewer&#41;
 - [#515](https://github.com/BenjaminSRussell/Scrapy/issues/515) \[P2\] Usage metering counters &#40;pages crawled, JS renders, export GB&#41;
 - [#516](https://github.com/BenjaminSRussell/Scrapy/issues/516) \[P2\] Audit log of operator actions &#40;start/stop/export/config&#41;
@@ -113,7 +119,6 @@ Reliability and the same-origin shell.
 - [#552](https://github.com/BenjaminSRussell/Scrapy/issues/552) \[P2\] Job notes / operator comments field
 - [#553](https://github.com/BenjaminSRussell/Scrapy/issues/553) \[P2\] Sample dataset pack download &#40;anonymized fixtures&#41;
 - [#554](https://github.com/BenjaminSRussell/Scrapy/issues/554) \[P2\] Language detection field on Stage2 analysis rows
-- [#556](https://github.com/BenjaminSRussell/Scrapy/issues/556) \[P2\] Keyboard shortcuts for start/stop/export
 - [#557](https://github.com/BenjaminSRussell/Scrapy/issues/557) \[P2\] Trafilatura/readability extraction option for main content
 - [#558](https://github.com/BenjaminSRussell/Scrapy/issues/558) \[P2\] Cookie jar persistence for deep_dive authenticated sections
 - [#559](https://github.com/BenjaminSRussell/Scrapy/issues/559) \[P2\] Maintenance mode banner &#40;block new jobs&#41;
@@ -122,7 +127,6 @@ Reliability and the same-origin shell.
 - [#566](https://github.com/BenjaminSRussell/Scrapy/issues/566) \[P2\] DX: Track large 'data/raw/uconn_urls.csv' via Git LFS &#40;or stop committing 13MB&#41;
 - [#572](https://github.com/BenjaminSRussell/Scrapy/issues/572) \[P2\] Config: expose rustmapper workers/timeout/seeding-strategy/data-dir/redis
 - [#575](https://github.com/BenjaminSRussell/Scrapy/issues/575) \[P2\] Data: Missing write-batch lineage and Change Data Feed
-- [#578](https://github.com/BenjaminSRussell/Scrapy/issues/578) \[P2\] docker-compose: monitoring-only profile
 - [#579](https://github.com/BenjaminSRussell/Scrapy/issues/579) \[P2\] UI&#40;perf&#41;: Avoid full activity-log innerHTML rebuild every event
 - [#580](https://github.com/BenjaminSRussell/Scrapy/issues/580) \[P2\] Cost estimator before start &#40;rough infra $ based on URL count&#41;
 - [#583](https://github.com/BenjaminSRussell/Scrapy/issues/583) \[P2\] PVC/disk alerts for Delta Lake volume
@@ -158,16 +162,12 @@ Reliability and the same-origin shell.
 - [#656](https://github.com/BenjaminSRussell/Scrapy/issues/656) \[P2\] Dashboard WebSocket/SSE live metrics push option
 - [#657](https://github.com/BenjaminSRussell/Scrapy/issues/657) \[P2\] Control Center audit log of operator actions
 - [#658](https://github.com/BenjaminSRussell/Scrapy/issues/658) \[P2\] API keys for Control Center control plane
-- [#665](https://github.com/BenjaminSRussell/Scrapy/issues/665) \[P2\] Future Standards &#40;CC&#41;: Cap metrics parse + DOM update under series flood
-- [#666](https://github.com/BenjaminSRussell/Scrapy/issues/666) \[P2\] Future Standards &#40;CC&#41;: Coalesce chart updates when metrics arrive faster than paint
 - [#695](https://github.com/BenjaminSRussell/Scrapy/issues/695) \[P2\] Test&#40;soak&#41;: 10min idle heartbeat with mocks
 - [#696](https://github.com/BenjaminSRussell/Scrapy/issues/696) \[P2\] Test&#40;delta&#41;: concurrent writers conflict handling
 - [#698](https://github.com/BenjaminSRussell/Scrapy/issues/698) \[P2\] Test&#40;kafka&#41;: consumer lag metric increments on stall
 - [#699](https://github.com/BenjaminSRussell/Scrapy/issues/699) \[P2\] Test&#40;redis&#41;: TTL expiry contract for crawl keys
 - [#700](https://github.com/BenjaminSRussell/Scrapy/issues/700) \[P2\] Test&#40;load&#41;: redis queue depth growth under burst seeds
 - [#701](https://github.com/BenjaminSRussell/Scrapy/issues/701) \[P2\] Test&#40;kafka&#41;: poison-pill message → DLQ path
-- [#712](https://github.com/BenjaminSRussell/Scrapy/issues/712) \[P2\] Future Standards &#40;CC&#41;: Cross-tab job action mutex &#40;start/stop/export&#41;
-- [#713](https://github.com/BenjaminSRussell/Scrapy/issues/713) \[P2\] Future Standards &#40;CC&#41;: Multi-tab BroadcastChannel so only one tab polls metrics
 - [#717](https://github.com/BenjaminSRussell/Scrapy/issues/717) \[P2\] Test&#40;middleware&#41;: download timeout vs retry interaction
 - [#719](https://github.com/BenjaminSRussell/Scrapy/issues/719) \[P2\] Test&#40;common&#41;: scoring_metrics monotonicity properties
 - [#720](https://github.com/BenjaminSRussell/Scrapy/issues/720) \[P2\] Test&#40;items&#41;: serializer round-trip stability
@@ -177,7 +177,6 @@ Reliability and the same-origin shell.
 - [#736](https://github.com/BenjaminSRussell/Scrapy/issues/736) \[P2\] Test&#40;clock&#41;: freeze time for scheduler/orchestrator windows
 - [#737](https://github.com/BenjaminSRussell/Scrapy/issues/737) \[P2\] Test&#40;stage1&#41;: robots.txt / crawl-delay respect unit
 - [#755](https://github.com/BenjaminSRussell/Scrapy/issues/755) \[P2\] Test&#40;monitoring&#41;: promtool check rules if present
-- [#766](https://github.com/BenjaminSRussell/Scrapy/issues/766) \[P2\] Future Standards &#40;CC&#41;: Flaky metrics: exponential backoff with jitter before resume cadence
 - [#798](https://github.com/BenjaminSRussell/Scrapy/issues/798) \[P2\] Structured dead-letter queue UI panel in Control Center
 - [#801](https://github.com/BenjaminSRussell/Scrapy/issues/801) \[P2\] Per-domain rate-limit override table in config
 - [#802](https://github.com/BenjaminSRussell/Scrapy/issues/802) \[P2\] Sitemap.xml discovery booster as first-class scout plugin
@@ -185,32 +184,12 @@ Reliability and the same-origin shell.
 - [#804](https://github.com/BenjaminSRussell/Scrapy/issues/804) \[P2\] Synthetic canary URL always-on for pipeline health
 - [#805](https://github.com/BenjaminSRussell/Scrapy/issues/805) \[P2\] Dashboard export button for current metrics snapshot JSON
 - [#807](https://github.com/BenjaminSRussell/Scrapy/issues/807) \[P2\] Replay: No Kafka offset rewind tooling for ingest re-drive
-- [#809](https://github.com/BenjaminSRussell/Scrapy/issues/809) \[P2\] Future Standards &#40;CC&#41;: Render partial job state without inventing missing stages
-- [#810](https://github.com/BenjaminSRussell/Scrapy/issues/810) \[P2\] Future Standards &#40;CC&#41;: Job state machine: starting/running/draining/partial/failed/complete
-- [#823](https://github.com/BenjaminSRussell/Scrapy/issues/823) \[P2\] Future Standards &#40;CC&#41;: Serve.py: connection backlog / keep-alive policy for CC static+proxy
-- [#824](https://github.com/BenjaminSRussell/Scrapy/issues/824) \[P2\] Future Standards &#40;CC&#41;: Reconnect storm: single-flight reconnect after network online event
 - [#825](https://github.com/BenjaminSRussell/Scrapy/issues/825) \[P2\] Data: Missing crawl_job_id on Kafka messages and Delta rows
 - [#834](https://github.com/BenjaminSRussell/Scrapy/issues/834) \[P2\] Replay: Unify file DLQ and Kafka DLQ into one poison catalog
-- [#836](https://github.com/BenjaminSRussell/Scrapy/issues/836) \[P2\] Future Standards &#40;CC&#41;: Rate calculations must use scrape-to-scrape Δt not wall clock alone
-- [#837](https://github.com/BenjaminSRussell/Scrapy/issues/837) \[P2\] Future Standards &#40;CC&#41;: Clock skew: never trust browser local clock for pipeline freshness alone
 - [#844](https://github.com/BenjaminSRussell/Scrapy/issues/844) \[P2\] Schema: Stage3/4 Delta tables lack typed write contracts
 - [#848](https://github.com/BenjaminSRussell/Scrapy/issues/848) \[P2\] Data: No backpressure from Delta write_queue to Scrapy/Kafka
-- [#854](https://github.com/BenjaminSRussell/Scrapy/issues/854) \[P2\] Future Standards &#40;CC&#41;: Activity feed virtualization / windowing beyond small cap
-- [#855](https://github.com/BenjaminSRussell/Scrapy/issues/855) \[P2\] Future Standards &#40;CC&#41;: Activity feed severity sampling under flood
-- [#864](https://github.com/BenjaminSRussell/Scrapy/issues/864) \[P2\] Future Standards &#40;CC&#41;: Mid-rollout split brain: refuse actions not supported by current flag set
-- [#865](https://github.com/BenjaminSRussell/Scrapy/issues/865) \[P2\] Future Standards &#40;CC&#41;: Feature-flag mid-rollout: CC must show flag revision + kill-switch state
-- [#871](https://github.com/BenjaminSRussell/Scrapy/issues/871) \[P2\] Future Standards &#40;CC&#41;: Schedule edit lock lease with heartbeat
-- [#872](https://github.com/BenjaminSRussell/Scrapy/issues/872) \[P2\] Future Standards &#40;CC&#41;: Concurrent schedule edits: optimistic concurrency token
 - [#873](https://github.com/BenjaminSRussell/Scrapy/issues/873) \[P2\] Schema: No column-rename migration path &#40;add-only evolution&#41;
-- [#879](https://github.com/BenjaminSRussell/Scrapy/issues/879) \[P2\] Future Standards &#40;CC&#41;: Honor 429 + Retry-After on metrics and future CC APIs
-- [#880](https://github.com/BenjaminSRussell/Scrapy/issues/880) \[P2\] Future Standards &#40;CC&#41;: Client-side token bucket aligned with serve.py limits
 - [#887](https://github.com/BenjaminSRussell/Scrapy/issues/887) \[P2\] Future Standards &#40;CC&#41;: Disable interval poll while push channel healthy
-- [#888](https://github.com/BenjaminSRussell/Scrapy/issues/888) \[P2\] Future Standards &#40;CC&#41;: Poll vs push: single source-of-truth arbitration layer
-- [#894](https://github.com/BenjaminSRussell/Scrapy/issues/894) \[P2\] Future Standards &#40;CC&#41;: Long-lived panel: Chart.js dataset disposal on tab hide/destroy
-- [#895](https://github.com/BenjaminSRussell/Scrapy/issues/895) \[P2\] Future Standards &#40;CC&#41;: Heap budget guardrail: warn when CC JS heap exceeds threshold
-- [#901](https://github.com/BenjaminSRussell/Scrapy/issues/901) \[P2\] Future Standards &#40;CC&#41;: CORS + credentials policy for future authenticated metrics proxy
-- [#904](https://github.com/BenjaminSRussell/Scrapy/issues/904) \[P2\] Future Standards &#40;CC&#41;: Idempotent UI action tokens for start/stop to survive double-click + retry
-- [#914](https://github.com/BenjaminSRussell/Scrapy/issues/914) \[P2\] rustmapper→Stage1: Partial sitemap success: inject what was parsed, mark remainder failed
 - [#915](https://github.com/BenjaminSRussell/Scrapy/issues/915) \[P2\] rustmapper→Stage1: Per-sitemap and global fetch timeouts into Stage1 handoff
 - [#916](https://github.com/BenjaminSRussell/Scrapy/issues/916) \[P2\] rustmapper→Stage1: Rate-limit / 429 backoff continuity from rustmapper into Stage1
 - [#917](https://github.com/BenjaminSRussell/Scrapy/issues/917) \[P2\] rustmapper→Stage1: Robots.txt + Sitemap: directive conflicts at Stage1 boundary
@@ -238,216 +217,115 @@ Reliability and the same-origin shell.
 - [#1005](https://github.com/BenjaminSRussell/Scrapy/issues/1005) \[P2\] UI: Service worker optional cache for shell assets &#40;offline read of last page&#41;
 - [#1012](https://github.com/BenjaminSRussell/Scrapy/issues/1012) \[P2\] UI: Performance budget — main-thread work per poll under 50ms
 - [#1013](https://github.com/BenjaminSRussell/Scrapy/issues/1013) \[P2\] UI: Performance budget — Time to first meaningful metrics under 2s locally
-- [#1020](https://github.com/BenjaminSRussell/Scrapy/issues/1020) \[P2\] UI: Relative metrics URL default with override query param
 - [#1039](https://github.com/BenjaminSRussell/Scrapy/issues/1039) \[P2\] UI: Content-Security-Policy meta/header compatible with local Chart.js
+- [#1518](https://github.com/BenjaminSRussell/Scrapy/issues/1518) \[P2\] Stage2: Retry-After handling ignores HTTP-dates, clamps to the backoff cap, and drops the value on queue retries
+- [#1520](https://github.com/BenjaminSRussell/Scrapy/issues/1520) \[P2\] Stage2: crawl budget is charged once per URL, not per HTTP request, and Stage 2 never charges bytes
+- [#1521](https://github.com/BenjaminSRussell/Scrapy/issues/1521) \[P2\] Stage2: retry count comes from lifetime 'stage2_errors' history &#40;full scan, never reset&#41;, so replays and re-crawls get one attempt
+- [#1522](https://github.com/BenjaminSRussell/Scrapy/issues/1522) \[P2\] Stage2: Stage 4 handoff for massive HTML is fire-and-forget, so a failed route is swallowed and the URL is still acked
+- [#1523](https://github.com/BenjaminSRussell/Scrapy/issues/1523) \[P2\] Stage2: BeautifulSoup parsing runs on the event-loop thread and stalls all concurrent fetches
+- [#1524](https://github.com/BenjaminSRussell/Scrapy/issues/1524) \[P2\] Stage2: lease refresh is GET-then-EXPIRE &#40;not atomic&#41; with a non-NX SET fallback, so two replicas can hold one batch
+- [#1526](https://github.com/BenjaminSRussell/Scrapy/issues/1526) \[P2\] Stage1: discovery dedup hashes the raw URL rather than the canonical one, so URL variants each get claimed and enqueued
+- [#1527](https://github.com/BenjaminSRussell/Scrapy/issues/1527) \[P2\] Stage1 scout: URLs are claimed in Redis before the noise filter drops them, so skipped URLs stay blocked for 7 days
+- [#1529](https://github.com/BenjaminSRussell/Scrapy/issues/1529) \[P2\] Lakehouse: 'replay_spilled_writes' has no lock, replays overwrite-mode batches, aborts on one corrupt line, and has no CLI
+- [#1531](https://github.com/BenjaminSRussell/Scrapy/issues/1531) \[P2\] Circuit breaker: half-open admits unlimited concurrent calls, so a recovering host is hit with a full burst
+- [#1532](https://github.com/BenjaminSRussell/Scrapy/issues/1532) \[P2\] Stage 2/3/4 workers read whole Delta tables on every poll &#40;queue, analysis, summaries&#41;, so poll cost grows with history
+- [#1533](https://github.com/BenjaminSRussell/Scrapy/issues/1533) \[P2\] Re-crawled pages with changed content are never re-summarized &#40;Stage 3/4 key 'processed' on url_hash only&#41;
+- [#1538](https://github.com/BenjaminSRussell/Scrapy/issues/1538) \[P2\] DLQ: failed 'add&#40;&#41;' is silent and Stage 2 marks the URL 'failed' anyway, so permanently failed URLs can vanish; 'list' parses every file
+- [#1560](https://github.com/BenjaminSRussell/Scrapy/issues/1560) \[P2\] 'cli.py pipeline' ignores Stage 1 failures and still logs 'Pipeline Complete'
+- [#1562](https://github.com/BenjaminSRussell/Scrapy/issues/1562) \[P2\] 'cli.py health' and 'cli.py validate' exit 0 on any failure; health checks only Delta tables, and validate reads whole tables to say "Schema appears valid"
+- [#1563](https://github.com/BenjaminSRussell/Scrapy/issues/1563) \[P2\] 'cli.py export --table &lt;name&gt;' crashes with the default '--output exports'
+- [#1569](https://github.com/BenjaminSRussell/Scrapy/issues/1569) \[P2\] DX: scripts/update_grafana_dashboard.py and update_dashboard*.py rewrite tracked dashboards on any invocation &#40;even '--help'&#41; and are not idempotent
+- [#1570](https://github.com/BenjaminSRussell/Scrapy/issues/1570) \[P2\] DX: 'start.py --env k8s' deploys to namespace 'scraping', but every doc &#40;and the secrets they create&#41; use 'scraping-pipeline'
+- [#1571](https://github.com/BenjaminSRussell/Scrapy/issues/1571) \[P2\] DX: k8s helper output points at labels, services and ports that don't exist &#40;stage2/3 log selectors, Prometheus port-forward&#41;
+- [#1572](https://github.com/BenjaminSRussell/Scrapy/issues/1572) \[P2\] DX: 'start.py --env k8s' exits 0 and prints "Deployment complete" when pods never become Ready
+- [#1575](https://github.com/BenjaminSRussell/Scrapy/issues/1575) \[P2\] DX: 'make lint', 'make lint-fix' and the pre-commit ruff hooks fail or rewrite ~270 files on a clean main
+- [#1576](https://github.com/BenjaminSRussell/Scrapy/issues/1576) \[P2\] DX: 'make ci' &#40;"Run all CI checks locally"&#41; runs different gates than CI and fails where CI passes
+- [#1577](https://github.com/BenjaminSRussell/Scrapy/issues/1577) \[P2\] DX: pre-commit 'pytest-unit' and 'mypy' hooks run from the repo root, so they can't find tests/unit or mypy.ini
+- [#1582](https://github.com/BenjaminSRussell/Scrapy/issues/1582) \[P2\] Stage 3 config advertises an abstractive model/device, but the worker only does first-N-sentence extraction
+- [#1583](https://github.com/BenjaminSRussell/Scrapy/issues/1583) \[P2\] Stage 4 ignores config.yml chunking, model, summary length and device settings
+- [#1584](https://github.com/BenjaminSRussell/Scrapy/issues/1584) \[P2\] Stage 1 config switches &#40;circuit breaker, Redis queue, depth mode, rescraping, keyword boosts&#41; are no-ops
+- [#1585](https://github.com/BenjaminSRussell/Scrapy/issues/1585) \[P2\] DX: README code samples don't run: Pydantic example fails validation, 'DeltaLakeHelper' doesn't exist, "25+ unit tests" is stale
+- [#1590](https://github.com/BenjaminSRussell/Scrapy/issues/1590) \[P2\] DX: CONTRIBUTING CLI table is out of date &#40;missing 'lake-vacuum', 'offsite'; 'setup' called a placeholder&#41; and its guard test fails on main
+- [#1593](https://github.com/BenjaminSRussell/Scrapy/issues/1593) \[P2\] DX: Metrics label-contract tests fail on main &#40;'pipeline_js_queue_pending' undocumented; '{{group}}' legend in pipeline_slos.json&#41;
+- [#1598](https://github.com/BenjaminSRussell/Scrapy/issues/1598) \[P2\] DX: Docker 'production' stage re-copies /app as root &#40;undoing the non-root chown&#41;, duplicates site-packages, and keeps gcc/g++
+- [#1599](https://github.com/BenjaminSRussell/Scrapy/issues/1599) \[P2\] DX: Docker image sets 'ENVIRONMENT=production', which nothing reads; the code keys production behaviour off 'ENV'/'APP_ENV'
+- [#1603](https://github.com/BenjaminSRussell/Scrapy/issues/1603) \[P2\] Config schema: validate stage1–4/export/logging sections and fail on keys no code reads
+- [#1606](https://github.com/BenjaminSRussell/Scrapy/issues/1606) \[P2\] DX: Dependabot proposes Python 3.14 base images &#40;#1507&#41; that the project says it doesn't support; add an ignore rule
+- [#1608](https://github.com/BenjaminSRussell/Scrapy/issues/1608) \[P2\] DX: Installed wheel can't find 'config.yml' &#40;path resolved inside site-packages&#41; and there's no override, so the CI deploy runs on built-in defaults
+- [#1614](https://github.com/BenjaminSRussell/Scrapy/issues/1614) \[P2\] DX: Compose workers start before Redis/Postgres are healthy &#40;'depends_on' without 'condition: service_healthy'&#41;, and start.py's readiness wait is 'exec … true'
+- [#1615](https://github.com/BenjaminSRussell/Scrapy/issues/1615) \[P2\] DX: Compose publishes Postgres on all interfaces &#40;'5432:5432'&#41; with the default password 'postgres'
+- [#1622](https://github.com/BenjaminSRussell/Scrapy/issues/1622) \[P2\] 'cli.py offsite promote' stamps URLs as promoted even when SeedManager wrote nothing
+- [#1624](https://github.com/BenjaminSRussell/Scrapy/issues/1624) \[P2\] Stage 3 near-duplicate detection uses unigram sets at Jaccard 0.3, so distinct pages get dropped
+- [#1625](https://github.com/BenjaminSRussell/Scrapy/issues/1625) \[P2\] Page metadata: 'metadata_queue' is never written or read; extract real page metadata in Stage 2
+- [#1626](https://github.com/BenjaminSRussell/Scrapy/issues/1626) \[P2\] Release pipeline never builds, scans or publishes the Stage 4 &#40;ML+OCR&#41; image the Helm chart needs
+- [#1628](https://github.com/BenjaminSRussell/Scrapy/issues/1628) \[P2\] The only documented stop command deletes Redis, Postgres, Prometheus and Grafana state; add a state-preserving stop
+- [#1630](https://github.com/BenjaminSRussell/Scrapy/issues/1630) \[P2\] Stage 2 follows redirects to any public host and stores the off-site page under the original URL
+- [#1631](https://github.com/BenjaminSRussell/Scrapy/issues/1631) \[P2\] Record HTTP response metadata &#40;status, final URL, redirect chain, content type, latency, validators&#41; on every Stage 2 row
+- [#1632](https://github.com/BenjaminSRussell/Scrapy/issues/1632) \[P2\] Every followed HTML page is downloaded twice: by the scout, then again by Stage 2
+- [#1633](https://github.com/BenjaminSRussell/Scrapy/issues/1633) \[P2\] Persist the link graph &#40;source → target edges&#41; and ship a broken-links report
+- [#1636](https://github.com/BenjaminSRussell/Scrapy/issues/1636) \[P2\] 'CONCURRENCY', 'WORKERS' and Helm 'QUEUE_NAME' env vars are set by deploy files but read by nothing; Stage 2 actually runs at 100
+- [#1637](https://github.com/BenjaminSRussell/Scrapy/issues/1637) \[P2\] The zero-shot classifier &#40;ZSC&#41; service is unreachable: nothing deploys it, and its default input topic is never produced
+- [#1639](https://github.com/BenjaminSRussell/Scrapy/issues/1639) \[P2\] Configurable crawl scope rules: include/exclude path patterns, query-param policy and per-site page caps
+- [#1642](https://github.com/BenjaminSRussell/Scrapy/issues/1642) \[P2\] 'cli.py url inspect &lt;url&gt;': one command that shows a URL's state across seeds, discovery, queues, analysis, summaries, errors, DLQ and Redis claims
+- [#1645](https://github.com/BenjaminSRussell/Scrapy/issues/1645) \[P2\] SeedManager ignores 'merge_into&#40;&#41;''s '-1' failure return and reports seeds/domain rows/'stage2_queue' rows as written
+- [#1646](https://github.com/BenjaminSRussell/Scrapy/issues/1646) \[P2\] Stage1 sitemap: '&lt;lastmod&gt;' watermarks are committed before the discovered URLs are durably ingested, so throttled or failed ingests skip those URLs for up to 30 days
+- [#1647](https://github.com/BenjaminSRussell/Scrapy/issues/1647) \[P2\] Backpressure watches a queue nothing fills: the SeedManager depth gate, 'QueueBacklog' alert and dashboard all read 'js_spider:priority_queue', while the real Stage1→Stage2 backlog &#40;Delta 'stage2_queue'&#41; has no gate
+- [#1649](https://github.com/BenjaminSRussell/Scrapy/issues/1649) \[P2\] kafka-delta-ingest: '--allowed-latency' is only checked when a message arrives, so on a quiet topic a partial batch stays unwritten &#40;and uncommitted&#41; indefinitely
+- [#1650](https://github.com/BenjaminSRussell/Scrapy/issues/1650) \[P2\] Kafka producer spill: every scout process on every pod appends to one '&lt;topic&gt;.jsonl' on the shared RWX volume, nothing ever reads it, and each message is also dead-lettered &#40;double record&#41;
+- [#1651](https://github.com/BenjaminSRussell/Scrapy/issues/1651) \[P2\] Silent-loss counters are exported but no alert rule watches them &#40;'kafka_spilled_messages_total', 'pipeline_batch_rows_unwritten_total', 'delta_merge_failures_total', 'pipeline_runs_total', 'pipeline_hop_alerts_total', 'seed_enqueue_throttled_total'&#41;
+- [#1653](https://github.com/BenjaminSRussell/Scrapy/issues/1653) \[P2\] Orchestrator treats an unreadable 'stage2_queue' / 'js_spider_queue' as empty: 'DeltaHelper.read&#40;&#41;' returns '\[\]' on error, so the strict barrier passes, the JS drain is skipped and hop accounting reports false loss
+- [#1658](https://github.com/BenjaminSRussell/Scrapy/issues/1658) \[P2\] Compose 'stage1-worker' is a one-shot crawl under 'restart: unless-stopped', so it re-crawls the whole site back-to-back forever &#40;discovery claims gate only the Stage 2 enqueue, not fetches&#41;
+- [#1661](https://github.com/BenjaminSRussell/Scrapy/issues/1661) \[P2\] Redis at 'maxmemory' silently evicts the TTL'd correctness keys &#40;Stage 2 leases, discovery claims, crawl budgets, circuit state&#41; under 'volatile-lru', and the Helm container limit equals 'maxmemory', so it OOM-kills first; nothing alerts on evictions
 
 ## P3
 
 Operable pipeline.
 
-126 open.
+28 open.
 
-- [#402](https://github.com/BenjaminSRussell/Scrapy/issues/402) \[P3\] Dashboard: configurable product branding &#40;not hardcoded UConn&#41;
-- [#407](https://github.com/BenjaminSRussell/Scrapy/issues/407) \[P3\] Product: seed URL upload/paste in Control Center
-- [#408](https://github.com/BenjaminSRussell/Scrapy/issues/408) \[P3\] Dashboard: export current metrics snapshot as JSON/CSV
-- [#413](https://github.com/BenjaminSRussell/Scrapy/issues/413) \[P3\] Product: crawl completion webhook/email notification
-- [#415](https://github.com/BenjaminSRussell/Scrapy/issues/415) \[P3\] Content language detection and optional language filter
-- [#428](https://github.com/BenjaminSRussell/Scrapy/issues/428) \[P3\] Redis: Ingest stats timeseries ZSETs have no TTL/retention
-- [#440](https://github.com/BenjaminSRussell/Scrapy/issues/440) \[P3\] Delta: Compaction only triggered by large write batches
-- [#473](https://github.com/BenjaminSRussell/Scrapy/issues/473) \[P3\] Config: message_queues block not wired to runtime transports
-- [#619](https://github.com/BenjaminSRussell/Scrapy/issues/619) \[P3\] Delta: WriterProperties lack bloom filters and tunable row groups
-- [#632](https://github.com/BenjaminSRussell/Scrapy/issues/632) \[P3\] Retention: No separate TTL tier for quarantine/error tables
-- [#637](https://github.com/BenjaminSRussell/Scrapy/issues/637) \[P3\] Multi-tenant org stub: org_id on jobs and profiles
-- [#638](https://github.com/BenjaminSRussell/Scrapy/issues/638) \[P3\] Invite-link stub for second operator seat
-- [#670](https://github.com/BenjaminSRussell/Scrapy/issues/670) \[P3\] Multi-tenancy stub: tenant_id column on all lake tables
-- [#671](https://github.com/BenjaminSRussell/Scrapy/issues/671) \[P3\] Multi-tenancy stub: per-tenant Delta base_path prefix
-- [#672](https://github.com/BenjaminSRussell/Scrapy/issues/672) \[P3\] Tenant quota enforcement: max concurrent jobs and URLs/day
-- [#673](https://github.com/BenjaminSRussell/Scrapy/issues/673) \[P3\] SSO placeholder &#40;OIDC config screen, disabled&#41;
-- [#674](https://github.com/BenjaminSRussell/Scrapy/issues/674) \[P3\] Plan catalog UI &#40;Free/Team/Enterprise feature matrix&#41;
-- [#676](https://github.com/BenjaminSRussell/Scrapy/issues/676) \[P3\] ResourceQuota examples per tenant namespace in Helm
-- [#677](https://github.com/BenjaminSRussell/Scrapy/issues/677) \[P3\] NetworkPolicy egress allowlist driven by crawl profile domains
-- [#678](https://github.com/BenjaminSRussell/Scrapy/issues/678) \[P3\] mTLS between metrics exporter and Prometheus &#40;optional&#41;
-- [#687](https://github.com/BenjaminSRussell/Scrapy/issues/687) \[P3\] OpenSearch/Elasticsearch index exporter for gold summaries
-- [#688](https://github.com/BenjaminSRussell/Scrapy/issues/688) \[P3\] GDPR stub: delete-by-url_hash and tombstone propagation
-- [#689](https://github.com/BenjaminSRussell/Scrapy/issues/689) \[P3\] SBOM generation &#40;syft&#41; and cosign keyless signing in CD
-- [#693](https://github.com/BenjaminSRussell/Scrapy/issues/693) \[P3\] Terraform or Pulumi stub for core cloud resources
-- [#704](https://github.com/BenjaminSRussell/Scrapy/issues/704) \[P3\] Airflow/Prefect DAG wrapper around PipelineOrchestrator
-- [#705](https://github.com/BenjaminSRussell/Scrapy/issues/705) \[P3\] Cross-region Delta replication stub &#40;rclone/mirror&#41;
-- [#706](https://github.com/BenjaminSRussell/Scrapy/issues/706) \[P3\] MinIO/S3 backup target for automated_backup.sh
-- [#707](https://github.com/BenjaminSRussell/Scrapy/issues/707) \[P3\] Canary deploy pattern for stage workers in Helm
-- [#708](https://github.com/BenjaminSRussell/Scrapy/issues/708) \[P3\] Blue/green lake write path for breaking schema upgrades
-- [#709](https://github.com/BenjaminSRussell/Scrapy/issues/709) \[P3\] Notebook examples for querying Delta with pandas/polars
-- [#710](https://github.com/BenjaminSRussell/Scrapy/issues/710) \[P3\] Stripe-ready customer_id field on org &#40;no charges&#41;
-- [#711](https://github.com/BenjaminSRussell/Scrapy/issues/711) \[P3\] Usage invoice CSV export &#40;monthly&#41;
-- [#714](https://github.com/BenjaminSRussell/Scrapy/issues/714) \[P3\] Publish anonymized sample dataset tarball for demos
-- [#716](https://github.com/BenjaminSRussell/Scrapy/issues/716) \[P3\] License compliance scan &#40;pip-licenses / reuse&#41; in CI
-- [#725](https://github.com/BenjaminSRussell/Scrapy/issues/725) \[P3\] Distroless or chiseled runtime image option for Stage1/2
-- [#726](https://github.com/BenjaminSRussell/Scrapy/issues/726) \[P3\] Seccomp/AppArmor profile notes for scrapy pods
-- [#727](https://github.com/BenjaminSRussell/Scrapy/issues/727) \[P3\] Read-only root filesystem + emptyDir for tmp in Helm
-- [#730](https://github.com/BenjaminSRussell/Scrapy/issues/730) \[P3\] Spot/preemptible worker docs and graceful drain hooks
-- [#731](https://github.com/BenjaminSRussell/Scrapy/issues/731) \[P3\] Avro/Protobuf alternative encoding experiment for Kafka
-- [#732](https://github.com/BenjaminSRussell/Scrapy/issues/732) \[P3\] Unity Catalog / external lakehouse catalog integration stub
-- [#752](https://github.com/BenjaminSRussell/Scrapy/issues/752) \[P3\] API tokens for external job create &#40;scoped&#41;
-- [#753](https://github.com/BenjaminSRussell/Scrapy/issues/753) \[P3\] OpenAPI/Swagger for product HTTP API
-- [#756](https://github.com/BenjaminSRussell/Scrapy/issues/756) \[P3\] Test&#40;snapshot&#41;: golden scraped item JSON snapshots
-- [#758](https://github.com/BenjaminSRussell/Scrapy/issues/758) \[P3\] Test&#40;mutation&#41;: mutmut setup for critical modules &#40;track only&#41;
-- [#759](https://github.com/BenjaminSRussell/Scrapy/issues/759) \[P3\] Test&#40;fixtures&#41;: golden kafka payload corpus
-- [#761](https://github.com/BenjaminSRussell/Scrapy/issues/761) \[P3\] Test&#40;fixtures&#41;: SPA/noscript HTML corpus expansion
-- [#762](https://github.com/BenjaminSRussell/Scrapy/issues/762) \[P3\] Test&#40;observability&#41;: OTEL span names contract offline
-- [#773](https://github.com/BenjaminSRussell/Scrapy/issues/773) \[P3\] Test&#40;retry&#41;: give-up after N vs fatal status matrix expansion
-- [#775](https://github.com/BenjaminSRussell/Scrapy/issues/775) \[P3\] Test&#40;compose&#41;: healthcheck script unit asserts
-- [#778](https://github.com/BenjaminSRussell/Scrapy/issues/778) \[P3\] Test&#40;encoding&#41;: gzip/deflate response body handling
-- [#785](https://github.com/BenjaminSRussell/Scrapy/issues/785) \[P3\] DX: Add uv &#40;or pip-tools+uv&#41; developer install path alongside pip-compile
-- [#786](https://github.com/BenjaminSRussell/Scrapy/issues/786) \[P3\] DX: Adopt conventional commits &#40;commitlint or husky/pre-commit stage&#41;
-- [#791](https://github.com/BenjaminSRussell/Scrapy/issues/791) \[P3\] Future Standards &#40;CC&#41;: Circuit breaker UI state for serve.py / metrics upstream
-- [#792](https://github.com/BenjaminSRussell/Scrapy/issues/792) \[P3\] Future Standards &#40;CC&#41;: Partial metrics body: reject truncated Prometheus text
-- [#799](https://github.com/BenjaminSRussell/Scrapy/issues/799) \[P3\] Workspace switcher for multiple site portfolios
-- [#800](https://github.com/BenjaminSRussell/Scrapy/issues/800) \[P3\] Client-facing share link for scorecard &#40;read-only&#41;
-- [#808](https://github.com/BenjaminSRussell/Scrapy/issues/808) \[P3\] DX: Quarantine committed 'trivy-reports/' or generate in CI artifacts only
-- [#811](https://github.com/BenjaminSRussell/Scrapy/issues/811) \[P3\] DX: Index or relocate PHASE_*.md / EVOLUTION_ROADMAP strategy docs
-- [#814](https://github.com/BenjaminSRussell/Scrapy/issues/814) \[P3\] Custom extraction field builder &#40;CSS/XPath recipes&#41;
-- [#815](https://github.com/BenjaminSRussell/Scrapy/issues/815) \[P3\] Annotation UI on summaries &#40;thumbs / notes for ML feedback&#41;
-- [#816](https://github.com/BenjaminSRussell/Scrapy/issues/816) \[P3\] Future Standards &#40;CC&#41;: Stale stage counters vs live queue depth inconsistency guard
-- [#819](https://github.com/BenjaminSRussell/Scrapy/issues/819) \[P3\] DX: Add Helm chart README and values schema notes for contributors
-- [#826](https://github.com/BenjaminSRussell/Scrapy/issues/826) \[P3\] Slack slash-command stub to start demo job
-- [#827](https://github.com/BenjaminSRussell/Scrapy/issues/827) \[P3\] Browser extension stub: send current tab URL to seed set
-- [#829](https://github.com/BenjaminSRussell/Scrapy/issues/829) \[P3\] DX: Fix plain 'k8s/deployment.yaml' docs vs Helm-first path
-- [#830](https://github.com/BenjaminSRussell/Scrapy/issues/830) \[P3\] DX: Add Dependabot grouping / ignore rules for noisy ML deps
-- [#833](https://github.com/BenjaminSRussell/Scrapy/issues/833) \[P3\] Future Standards &#40;CC&#41;: Client reconnect budget: max attempts per minute with operator override
-- [#838](https://github.com/BenjaminSRussell/Scrapy/issues/838) \[P3\] Data retention policy UX &#40;days to keep raw vs summaries&#41;
-- [#839](https://github.com/BenjaminSRussell/Scrapy/issues/839) \[P3\] Email digest of weekly crawl outcomes
-- [#845](https://github.com/BenjaminSRussell/Scrapy/issues/845) \[P3\] Future Standards &#40;CC&#41;: Activity log timestamps: store UTC ISO and render with explicit zone
-- [#852](https://github.com/BenjaminSRussell/Scrapy/issues/852) \[P3\] PII redaction policy toggle for exports
-- [#853](https://github.com/BenjaminSRussell/Scrapy/issues/853) \[P3\] Geo / jurisdiction tag on site profile
-- [#856](https://github.com/BenjaminSRussell/Scrapy/issues/856) \[P3\] Data: No Delta log vs filesystem integrity audit job
-- [#860](https://github.com/BenjaminSRussell/Scrapy/issues/860) \[P3\] Future Standards &#40;CC&#41;: Persist activity ring buffer across refresh with quota
-- [#861](https://github.com/BenjaminSRussell/Scrapy/issues/861) \[P3\] Canary job mode &#40;1% URL sample&#41;
-- [#862](https://github.com/BenjaminSRussell/Scrapy/issues/862) \[P3\] SLA timer on scheduled jobs &#40;alert if overrun&#41;
-- [#866](https://github.com/BenjaminSRussell/Scrapy/issues/866) \[P3\] In-product NPS / feedback widget
-- [#867](https://github.com/BenjaminSRussell/Scrapy/issues/867) \[P3\] Blueprint marketplace page &#40;community templates&#41;
-- [#868](https://github.com/BenjaminSRussell/Scrapy/issues/868) \[P3\] Data: No per-table lake freshness metric/SLO
-- [#870](https://github.com/BenjaminSRussell/Scrapy/issues/870) \[P3\] Future Standards &#40;CC&#41;: Feature flag sticky session for CC until explicit reload
-- [#874](https://github.com/BenjaminSRussell/Scrapy/issues/874) \[P3\] Environment badge &#40;local/staging/prod&#41; in topbar
-- [#875](https://github.com/BenjaminSRussell/Scrapy/issues/875) \[P3\] Referral/share card for open-source star CTA
-- [#877](https://github.com/BenjaminSRussell/Scrapy/issues/877) \[P3\] Future Standards &#40;CC&#41;: Timezone-safe schedule preview under concurrent edits
-- [#881](https://github.com/BenjaminSRussell/Scrapy/issues/881) \[P3\] Bulk actions on jobs list &#40;archive, tag, export&#41;
-- [#882](https://github.com/BenjaminSRussell/Scrapy/issues/882) \[P3\] Config diff viewer before applying profile changes
-- [#883](https://github.com/BenjaminSRussell/Scrapy/issues/883) \[P3\] Future Standards &#40;CC&#41;: 429 storm UX: switch to cached snapshot mode
-- [#885](https://github.com/BenjaminSRussell/Scrapy/issues/885) \[P3\] Saved export recipes &#40;columns + format&#41;
-- [#886](https://github.com/BenjaminSRussell/Scrapy/issues/886) \[P3\] Mobile-friendly read-only job status &#40;ops on phone&#41;
-- [#891](https://github.com/BenjaminSRussell/Scrapy/issues/891) \[P3\] Future Standards &#40;CC&#41;: Conflict marker when poll and push disagree beyond epsilon
-- [#892](https://github.com/BenjaminSRussell/Scrapy/issues/892) \[P3\] Integration: push summaries to Notion/Airtable stub
-- [#893](https://github.com/BenjaminSRussell/Scrapy/issues/893) \[P3\] Anomaly insight cards &#40;sudden success-rate drop&#41;
-- [#896](https://github.com/BenjaminSRussell/Scrapy/issues/896) \[P3\] Future Standards &#40;CC&#41;: Object URL / Blob cleanup for future export downloads
-- [#897](https://github.com/BenjaminSRussell/Scrapy/issues/897) \[P3\] Future Standards &#40;CC&#41;: Detach unused DOM listeners on tab switch
-- [#905](https://github.com/BenjaminSRussell/Scrapy/issues/905) \[P3\] Future Standards &#40;CC&#41;: Offline banner distinct from pipeline OFFLINE
-- [#911](https://github.com/BenjaminSRussell/Scrapy/issues/911) \[P3\] Future Standards &#40;CC&#41;: Health of CC itself: /healthz on serve.py separate from pipeline metrics
-- [#930](https://github.com/BenjaminSRussell/Scrapy/issues/930) \[P3\] rustmapper→Stage1: Gzip/brotli sitemap decode failures isolated per child
-- [#931](https://github.com/BenjaminSRussell/Scrapy/issues/931) \[P3\] rustmapper→Stage1: Sitemap lastmod watermark handoff for incremental Stage1
-- [#932](https://github.com/BenjaminSRussell/Scrapy/issues/932) \[P3\] rustmapper→Stage1: Budget caps: max URLs / max sitemap bytes per discovery run
-- [#933](https://github.com/BenjaminSRussell/Scrapy/issues/933) \[P3\] rustmapper→Stage1: Structured error taxonomy shared across rustmapper and Stage1
-- [#937](https://github.com/BenjaminSRussell/Scrapy/issues/937) \[P3\] rustmapper→Stage1: Resume data-dir handoff: Stage1 understands rustmapper resume artifacts
-- [#940](https://github.com/BenjaminSRussell/Scrapy/issues/940) \[P3\] rustmapper→Stage1: Redirect loops / cross-domain sitemap traps at discovery boundary
-- [#944](https://github.com/BenjaminSRussell/Scrapy/issues/944) \[P3\] UI: Add favicon for Control Center browser tab
-- [#947](https://github.com/BenjaminSRussell/Scrapy/issues/947) \[P3\] UI: Reconcile port/product copy &#40;8080 vs Grafana 3000/3001&#41; in the UI chrome
-- [#951](https://github.com/BenjaminSRussell/Scrapy/issues/951) \[P3\] UI: Make UConn-specific branding configurable
-- [#968](https://github.com/BenjaminSRussell/Scrapy/issues/968) \[P3\] UI: Meta description and theme-color for Control Center
-- [#970](https://github.com/BenjaminSRussell/Scrapy/issues/970) \[P3\] UI: Add footer with version/build and links to metrics &amp; Grafana
-- [#971](https://github.com/BenjaminSRussell/Scrapy/issues/971) \[P3\] UI: Compress overview activity and main activity into one source with filters
-- [#974](https://github.com/BenjaminSRussell/Scrapy/issues/974) \[P3\] UI: Print stylesheet for Control Center incident reports
-- [#981](https://github.com/BenjaminSRussell/Scrapy/issues/981) \[P3\] UI: Control Center responsive typography scale
-- [#996](https://github.com/BenjaminSRussell/Scrapy/issues/996) \[P3\] UI: Job list panel stub &#40;empty state until API exists&#41;
-- [#998](https://github.com/BenjaminSRussell/Scrapy/issues/998) \[P3\] UI: Job detail drawer stub &#40;status, profile, timestamps&#41;
-- [#999](https://github.com/BenjaminSRussell/Scrapy/issues/999) \[P3\] UI: Start crawl form stub &#40;seed URL, profile select&#41;
-- [#1000](https://github.com/BenjaminSRussell/Scrapy/issues/1000) \[P3\] UI: Stop/pause/resume control cluster stub
-- [#1001](https://github.com/BenjaminSRussell/Scrapy/issues/1001) \[P3\] UI: Site profile picker component
-- [#1002](https://github.com/BenjaminSRussell/Scrapy/issues/1002) \[P3\] UI: Queue depth visualization component
-- [#1003](https://github.com/BenjaminSRussell/Scrapy/issues/1003) \[P3\] UI: Error budget / error-rate sparkline on Overview
-- [#1006](https://github.com/BenjaminSRussell/Scrapy/issues/1006) \[P3\] UI: i18n string catalog stub &#40;en default&#41;
-- [#1008](https://github.com/BenjaminSRussell/Scrapy/issues/1008) \[P3\] UI: Keyboard shortcut map overlay &#40;? key&#41;
-- [#1014](https://github.com/BenjaminSRussell/Scrapy/issues/1014) \[P3\] UI: Chart downsample when historicalData exceeds maxDataPoints visually
-- [#1016](https://github.com/BenjaminSRussell/Scrapy/issues/1016) \[P3\] UI: Density mode compact/comfortable for cards
-- [#1018](https://github.com/BenjaminSRussell/Scrapy/issues/1018) \[P3\] UI: Chart export PNG for incident reports
-- [#1019](https://github.com/BenjaminSRussell/Scrapy/issues/1019) \[P3\] UI: Copy metrics snapshot JSON to clipboard
-- [#1021](https://github.com/BenjaminSRussell/Scrapy/issues/1021) \[P3\] UI: Onboarding coach marks for first visit
-- [#1023](https://github.com/BenjaminSRussell/Scrapy/issues/1023) \[P3\] UI: Table component for job history
-- [#1024](https://github.com/BenjaminSRussell/Scrapy/issues/1024) \[P3\] UI: Badge component variants &#40;info/success/warning/danger/unknown&#41;
-- [#1040](https://github.com/BenjaminSRussell/Scrapy/issues/1040) \[P3\] UI: Empty Grafana cross-link card on System Health
+- [#1525](https://github.com/BenjaminSRussell/Scrapy/issues/1525) \[P3\] Stage2: '_decode_body' ignores the BOM and '&lt;meta charset&gt;', so non-UTF-8 pages are stored as mojibake
+- [#1534](https://github.com/BenjaminSRussell/Scrapy/issues/1534) \[P3\] Dead code with live hazards: 'stage1/middlewares/retry_middleware.py' double-schedules retries, sleeps on the reactor, and fakes 503s
+- [#1564](https://github.com/BenjaminSRussell/Scrapy/issues/1564) \[P3\] Export: honor 'export.*' config keys and expose filters/columns/chunking in 'cli.py export'
+- [#1574](https://github.com/BenjaminSRussell/Scrapy/issues/1574) \[P3\] DX: 'start.py --env k8s' can't run non-interactively; no '--yes', and closed stdin ends in "Unexpected error: EOF when reading a line"
+- [#1578](https://github.com/BenjaminSRussell/Scrapy/issues/1578) \[P3\] DX: Remove Black/isort/flake8 from dev deps and sync pyproject '\[dev\]' extra with dev-requirements.in
+- [#1580](https://github.com/BenjaminSRussell/Scrapy/issues/1580) \[P3\] DX: .vscode/settings.json adds 'Scraping_project/src' to Pylance paths, but every import is 'src.*' &#40;unresolved imports in VS Code&#41;
+- [#1581](https://github.com/BenjaminSRussell/Scrapy/issues/1581) \[P3\] DX: Dev container forwards port 8000 for Control Center, but the dashboard serves on 8080
+- [#1586](https://github.com/BenjaminSRussell/Scrapy/issues/1586) \[P3\] DX: Default test selection needs a live Redis on localhost:6379, contrary to CONTRIBUTING/tests README &#40;"Redis-backed tests use fakeredis"&#41;
+- [#1591](https://github.com/BenjaminSRussell/Scrapy/issues/1591) \[P3\] DX: Root README observability block fails 'test_readme_layout' &#40;no working directory inside the command block&#41;
+- [#1592](https://github.com/BenjaminSRussell/Scrapy/issues/1592) \[P3\] DX: 'scripts/backup_guard.sh' &#40;a sourced library&#41; fails the #822 shell-standard test; list it as a library
+- [#1594](https://github.com/BenjaminSRussell/Scrapy/issues/1594) \[P3\] DX: 'make db-reset' removes a volume name that doesn't exist &#40;'scraping_project_postgres_data'&#41; and '|| true' hides it, so the database is never reset
+- [#1595](https://github.com/BenjaminSRussell/Scrapy/issues/1595) \[P3\] DX: 'make docker-test' leaves the whole stack running when tests fail &#40;and uses '@make' instead of '$&#40;MAKE&#41;'&#41;
+- [#1602](https://github.com/BenjaminSRussell/Scrapy/issues/1602) \[P3\] 'logging.file', 'max_bytes', 'backup_count' and 'format' in config.yml are ignored, so file logging never happens
+- [#1607](https://github.com/BenjaminSRussell/Scrapy/issues/1607) \[P3\] DX: '.github/labeler.yml' is dead config: no workflow runs it, and its v4 syntax won't work with actions/labeler@v5
+- [#1609](https://github.com/BenjaminSRussell/Scrapy/issues/1609) \[P3\] DX: Packaging gaps: no console entry points, PACKAGING.md names a non-existent CI job, and 'license = "MIT"' needs setuptools&gt;=77 while 'requires' says &gt;=68
+- [#1610](https://github.com/BenjaminSRussell/Scrapy/issues/1610) \[P3\] DX: 'scripts/ml_error_analyzer.py' can't start: imports 'src' before fixing sys.path, and the module it imports doesn't exist
+- [#1611](https://github.com/BenjaminSRussell/Scrapy/issues/1611) \[P3\] DX: 'run_multiple_scouts.py --help' launches one 1024-concurrency crawl per CPU &#40;no argument parsing&#41;
+- [#1613](https://github.com/BenjaminSRussell/Scrapy/issues/1613) \[P3\] DX: CONFIGURATION.md claims to list the env vars the code reads but omits 40 of them
+- [#1616](https://github.com/BenjaminSRussell/Scrapy/issues/1616) \[P3\] DX: 'diagnose.sh' checks the wrong Redis key &#40;'scrapy:url_hashes'&#41; and fails when 'REDIS_PASSWORD' is set
+- [#1618](https://github.com/BenjaminSRussell/Scrapy/issues/1618) \[P3\] DX: Helm can't be installed from published images: release builds only crawler/metrics/kafka-delta-ingest, and every first-party chart 'image.repository' is empty
+- [#1621](https://github.com/BenjaminSRussell/Scrapy/issues/1621) \[P3\] Docs tell operators to run nonexistent commands &#40;'python -m src.utils.maintenance compact'&#41;; add a CI check that documented commands resolve
+- [#1623](https://github.com/BenjaminSRussell/Scrapy/issues/1623) \[P3\] Stage 3 extractive summaries split on every '.', breaking on abbreviations, decimals and URLs
+- [#1634](https://github.com/BenjaminSRussell/Scrapy/issues/1634) \[P3\] 'SCHEMA_REGISTRY' is advisory and disagrees with real writers &#40;seed_urls, stage2_queue, stage2_errors&#41;
+- [#1635](https://github.com/BenjaminSRussell/Scrapy/issues/1635) \[P3\] README "Performance Tuning" points at knobs that don't exist or aren't used &#40;SmartCache args, ConnectionPool, worker-scaling guidance&#41;
+- [#1638](https://github.com/BenjaminSRussell/Scrapy/issues/1638) \[P3\] 'stage3_analytics' is documented as Stage 3 output and is the entity summariser's default input, but nothing writes it
+- [#1643](https://github.com/BenjaminSRussell/Scrapy/issues/1643) \[P3\] Config changes never reach running pods: Helm has no config/secret checksum rollouts, and 'Config.reload&#40;&#41;' has no trigger
+- [#1654](https://github.com/BenjaminSRussell/Scrapy/issues/1654) \[P3\] Helm preStop on every scrapy/stage2/3/4 pod deletes the cluster-wide Redis "transient" queue keys, so one pod's shutdown wipes every replica's queue
+- [#1659](https://github.com/BenjaminSRussell/Scrapy/issues/1659) \[P3\] Discovery mutex &#40;'stage1.discovery.mode: mutex'&#41; uses the 7-day claim TTL and a shared holder value, so a scout killed mid-sitemap disables the Python sitemap pass for that site for a week
 
 ## P4
 
 Scale and finish.
 
-69 open.
+9 open.
 
-- [#742](https://github.com/BenjaminSRussell/Scrapy/issues/742) \[P4\] Future Standards &#40;CC&#41;: Show peer-tab presence chip &#40;N Control Center sessions&#41;
-- [#743](https://github.com/BenjaminSRussell/Scrapy/issues/743) \[P4\] Multi-region active-active crawl coordinator stub
-- [#744](https://github.com/BenjaminSRussell/Scrapy/issues/744) \[P4\] Marketplace of crawl profiles &#40;import/export YAML&#41;
-- [#745](https://github.com/BenjaminSRussell/Scrapy/issues/745) \[P4\] Customer-facing SaaS admin UI beyond Control Center
-- [#764](https://github.com/BenjaminSRussell/Scrapy/issues/764) \[P4\] Browser-based snapshot viewer for lake row text_content
-- [#765](https://github.com/BenjaminSRussell/Scrapy/issues/765) \[P4\] Differential privacy / redaction filters before gold publish
-- [#768](https://github.com/BenjaminSRussell/Scrapy/issues/768) \[P4\] Formal verification / property tests for queue claim protocols
-- [#771](https://github.com/BenjaminSRussell/Scrapy/issues/771) \[P4\] Test&#40;load&#41;: synthetic 100k URL enqueue with mocks
-- [#772](https://github.com/BenjaminSRussell/Scrapy/issues/772) \[P4\] Test&#40;chaos&#41;: clock skew ± hours on scheduler
-- [#774](https://github.com/BenjaminSRussell/Scrapy/issues/774) \[P4\] Test&#40;fuzz&#41;: random HTML fuzz for spider parse &#40;quarantined&#41;
-- [#776](https://github.com/BenjaminSRussell/Scrapy/issues/776) \[P4\] Test&#40;mutation&#41;: cosmic-ray/mutmut CI nightly &#40;track only&#41;
-- [#777](https://github.com/BenjaminSRussell/Scrapy/issues/777) \[P4\] Test&#40;soak&#41;: overnight queue drain simulation &#40;manual/nightly only&#41;
-- [#781](https://github.com/BenjaminSRussell/Scrapy/issues/781) \[P4\] Chaos mesh experiments catalog for the Helm release
-- [#793](https://github.com/BenjaminSRussell/Scrapy/issues/793) \[P4\] Test&#40;benchmark&#41;: mocked SLO harness replacing fake 10k script
-- [#794](https://github.com/BenjaminSRussell/Scrapy/issues/794) \[P4\] Test&#40;exploratory&#41;: dashboard keyboard-only smoke checklist &#40;manual&#41;
-- [#795](https://github.com/BenjaminSRussell/Scrapy/issues/795) \[P4\] Test&#40;fuzz&#41;: URL validator fuzz corpus
-- [#817](https://github.com/BenjaminSRussell/Scrapy/issues/817) \[P4\] Future Standards &#40;CC&#41;: Partial job: export only completed-stage artifacts with provenance
-- [#832](https://github.com/BenjaminSRussell/Scrapy/issues/832) \[P4\] Future Standards &#40;CC&#41;: Reconnect storm drill checklist in Control Center help
-- [#846](https://github.com/BenjaminSRussell/Scrapy/issues/846) \[P4\] Future Standards &#40;CC&#41;: Warn when browser clock skew vs Date response header exceeds threshold
-- [#847](https://github.com/BenjaminSRussell/Scrapy/issues/847) \[P4\] DX: Add 'scripts/check_links.py' or CI job for markdown link checking
-- [#849](https://github.com/BenjaminSRussell/Scrapy/issues/849) \[P4\] DX: Document Grafana default password reset scripts safely
-- [#851](https://github.com/BenjaminSRussell/Scrapy/issues/851) \[P4\] DX: Add polite 'scrapy.cfg' deploy section comment or remove scrapyd tease
-- [#857](https://github.com/BenjaminSRussell/Scrapy/issues/857) \[P4\] DX: Normalize Compose project/container names in contributor docs
-- [#858](https://github.com/BenjaminSRussell/Scrapy/issues/858) \[P4\] Future Standards &#40;CC&#41;: Export filtered activity feed snapshot for incident tickets
-- [#859](https://github.com/BenjaminSRussell/Scrapy/issues/859) \[P4\] DX: Add GitHub discussion/docs link for “which compose file do I use?”
-- [#869](https://github.com/BenjaminSRussell/Scrapy/issues/869) \[P4\] Future Standards &#40;CC&#41;: Flag rollout audit line in activity feed
-- [#876](https://github.com/BenjaminSRussell/Scrapy/issues/876) \[P4\] Future Standards &#40;CC&#41;: Schedule conflict simulation mode &#40;dry-run two editors&#41;
-- [#884](https://github.com/BenjaminSRussell/Scrapy/issues/884) \[P4\] Future Standards &#40;CC&#41;: Expose 429 counters in CC diagnostics strip
-- [#890](https://github.com/BenjaminSRussell/Scrapy/issues/890) \[P4\] Future Standards &#40;CC&#41;: Config flag METRICS_TRANSPORT=poll|push|auto
-- [#898](https://github.com/BenjaminSRussell/Scrapy/issues/898) \[P4\] Marketplace billing entitlements engine design
-- [#899](https://github.com/BenjaminSRussell/Scrapy/issues/899) \[P4\] Hosted cloud offering packaging checklist
-- [#900](https://github.com/BenjaminSRussell/Scrapy/issues/900) \[P4\] Future Standards &#40;CC&#41;: Overnight soak test checklist for Control Center memory
-- [#902](https://github.com/BenjaminSRussell/Scrapy/issues/902) \[P4\] Customer self-serve signup funnel mock
-- [#903](https://github.com/BenjaminSRussell/Scrapy/issues/903) \[P4\] Multi-region residency selector
-- [#907](https://github.com/BenjaminSRussell/Scrapy/issues/907) \[P4\] Future Standards &#40;CC&#41;: Control Center build info / git sha in footer for skew debugging
-- [#908](https://github.com/BenjaminSRussell/Scrapy/issues/908) \[P4\] SOC2 evidence export pack &#40;configs + audit logs&#41;
-- [#909](https://github.com/BenjaminSRussell/Scrapy/issues/909) \[P4\] Partner white-label theming &#40;logo/colors&#41;
-- [#912](https://github.com/BenjaminSRussell/Scrapy/issues/912) \[P4\] Crawl credit ledger &#40;prepaid pages&#41;
-- [#913](https://github.com/BenjaminSRussell/Scrapy/issues/913) \[P4\] Data clean-room export &#40;hashed URLs only&#41;
-- [#918](https://github.com/BenjaminSRussell/Scrapy/issues/918) \[P4\] Auto-tune politeness from 429 rates &#40;product toggle&#41;
-- [#919](https://github.com/BenjaminSRussell/Scrapy/issues/919) \[P4\] Visual page picker for extraction recipes
-- [#924](https://github.com/BenjaminSRussell/Scrapy/issues/924) \[P4\] Collaborative live job war-room view
-- [#925](https://github.com/BenjaminSRussell/Scrapy/issues/925) \[P4\] Natural-language job create &#40;prompt→template&#41;
-- [#928](https://github.com/BenjaminSRussell/Scrapy/issues/928) \[P4\] Chrome DevTools Protocol debug pane for JS jobs
-- [#929](https://github.com/BenjaminSRussell/Scrapy/issues/929) \[P4\] Dataset versioning UX &#40;lake time-travel productized&#41;
-- [#934](https://github.com/BenjaminSRussell/Scrapy/issues/934) \[P4\] Contract crawl for legal hold &#40;immutable export&#41;
-- [#935](https://github.com/BenjaminSRussell/Scrapy/issues/935) \[P4\] Federated search across all job summaries
-- [#936](https://github.com/BenjaminSRussell/Scrapy/issues/936) \[P4\] rustmapper→Stage1: Contract test pack: rustmapper JSONL ↔ SeedManager schema fixtures
-- [#938](https://github.com/BenjaminSRussell/Scrapy/issues/938) \[P4\] rustmapper→Stage1: Ignore_robots audit flag must be dual-confirmed in Stage1 UI/CLI
-- [#941](https://github.com/BenjaminSRussell/Scrapy/issues/941) \[P4\] rustmapper→Stage1: Operator runbook: rustmapper discovery degraded modes in Control Center copy
-- [#942](https://github.com/BenjaminSRussell/Scrapy/issues/942) \[P4\] Plug-in SDK for custom stage workers
-- [#943](https://github.com/BenjaminSRussell/Scrapy/issues/943) \[P4\] Terraform module for one-click cloud deploy
-- [#949](https://github.com/BenjaminSRussell/Scrapy/issues/949) \[P4\] Carbon / energy estimate badge per job
-- [#950](https://github.com/BenjaminSRussell/Scrapy/issues/950) \[P4\] Accessibility audit mode for Control Center
-- [#955](https://github.com/BenjaminSRussell/Scrapy/issues/955) \[P4\] i18n framework for Control Center strings
-- [#956](https://github.com/BenjaminSRussell/Scrapy/issues/956) \[P4\] Offline air-gapped install pack
-- [#966](https://github.com/BenjaminSRussell/Scrapy/issues/966) \[P4\] Customer success health score per org
-- [#967](https://github.com/BenjaminSRussell/Scrapy/issues/967) \[P4\] Chaos game-day UI &#40;trigger safe fault injections&#41;
-- [#972](https://github.com/BenjaminSRussell/Scrapy/issues/972) \[P4\] Long-term roadmap public page generated from \[P*\] issues
-- [#973](https://github.com/BenjaminSRussell/Scrapy/issues/973) \[P4\] UI: Confirm before navigating away if metrics are mid-error &#40;optional unsaved-style guard&#41;
-- [#984](https://github.com/BenjaminSRussell/Scrapy/issues/984) \[P4\] UI: Escape user-visible metric-derived strings in activity messages consistently
-- [#985](https://github.com/BenjaminSRussell/Scrapy/issues/985) \[P4\] UI: Reduce motion-safe alternative for sticky topbar shadow heavy paint
-- [#988](https://github.com/BenjaminSRussell/Scrapy/issues/988) \[P4\] UI: Add 'rel=noopener' and audit any future external links in dashboard
-- [#989](https://github.com/BenjaminSRussell/Scrapy/issues/989) \[P4\] UI: Overview grid-4 cards stacking order / priority on medium widths
-- [#990](https://github.com/BenjaminSRussell/Scrapy/issues/990) \[P4\] UI: serve.py directory listing / unintended file exposure hardening &#40;UI surface&#41;
-- [#1007](https://github.com/BenjaminSRussell/Scrapy/issues/1007) \[P4\] UI: i18n locale switcher stub &#40;en only enabled&#41;
-- [#1017](https://github.com/BenjaminSRussell/Scrapy/issues/1017) \[P4\] UI: Custom accent color preference
-- [#1022](https://github.com/BenjaminSRussell/Scrapy/issues/1022) \[P4\] UI: Confetti-free success microinteraction for job started
-- [#1026](https://github.com/BenjaminSRussell/Scrapy/issues/1026) \[P4\] UI: RTL layout stub &#40;dir=rtl stress test&#41;
+- [#1579](https://github.com/BenjaminSRussell/Scrapy/issues/1579) \[P4\] DX: Fold ci-tools.txt into the lockfile &#40;it only re-pins bandit, already pinned in dev-requirements&#41;
+- [#1588](https://github.com/BenjaminSRussell/Scrapy/issues/1588) \[P4\] DX: smoke_local.sh only finds Playwright browsers in ~/.cache/ms-playwright &#40;misses macOS and PLAYWRIGHT_BROWSERS_PATH&#41;
+- [#1589](https://github.com/BenjaminSRussell/Scrapy/issues/1589) \[P4\] DX: 'RUN_ALL_MARKERS=1 ./run_all_tests.sh' aborts with "unbound variable" on macOS's bash 3.2
+- [#1596](https://github.com/BenjaminSRussell/Scrapy/issues/1596) \[P4\] DX: 'make security-full' uses removed/deprecated Trivy flags &#40;'--security-checks', 'config'&#41;
+- [#1597](https://github.com/BenjaminSRussell/Scrapy/issues/1597) \[P4\] DX: Makefile target drift: 'benchmark' runs the wrong directory &#40;2 tests&#41;, 'test-smoke' missing from .PHONY
+- [#1600](https://github.com/BenjaminSRussell/Scrapy/issues/1600) \[P4\] DX: 'Observability &#40;offline&#41;' workflow runs on every PR with no paths filter and installs the full dev stack to run a handful of tests
+- [#1601](https://github.com/BenjaminSRussell/Scrapy/issues/1601) \[P4\] DX: Side workflows install unpinned tools &#40;'pip install pyyaml pytest', Python '3.x'&#41;
+- [#1612](https://github.com/BenjaminSRussell/Scrapy/issues/1612) \[P4\] DX: scripts/README.md doesn't document 11 of the scripts in scripts/
+- [#1620](https://github.com/BenjaminSRussell/Scrapy/issues/1620) \[P4\] DX: k8s README directory tree lists 5 of the chart's 25 templates
 
 Refreshed weekly by `.github/workflows/ci-public-roadmap.yml` (Monday 06:17 UTC) and on demand via workflow_dispatch.
