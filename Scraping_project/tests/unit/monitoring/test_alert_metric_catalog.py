@@ -52,7 +52,7 @@ def _python_metrics() -> dict[str, str]:
     found: dict[str, str] = {}
     for path in [*(ROOT / "src").rglob("*.py"), *MON.rglob("*.py")]:
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(path.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -69,7 +69,7 @@ def _python_metrics() -> dict[str, str]:
 
 
 def _mappings() -> list[dict]:
-    return yaml.safe_load(MAPPING.read_text())["mappings"]
+    return yaml.safe_load(MAPPING.read_text(encoding="utf-8"))["mappings"]
 
 
 def _statsd_metrics() -> set[str]:
@@ -77,12 +77,12 @@ def _statsd_metrics() -> set[str]:
 
 
 def _jmx_metrics() -> set[str]:
-    rules = yaml.safe_load(JMX.read_text())["rules"]
+    rules = yaml.safe_load(JMX.read_text(encoding="utf-8"))["rules"]
     return {r["name"] for r in rules if "name" in r and "$" not in r["name"]}
 
 
 def _rules(path: Path) -> list[dict]:
-    return [r for g in yaml.safe_load(path.read_text())["groups"] for r in g["rules"]]
+    return [r for g in yaml.safe_load(path.read_text(encoding="utf-8"))["groups"] for r in g["rules"]]
 
 
 def _recorded() -> set[str]:
@@ -90,7 +90,7 @@ def _recorded() -> set[str]:
 
 
 def _grafana_exprs() -> list[tuple[str, str]]:
-    doc = yaml.safe_load((MON / "alerting" / "rules.yml").read_text())
+    doc = yaml.safe_load((MON / "alerting" / "rules.yml").read_text(encoding="utf-8"))
     return [(r["uid"], q["model"]["expr"]) for g in doc["groups"] for r in g["rules"]
             for q in r["data"] if q.get("model", {}).get("expr")]
 
@@ -137,7 +137,7 @@ def test_every_rule_metric_has_a_producer(rule, expr):
 
 def _dashboard_exprs() -> list[tuple[str, str]]:
     """PromQL in the provisioned health dashboard (#157), variables expanded."""
-    doc = json.loads((MON / "dashboards" / "scraping_pipeline_health.json").read_text())
+    doc = json.loads((MON / "dashboards" / "scraping_pipeline_health.json").read_text(encoding="utf-8"))
     return [(f"{p['title']}:{t['refId']}", t["expr"].replace("$spider", ".*").replace("$stage", ".*"))
             for p in doc["panels"] for t in p.get("targets", [])]
 
@@ -158,8 +158,8 @@ def test_the_old_phantom_names_are_gone():
 
 
 def test_external_exporter_jobs_are_scraped():
-    jobs = {j["job_name"] for j in yaml.safe_load((MON / "prometheus.yml").read_text())["scrape_configs"]}
-    helm = (ROOT / "k8s" / "helm" / "scraping-pipeline" / "templates" / "prometheus-statefulset.yaml").read_text()
+    jobs = {j["job_name"] for j in yaml.safe_load((MON / "prometheus.yml").read_text(encoding="utf-8"))["scrape_configs"]}
+    helm = (ROOT / "k8s" / "helm" / "scraping-pipeline" / "templates" / "prometheus-statefulset.yaml").read_text(encoding="utf-8")
     for metric, job in EXTERNAL.items():
         if job:
             assert job in jobs, f"{metric} needs scrape job {job!r} in monitoring/prometheus.yml"
@@ -170,8 +170,8 @@ def test_up_selectors_name_real_jobs():
     # Rules are shared by the compose config (monitoring/prometheus.yml) and the
     # Helm one; compose only scrapes what compose runs (#371), so a selector
     # must name a job in at least one of them.
-    jobs = {j["job_name"] for j in yaml.safe_load((MON / "prometheus.yml").read_text())["scrape_configs"]}
-    helm = (ROOT / "k8s" / "helm" / "scraping-pipeline" / "templates" / "prometheus-statefulset.yaml").read_text()
+    jobs = {j["job_name"] for j in yaml.safe_load((MON / "prometheus.yml").read_text(encoding="utf-8"))["scrape_configs"]}
+    helm = (ROOT / "k8s" / "helm" / "scraping-pipeline" / "templates" / "prometheus-statefulset.yaml").read_text(encoding="utf-8")
     jobs |= set(re.findall(r"job_name: '([^']+)'", helm))
     for rule, expr in _rule_exprs():
         for job in re.findall(r'up\{job="([^"]+)"\}', expr):
@@ -179,7 +179,7 @@ def test_up_selectors_name_real_jobs():
 
 
 def test_prometheus_loads_every_rule_file_and_alerts_yml_is_gone():
-    loaded = yaml.safe_load((MON / "prometheus.yml").read_text())["rule_files"]
+    loaded = yaml.safe_load((MON / "prometheus.yml").read_text(encoding="utf-8"))["rule_files"]
     for path in loaded:
         assert (MON / Path(path).name).is_file(), path
     # alerts.yml was never in rule_files, so its alerts could not fire (#178).
@@ -188,13 +188,13 @@ def test_prometheus_loads_every_rule_file_and_alerts_yml_is_gone():
 
 def test_helm_rule_files_match_monitoring():
     for name in ("alerting_rules.yml", "recording_rules.yml"):
-        assert (HELM_FILES / name).read_text() == (MON / name).read_text(), (
+        assert (HELM_FILES / name).read_text(encoding="utf-8") == (MON / name).read_text(encoding="utf-8"), (
             f"k8s/helm/.../files/monitoring/{name} drifted from monitoring/{name}")
 
 
 def test_site_alerts_name_the_site_and_slos_keep_their_thresholds():
     """#192: annotations show site_id. The three SLO numbers are not retuned."""
-    rules = yaml.safe_load((MON / "alerting_rules.yml").read_text())
+    rules = yaml.safe_load((MON / "alerting_rules.yml").read_text(encoding="utf-8"))
     alerts = {r["alert"]: r for g in rules["groups"] for r in g["rules"] if "alert" in r}
     backlog = alerts["QueueBacklog"]
     assert "> 10000" in backlog["expr"]
@@ -215,14 +215,14 @@ def test_site_alerts_name_the_site_and_slos_keep_their_thresholds():
     lag = alerts["KafkaConsumerLagSLO"]
     assert "> 250000" in lag["expr"]
     assert "site_id" not in lag["expr"]
-    guide = (ROOT / "docs" / "guides" / "MONITORING.md").read_text()
+    guide = (ROOT / "docs" / "guides" / "MONITORING.md").read_text(encoding="utf-8")
     assert "never a URL, job id, or raw host" in guide
     assert "No numeric cap was measured" in guide
     assert not (MON / "alerts.yml").exists()
 
 
 def test_exporter_statsd_names_are_mapped():
-    src = EXPORTER.read_text()
+    src = EXPORTER.read_text(encoding="utf-8")
     by_match = {m["match"]: m["name"] for m in _mappings()}
     for statsd_name, prom_name in (("redis.queue.length", "redis_queue_length"),
                                    ("errors.total", "pipeline_errors_total"),
@@ -243,7 +243,7 @@ def test_regex_mappings_capture_what_they_substitute():
 
 
 def test_ingestor_emits_the_batch_write_timer():
-    src = MAIN_RS.read_text()
+    src = MAIN_RS.read_text(encoding="utf-8")
     assert re.search(r'metrics\.time\("batch\.write",', src)
     timer = next(m for m in _mappings() if m["match"] == "kafka_delta_ingest.batch.write")
     assert timer["name"] == "kafka_delta_ingest_batch_write_seconds"

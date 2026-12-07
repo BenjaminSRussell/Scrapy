@@ -16,11 +16,11 @@ HELM = ROOT / "k8s" / "helm" / "scraping-pipeline" / "templates" / "prometheus-s
 
 
 def load_prom_config():
-    return yaml.safe_load(PROM.read_text())
+    return yaml.safe_load(PROM.read_text(encoding="utf-8"))
 
 
 def _compose():
-    return yaml.safe_load(COMPOSE.read_text())
+    return yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
 
 
 def _targets(config):
@@ -88,7 +88,7 @@ def test_core_jobs_present():
 
 
 def test_helm_keeps_the_full_stack_jobs_and_alertmanagers():
-    helm = HELM.read_text()
+    helm = HELM.read_text(encoding="utf-8")
     for job in ("scrapy_app", "scraping_pipeline", "redis", "postgres", "kafka_jmx", "statsd"):
         assert f"job_name: '{job}'" in helm
     assert re.search(r"alertmanagers:", helm)
@@ -96,7 +96,7 @@ def test_helm_keeps_the_full_stack_jobs_and_alertmanagers():
 
 @pytest.mark.skipif(shutil.which("promtool") is None, reason="promtool not installed")
 def test_promtool_accepts_config_and_mounted_rules(tmp_path):
-    text = PROM.read_text().replace("/etc/prometheus/", f"{tmp_path}/")
+    text = PROM.read_text(encoding="utf-8").replace("/etc/prometheus/", f"{tmp_path}/")
     (tmp_path / "prometheus.yml").write_text(text)
     for rule_file in load_prom_config()["rule_files"]:
         name = Path(rule_file).name
@@ -108,7 +108,7 @@ def test_promtool_accepts_config_and_mounted_rules(tmp_path):
 
 
 def test_scripts_readme_port_table_matches_compose():
-    text = (ROOT / "scripts" / "README.md").read_text()
+    text = (ROOT / "scripts" / "README.md").read_text(encoding="utf-8")
     section = text.split("### Docker Compose:", 1)[1].split("### Kubernetes:", 1)[0]
     published = set()
     for svc in _compose()["services"].values():
