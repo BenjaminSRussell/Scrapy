@@ -1,0 +1,16 @@
+[package]
+name = "stage3_text"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust ports of src/utils/text_truncate.py (#740) and the quantized offline summary in src/stage3/quantized_model.py (#652)."
+
+[dependencies]
+serde_json = "1.0"
+unicode-normalization = "0.1"
+
+[[bin]]
+name = "stage3_text"
+path = "src/bin/stage3_text.rs"
+
+[workspace]
