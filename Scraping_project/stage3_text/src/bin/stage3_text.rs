@@ -29,6 +29,11 @@ fn run(op: &str, args: &Value) -> Result<Value, String> {
             let min_ratio = args["min_ratio"].as_f64().unwrap_or(0.5);
             Ok(json!(text_truncate::truncate_text(text, limit, ellipsis, min_ratio)))
         }
+        "quantized_summary" => {
+            let text = args["text"].as_str().unwrap_or("");
+            let max_chars = args["max_chars"].as_i64().ok_or("max_chars must be an int")?;
+            Ok(json!(stage3_text::quantized::quantized_offline_summary(text, max_chars)))
+        }
         other => Err(format!("unknown op {other}")),
     }
 }

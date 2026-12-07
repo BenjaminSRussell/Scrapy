@@ -20,6 +20,10 @@ def enabled() -> bool:
     return os.environ.get("STAGE3_RUST_TEXT_TRUNCATE", "").strip().lower() in _TRUE
 
 
+def quantized_enabled() -> bool:
+    return os.environ.get("STAGE3_RUST_QUANTIZED", "").strip().lower() in _TRUE
+
+
 def _binary() -> Path | None:
     explicit = os.environ.get("STAGE3_TEXT_BIN")
     if explicit:

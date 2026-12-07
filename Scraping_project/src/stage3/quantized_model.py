@@ -15,6 +15,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from src.utils import rust_stage3_text
+
 logger = logging.getLogger(__name__)
 
 VARIANT_FULL = "full"
@@ -88,6 +90,13 @@ def log_selected_variant(variant: str) -> None:
 
 def quantized_offline_summary(text: str, *, max_chars: int) -> str:
     """Offline int8/gguf stand-in. No torch, no socket, no weight file."""
+    if rust_stage3_text.quantized_enabled() and isinstance(max_chars, int) and not isinstance(max_chars, bool):
+        try:
+            resp = rust_stage3_text.call("quantized_summary", {"text": str(text), "max_chars": max_chars})
+            if resp["ok"]:
+                return str(resp["value"])
+        except RuntimeError:
+            pass  # Rust unavailable: fall through to the Python stand-in
     sentences = str(text).split(".")[:QUANTIZED_MAX_SENTENCES]
     body = ". ".join(sentence.strip() for sentence in sentences if sentence.strip())
     summary = body + "." if body else ""

@@ -5,3 +5,4 @@
 //! Lengths and cuts count code points, as Python `len()` and slicing do.
 
 pub mod text_truncate;
+pub mod quantized;

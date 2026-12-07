@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.utils.text_truncate import truncate_text  # noqa: E402
+from src.stage3.quantized_model import quantized_offline_summary  # noqa: E402
 
 FIXTURES = ROOT / "stage3_text" / "tests" / "fixtures"
 
@@ -69,7 +70,22 @@ def main():
         lines.append(canon(req) + "\t" + canon(resp))
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "truncate_cases.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(len(lines), "cases")
+    print(len(lines), "truncate cases")
+
+    qlines = []
+    qcases = [(t, m) for t, _l in HAND for m in (5, 20, 60)]
+    qcases += [("Alpha one. Beta two. Gamma three.", 100), ("  . . .  ", 10), ("", 10), ("No period here", 50)]
+    qcases += [("A.B.C. D. E.", 3), ("Sentence one is here. Sentence two is also here. Three.", 25)]
+    rng = random.Random(652)
+    for _ in range(300):
+        text = "".join(rng.choice(ALPHABET + ["."]) for _ in range(rng.randint(0, 60)))
+        qcases.append((text, rng.randint(-2, 70)))
+    for text, max_chars in qcases:
+        req = {"op": "quantized_summary", "args": {"text": text, "max_chars": max_chars}}
+        value = quantized_offline_summary(text, max_chars=max_chars)
+        qlines.append(canon(req) + "\t" + canon({"ok": True, "value": value, "error": None}))
+    (FIXTURES / "quantized_cases.txt").write_text("\n".join(qlines) + "\n", encoding="utf-8", newline="\n")
+    print(len(qlines), "quantized cases")
 
 
 def canon(obj):
