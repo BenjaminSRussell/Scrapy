@@ -14,6 +14,8 @@ use scraper::{ElementRef, Html, Node};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 
+pub mod people;
+
 /// `_EVENT_STUB_CAP`: at most this many stubs per page.
 pub const EVENT_STUB_CAP: usize = 50;
 const MAX_DEPTH: usize = 12;

@@ -16,5 +16,11 @@ path = "src/bin/stage2_events.rs"
 [dependencies]
 scraper = "0.20"
 serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+unicode-normalization = "0.1"
+
+[[bin]]
+name = "stage2_people"
+path = "src/bin/stage2_people.rs"
 
 [workspace]

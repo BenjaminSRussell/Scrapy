@@ -22,7 +22,7 @@ def _binary() -> Path | None:
     if explicit:
         return Path(explicit)
     name = "stage2_events.exe" if os.name == "nt" else "stage2_events"
-    path = Path(__file__).resolve().parents[2] / "stage2_events" / "target" / "release" / name
+    path = Path(__file__).resolve().parents[3] / "stage2_events" / "target" / "release" / name
     return path if path.exists() else None
 
 

@@ -188,6 +188,7 @@ yarn-error.log*
 # Data Files (large/generated)
 # ====================================
 *.json
+!stage2_events/tests/**/*.json
 *.csv
 *.jsonl
 !Scraping_project/tests/fixtures/**/*.jsonl
