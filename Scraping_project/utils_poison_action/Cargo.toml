@@ -1,0 +1,15 @@
+[package]
+name = "utils_poison_action"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of poison_action in src/utils/kafka_poison_policy.py (retry or dlq_and_commit)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_poison_action"
+path = "src/bin/utils_poison_action.rs"
+
+[workspace]

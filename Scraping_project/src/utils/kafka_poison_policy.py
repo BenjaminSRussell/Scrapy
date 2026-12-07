@@ -27,7 +27,12 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+import logging
 from typing import Any, Protocol
+
+from src.utils import rust_poison_action
+
+logger = logging.getLogger(__name__)
 
 
 RETRY = "retry"
@@ -48,7 +53,21 @@ def poison_action(failures: int, max_failures: int) -> str:
 
     ``failures`` is 1-based (it includes the attempt being decided). A limit
     below 1 is treated as 1 so a zero config cannot retry without a bound.
+    Rust port when UTILS_RUST_POISON_ACTION is on (default off).
     """
+    if rust_poison_action.enabled() and _plain_int(failures) and _plain_int(max_failures):
+        try:
+            return rust_poison_action.poison_action(int(failures), int(max_failures))
+        except RuntimeError as exc:
+            logger.warning("[POISON] Rust poison_action unavailable, using Python: %s", exc)
+    return _poison_action_py(failures, max_failures)
+
+
+def _plain_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _poison_action_py(failures: int, max_failures: int) -> str:
     limit = max(1, int(max_failures))
     if int(failures) >= limit:
         return DLQ_AND_COMMIT
