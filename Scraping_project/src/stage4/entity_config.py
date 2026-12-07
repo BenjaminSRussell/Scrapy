@@ -22,6 +22,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from src.stage4 import rust_entity_config
+
 ENV_VAR = "STAGE4_ENTITY_CONFIG"
 EXAMPLE_PATH = Path(__file__).resolve().parents[2] / "config" / "entity_summarization.example.yml"
 INPUT_SOURCES = ("delta", "kafka")
@@ -125,6 +127,15 @@ def _validate(cfg: EntitySummarizationConfig, source: str) -> None:
 
 def config_from_mapping(raw: Any, source: str = "<mapping>") -> EntitySummarizationConfig:
     """Validated config from a mapping (bare, or wrapped in ``entity_summarization``)."""
+    if rust_entity_config.enabled():
+        try:
+            resp = rust_entity_config.config_from_mapping(raw, source)
+        except RuntimeError:
+            resp = None  # Rust unavailable or raw not JSON: use the Python validator
+        if resp is not None:
+            if not resp["ok"]:
+                raise EntityConfigError(resp["error"])
+            return EntitySummarizationConfig(**resp["value"])
     if raw is None:
         raw = {}
     if not isinstance(raw, dict):
