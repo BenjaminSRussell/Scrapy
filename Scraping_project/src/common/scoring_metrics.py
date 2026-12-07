@@ -1,5 +1,29 @@
+import logging
 import math
 from datetime import UTC, datetime
+
+from src.utils import rust_scoring_metrics
+
+logger = logging.getLogger(__name__)
+
+
+def _plain_list(values) -> bool:
+    return isinstance(values, list) and all(
+        isinstance(x, (int, float)) and not isinstance(x, bool) for x in values
+    )
+
+
+def _weighted_error(code: str, values, recency_scores) -> ValueError:
+    if code == "empty":
+        return ValueError("values and recency_scores cannot be empty")
+    if code == "length":
+        return ValueError(
+            f"values and recency_scores must have same length (got {len(values)} and {len(recency_scores)})"
+        )
+    if code.startswith("range:"):
+        score = recency_scores[int(code.split(":", 1)[1])]
+        return ValueError(f"recency_score {score} must be in range [0.0, 1.0]")
+    return ValueError(code)
 
 def calculate_decay_score(
     publication_date: datetime | str,
@@ -75,6 +99,23 @@ def calculate_decay_score(
     return min(max(score, 0.0), 1.0)
 
 def calculate_weighted_average(
+    values: list[float],
+    recency_scores: list[float],
+) -> float:
+    """Weighted average. Rust port when UTILS_RUST_SCORING_METRICS is on (default off); plain numbers only."""
+    if rust_scoring_metrics.enabled() and _plain_list(values) and _plain_list(recency_scores):
+        try:
+            out = rust_scoring_metrics.weighted_average(values, recency_scores)
+        except RuntimeError as exc:
+            logger.warning("[SCORING] Rust weighted_average unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                return rust_scoring_metrics.to_float(out["value"])
+            raise _weighted_error(str(out.get("error")), values, recency_scores)
+    return _calculate_weighted_average_py(values, recency_scores)
+
+
+def _calculate_weighted_average_py(
     values: list[float],
     recency_scores: list[float],
 ) -> float:
@@ -165,6 +206,20 @@ def calculate_temporal_relevance_rank(
     return sorted(items, key=lambda x: x[score_field], reverse=True)
 
 def get_decay_half_life(decay_constant: float) -> float:
+    """Half-life in days. Rust port when UTILS_RUST_SCORING_METRICS is on (default off)."""
+    if rust_scoring_metrics.enabled() and isinstance(decay_constant, (int, float)) and not isinstance(decay_constant, bool):
+        try:
+            out = rust_scoring_metrics.decay_half_life(decay_constant)
+        except RuntimeError as exc:
+            logger.warning("[SCORING] Rust decay_half_life unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                return rust_scoring_metrics.to_float(out["value"])
+            raise ValueError(f"decay_constant must be positive (got {decay_constant})")
+    return _get_decay_half_life_py(decay_constant)
+
+
+def _get_decay_half_life_py(decay_constant: float) -> float:
     if not decay_constant > 0:  # also rejects NaN
         raise ValueError(f"decay_constant must be positive (got {decay_constant})")
 

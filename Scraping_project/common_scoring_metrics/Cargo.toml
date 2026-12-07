@@ -1,0 +1,15 @@
+[package]
+name = "common_scoring_metrics"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of calculate_weighted_average and get_decay_half_life (src/common/scoring_metrics.py)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "common_scoring_metrics"
+path = "src/bin/common_scoring_metrics.rs"
+
+[workspace]
