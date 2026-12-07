@@ -1,0 +1,23 @@
+{"args":{"name":""},"op":"validate_name"}	{"error":"invalid","ok":false,"value":""}
+{"args":{"name":null},"op":"validate_name"}	{"error":"invalid","ok":false,"value":""}
+{"args":{"name":"a"},"op":"validate_name"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"name":"  b  "},"op":"validate_name"}	{"error":null,"ok":true,"value":"b"}
+{"args":{"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"validate_name"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"name":"-a"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"-a"}
+{"args":{"name":"a b"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"a b"}
+{"args":{"name":"a_b.c-d"},"op":"validate_name"}	{"error":null,"ok":true,"value":"a_b.c-d"}
+{"args":{"name":"\u00e9"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"\u00e9"}
+{"args":{"name":"a\n"},"op":"validate_name"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"name":"\tz"},"op":"validate_name"}	{"error":null,"ok":true,"value":"z"}
+{"args":{"name":"a/b"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"a/b"}
+{"args":{"name":"9"},"op":"validate_name"}	{"error":null,"ok":true,"value":"9"}
+{"args":{"name":"_x"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"_x"}
+{"args":{"name":"a..............................................................."},"op":"validate_name"}	{"error":null,"ok":true,"value":"a..............................................................."}
+{"args":{"name":"a................................................................"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"a................................................................"}
+{"args":{"name":"\u00a0ok\u00a0"},"op":"validate_name"}	{"error":null,"ok":true,"value":"ok"}
+{"args":{"name":"\u001cq\u001f"},"op":"validate_name"}	{"error":null,"ok":true,"value":"q"}
+{"args":{"name":"A"},"op":"validate_name"}	{"error":null,"ok":true,"value":"A"}
+{"args":{"name":"Zz9"},"op":"validate_name"}	{"error":null,"ok":true,"value":"Zz9"}
+{"args":{"name":"a\u2003b"},"op":"validate_name"}	{"error":"invalid","ok":false,"value":"a\u2003b"}
+{"args":{"name":"a..b"},"op":"validate_name"}	{"error":null,"ok":true,"value":"a..b"}
