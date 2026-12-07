@@ -1,0 +1,24 @@
+{"args":{"org_id":null},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"local"}
+{"args":{"org_id":""},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"local"}
+{"args":{"org_id":"   "},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"local"}
+{"args":{"org_id":"local"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"local"}
+{"args":{"org_id":"Acme-1"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"Acme-1"}
+{"args":{"org_id":"a.b_c"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"a.b_c"}
+{"args":{"org_id":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"org_id":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"a-------------------------------------------------------------------------------------------------------------------------------"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"a-------------------------------------------------------------------------------------------------------------------------------"}
+{"args":{"org_id":"-bad"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":".bad"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"_x"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"a b"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":" trimmed "},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"trimmed"}
+{"args":{"org_id":"a\n"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"org_id":"\tpad\t"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"pad"}
+{"args":{"org_id":"\u00fcn\u00ef"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"a/b"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"1"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"1"}
+{"args":{"org_id":"a\u001cb"},"op":"resolve_org_id"}	{"error":"org_id must match [A-Za-z0-9][A-Za-z0-9._-]{0,127}","ok":false,"value":null}
+{"args":{"org_id":"\u00a0ok\u00a0"},"op":"resolve_org_id"}	{"error":null,"ok":true,"value":"ok"}
+{"args":{"org_id":5},"op":"resolve_org_id"}	{"error":"org_id must be a string","ok":false,"value":null}
+{"args":{"org_id":true},"op":"resolve_org_id"}	{"error":"org_id must be a string","ok":false,"value":null}
+{"args":{"org_id":["a"]},"op":"resolve_org_id"}	{"error":"org_id must be a string","ok":false,"value":null}

@@ -15,11 +15,16 @@ jobs stay with the crawl job API (#147).
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
+
+from src.utils import rust_org_id
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_ORG_ID = "local"
 
@@ -36,7 +41,23 @@ class OrgCatalogError(ValueError):
 
 
 def resolve_org_id(org_id: str | None) -> str:
-    """``None`` or blank becomes ``local``. Any other value must match the id pattern."""
+    """``None`` or blank becomes ``local``. Any other value must match the id pattern.
+
+    Rust port when UTILS_RUST_ORG_ID is on (default off); non-string values stay on the Python path.
+    """
+    if rust_org_id.enabled() and (org_id is None or isinstance(org_id, str)):
+        try:
+            out = rust_org_id.resolve_org_id(org_id)
+        except RuntimeError as exc:
+            logger.warning("[ORG_CATALOG] Rust resolve_org_id unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                return str(out["value"])
+            raise OrgCatalogError(str(out.get("error")))
+    return _resolve_org_id_py(org_id)
+
+
+def _resolve_org_id_py(org_id: str | None) -> str:
     if org_id is None:
         return DEFAULT_ORG_ID
     if isinstance(org_id, bool) or not isinstance(org_id, str):
