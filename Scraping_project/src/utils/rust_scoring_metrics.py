@@ -63,3 +63,11 @@ def weighted_average(values: list[float], recency: list[float]) -> dict[str, Any
 
 def decay_half_life(decay_constant: float) -> dict[str, Any]:
     return call("decay_half_life", {"decay_constant": decay_constant})
+
+
+def hexbits(x: float) -> str:
+    return struct.pack(">d", x).hex()
+
+
+def decay_score(total_seconds: float, decay_constant: float) -> dict[str, Any]:
+    return call("decay_score", {"total_seconds": hexbits(total_seconds), "decay_constant": hexbits(decay_constant)})

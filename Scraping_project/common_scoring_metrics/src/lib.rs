@@ -24,6 +24,15 @@ pub fn weighted_average(values: &[f64], recency: &[f64]) -> Result<f64, String> 
     Ok(weighted_sum / total_weight)
 }
 
+/// `calculate_decay_score` tail: exp(-k * days) clamped to [0, 1]. Python parses the datetimes and
+/// passes the elapsed seconds (total_seconds) across.
+pub fn decay_score(total_seconds: f64, decay_constant: f64) -> f64 {
+    let days_elapsed = total_seconds / 86400.0;
+    let score = (-decay_constant * days_elapsed).exp();
+    let m = if 0.0 > score { 0.0 } else { score };
+    if 1.0 < m { 1.0 } else { m }
+}
+
 pub fn decay_half_life(decay_constant: f64) -> Result<f64, String> {
     if !(decay_constant > 0.0) {
         return Err("nonpositive".to_string());

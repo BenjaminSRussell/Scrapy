@@ -1,5 +1,5 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use crate::{decay_half_life, weighted_average};
+use crate::{decay_half_life, decay_score, weighted_average};
 use serde_json::{Value, json};
 
 pub fn canonical(v: &Value) -> String {
@@ -26,6 +26,13 @@ fn nums(v: &Value) -> Result<Vec<f64>, String> {
         .collect()
 }
 
+fn hex_f64(v: &Value) -> Result<f64, String> {
+    let s = v.as_str().ok_or_else(|| "expected 16 hex digits".to_string())?;
+    u64::from_str_radix(s, 16)
+        .map(f64::from_bits)
+        .map_err(|_| "expected 16 hex digits".to_string())
+}
+
 pub fn respond(op: &str, args: &Value) -> Value {
     let result: Result<Value, String> = match op {
         "weighted_average" => match (nums(&args["values"]), nums(&args["recency"])) {
@@ -35,6 +42,10 @@ pub fn respond(op: &str, args: &Value) -> Value {
         "decay_half_life" => match args["decay_constant"].as_f64() {
             Some(k) => decay_half_life(k).map(|x| Value::String(format!("{:016x}", x.to_bits()))),
             None => Err("decay_constant must be a number".to_string()),
+        },
+        "decay_score" => match (hex_f64(&args["total_seconds"]), hex_f64(&args["decay_constant"])) {
+            (Ok(t), Ok(k)) => Ok(Value::String(format!("{:016x}", decay_score(t, k).to_bits()))),
+            (Err(e), _) | (_, Err(e)) => Err(e),
         },
         other => Err(format!("unknown op {other}")),
     };

@@ -92,10 +92,28 @@ def calculate_decay_score(
     if time_delta.total_seconds() < 0:
         raise ValueError(f"publication_date {publication_date} is in the future (reference_date: {reference_date})")
 
-    days_elapsed = time_delta.total_seconds() / 86400.0
+    return _decay_from_seconds(time_delta.total_seconds(), decay_constant)
 
+
+def _decay_from_seconds(total_seconds: float, decay_constant: float) -> float:
+    """exp(-k * days) clamped to [0, 1]. Rust port when UTILS_RUST_SCORING_METRICS is on (default off)."""
+    if rust_scoring_metrics.enabled() and isinstance(decay_constant, (int, float)) and not isinstance(
+        decay_constant, bool
+    ):
+        try:
+            out = rust_scoring_metrics.decay_score(total_seconds, float(decay_constant))
+        except RuntimeError as exc:
+            logger.warning("[SCORING] Rust decay_score unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                return rust_scoring_metrics.to_float(out["value"])
+            raise ValueError(str(out.get("error")))
+    return _decay_from_seconds_py(total_seconds, decay_constant)
+
+
+def _decay_from_seconds_py(total_seconds: float, decay_constant: float) -> float:
+    days_elapsed = total_seconds / 86400.0
     score = math.exp(-decay_constant * days_elapsed)
-
     return min(max(score, 0.0), 1.0)
 
 def calculate_weighted_average(
@@ -163,6 +181,7 @@ def calculate_temporal_relevance_rank(
     publication_date_field: str = "publication_date",
     score_field: str = "recency_score",
     decay_constant: float = 0.01,
+    now: datetime | None = None,
 ) -> list[dict]:
     """Rank items by temporal relevance using exponential decay.
 
@@ -194,7 +213,7 @@ def calculate_temporal_relevance_rank(
         if publication_date_field not in item:
             raise ValueError(f"Item missing required field '{publication_date_field}': {item}")
 
-    reference_date = datetime.now(UTC)
+    reference_date = datetime.now(UTC) if now is None else now
     for item in items:
         pub_date = item[publication_date_field]
         item[score_field] = calculate_decay_score(

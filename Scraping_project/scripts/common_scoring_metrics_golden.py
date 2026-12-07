@@ -50,6 +50,10 @@ WEIGHTED = [
 HALF_LIFE = [0.01, 0.5, 1.0, 2.5, 1e-9, 1e9, 3.14159, 0.1, 7, 2, 0, -1, -0.5, 1e-300]
 
 
+DECAY_SECONDS = [0.0, 1.0, 86400.0, 3.5e9, 1e12, 0.5, 123456.789, 31536000.0, 2.0 ** 40, 1e-7]
+DECAY_K = [0.0, 0.01, 0.5, 1.0, 3.7, 1e-9, 25.0]
+
+
 def main():
     lines = []
     for values, recency in WEIGHTED:
@@ -67,6 +71,11 @@ def main():
         else:
             resp = {"ok": False, "value": None, "error": "nonpositive"}
         lines.append(canon(req) + "\t" + canon(resp))
+    for seconds in DECAY_SECONDS:
+        for k in DECAY_K:
+            req = {"op": "decay_score", "args": {"total_seconds": hexbits(seconds), "decay_constant": hexbits(k)}}
+            resp = {"ok": True, "value": hexbits(sm._decay_from_seconds_py(seconds, k)), "error": None}
+            lines.append(canon(req) + "\t" + canon(resp))
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "cases.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(len(lines), "scoring metrics cases")
