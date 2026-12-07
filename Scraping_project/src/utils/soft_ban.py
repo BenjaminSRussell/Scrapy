@@ -35,6 +35,8 @@ from collections import deque
 from typing import Callable, Mapping, Optional
 from urllib.parse import urlsplit
 
+from src.utils import rust_soft_ban
+
 logger = logging.getLogger(__name__)
 
 try:  # pragma: no cover - metrics optional
@@ -105,6 +107,16 @@ def load_signatures(extra: Optional[Mapping[str, str]] = None) -> dict[str, re.P
 
 
 def _visible_words(html: str) -> int:
+    """Visible word count after stripping tags. Rust port when UTILS_RUST_SOFT_BAN is on (default off)."""
+    if rust_soft_ban.enabled():
+        try:
+            return rust_soft_ban.visible_words(html)
+        except RuntimeError as exc:
+            logger.warning("[SOFT_BAN] Rust _visible_words unavailable, using Python: %s", exc)
+    return _visible_words_py(html)
+
+
+def _visible_words_py(html: str) -> int:
     return len(_TAG_RE.sub(" ", html).split())
 
 
