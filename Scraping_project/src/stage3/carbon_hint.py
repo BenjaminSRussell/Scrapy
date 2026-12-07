@@ -6,12 +6,15 @@ Nothing here delays a worker, and nothing here contacts a carbon API.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from src.stage3 import rust_carbon_hint
 
 # Config key, documented next to the stub. Only boolean true enables the hint.
 # A disagreeing value (1, "true", "yes", "on", null) leaves it off.
@@ -27,6 +30,8 @@ _EXPLICIT_FALSE = frozenset({"false", "False", "FALSE"})
 _CONFIG_PATH = Path(__file__).resolve().parents[2] / "config.yml"
 _ENABLED_LINE = re.compile(r"^enabled:\s*(\S+)\s*$")
 
+logger = logging.getLogger(__name__)
+
 
 def stub_carbon_reading() -> str:
     """Return the fixed local carbon stub.
@@ -40,7 +45,7 @@ def stub_carbon_reading() -> str:
     return STUB_CARBON_READING
 
 
-def _enabled_scalar(text: str) -> str | None:
+def _enabled_scalar_py(text: str) -> str | None:
     """Raw ``enabled`` token under ``carbon_scheduling``, comments stripped.
 
     YAML 1.1 treats ``yes`` and ``on`` as true. The token itself must be
@@ -65,6 +70,16 @@ def _enabled_scalar(text: str) -> str | None:
         if match:
             return match.group(1)
     return None
+
+
+def _enabled_scalar(text: str) -> str | None:
+    """Raw ``enabled`` token under ``carbon_scheduling``. Rust port when STAGE3_RUST_CARBON_HINT is on."""
+    if rust_carbon_hint.enabled():
+        try:
+            return rust_carbon_hint.enabled_scalar(text)
+        except RuntimeError as exc:
+            logger.warning("[CARBON_HINT] Rust enabled scalar unavailable, using Python: %s", exc)
+    return _enabled_scalar_py(text)
 
 
 def parse_config_text(text: str) -> dict[str, Any]:
@@ -110,7 +125,7 @@ def _section(document: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     return section
 
 
-def carbon_hint_enabled(document: Mapping[str, Any] | None = None) -> bool:
+def _carbon_hint_enabled_py(document: Mapping[str, Any] | None = None) -> bool:
     """True only when ``carbon_scheduling.enabled`` is explicitly boolean true.
 
     Missing config, ``false``, and every non-boolean leave the hint off.
@@ -128,7 +143,22 @@ def carbon_hint_enabled(document: Mapping[str, Any] | None = None) -> bool:
     return section.get("enabled") is True
 
 
-def delay_window_minutes(document: Mapping[str, Any] | None = None) -> int | None:
+def carbon_hint_enabled(document: Mapping[str, Any] | None = None) -> bool:
+    """True only when ``carbon_scheduling.enabled`` is explicitly boolean true.
+
+    Missing config, ``false``, and every non-boolean leave the hint off.
+    With no document, the shipped config file is read the same way.
+    Rust port when STAGE3_RUST_CARBON_HINT is on and a document is given.
+    """
+    if document is not None and rust_carbon_hint.enabled():
+        try:
+            return rust_carbon_hint.carbon_hint_enabled(document)
+        except RuntimeError as exc:
+            logger.warning("[CARBON_HINT] Rust carbon_hint_enabled unavailable, using Python: %s", exc)
+    return _carbon_hint_enabled_py(document)
+
+
+def _delay_window_minutes_py(document: Mapping[str, Any] | None = None) -> int | None:
     """Optional delay window in minutes, or None when it is unset or not an int.
 
     This value is not applied. Calling it does not sleep or reschedule work.
@@ -143,3 +173,16 @@ def delay_window_minutes(document: Mapping[str, Any] | None = None) -> int | Non
     if minutes < 0:
         return None
     return minutes
+
+
+def delay_window_minutes(document: Mapping[str, Any] | None = None) -> int | None:
+    """Optional delay window in minutes, or None when unset or not a non-negative int. Not applied.
+
+    Rust port when STAGE3_RUST_CARBON_HINT is on and a document is given.
+    """
+    if document is not None and rust_carbon_hint.enabled():
+        try:
+            return rust_carbon_hint.delay_window_minutes(document)
+        except RuntimeError as exc:
+            logger.warning("[CARBON_HINT] Rust delay_window_minutes unavailable, using Python: %s", exc)
+    return _delay_window_minutes_py(document)
