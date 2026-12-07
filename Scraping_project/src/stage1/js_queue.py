@@ -11,6 +11,8 @@ import os
 from collections.abc import Iterable
 from typing import Any
 
+from src.common import rust_handoff_contracts
+
 logger = logging.getLogger(__name__)
 
 _TRUE = ("1", "true", "yes", "on")
@@ -43,6 +45,21 @@ def js_spider_enabled(config: Any = None, enabled: bool | None = None) -> bool:
         except Exception as e:  # config unavailable (tests, CLI tools)
             logger.debug("get_config unavailable for enable_js_spider: %s", e)
             return True
+    if rust_handoff_contracts.js_enabled():
+        snapshot = {}
+        for key in CONFIG_KEYS:
+            try:
+                snapshot[key] = config.get(key)
+            except Exception:
+                snapshot[key] = None
+        try:
+            resp = rust_handoff_contracts.call(
+                "js_spider_enabled", {"enabled": None, "env": None, "config": snapshot}
+            )
+            if resp["ok"]:
+                return bool(resp["value"])
+        except RuntimeError:
+            pass  # Rust unavailable: fall through to the Python config walk
     for key in CONFIG_KEYS:
         try:
             value = config.get(key)

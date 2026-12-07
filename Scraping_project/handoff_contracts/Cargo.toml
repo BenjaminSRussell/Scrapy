@@ -1,0 +1,15 @@
+[package]
+name = "handoff_contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust ports of the stage 3 chunk handoff validator (#659, src/stage3/chunk_handoff.py + src/stage4/chunk_handoff.py) and the js_spider_queue flag/count helpers (#645, src/stage1/js_queue.py)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "handoff_contracts"
+path = "src/bin/handoff_contracts.rs"
+
+[workspace]
