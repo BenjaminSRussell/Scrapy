@@ -1,0 +1,15 @@
+[package]
+name = "utils_metric_labels"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of bounded_site_token and bound_stage in src/utils/metric_labels.py (#243)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_metric_labels"
+path = "src/bin/utils_metric_labels.rs"
+
+[workspace]
