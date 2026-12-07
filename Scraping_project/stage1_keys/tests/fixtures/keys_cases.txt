@@ -1,0 +1,258 @@
+{"args":{"url":""},"op":"url_hash"}	{"error":null,"ok":true,"value":"e3b0c44298fc1c14"}
+{"args":{"url":"https://a.edu/"},"op":"url_hash"}	{"error":null,"ok":true,"value":"49801fd00a3491f4"}
+{"args":{"url":"https://a.edu/x?y=1#z"},"op":"url_hash"}	{"error":null,"ok":true,"value":"8f98d547d6ae0c3f"}
+{"args":{"url":"http://WWW.UConn.edu:8080/Path"},"op":"url_hash"}	{"error":null,"ok":true,"value":"aa0314ea555f5114"}
+{"args":{"url":"https://user:pw@Host.EDU/a"},"op":"url_hash"}	{"error":null,"ok":true,"value":"c7f7de5cedc46e71"}
+{"args":{"url":"//proto.edu/rel"},"op":"url_hash"}	{"error":null,"ok":true,"value":"e69670624b18eb37"}
+{"args":{"url":"  https://lead.edu/space"},"op":"url_hash"}	{"error":null,"ok":true,"value":"404e8defd1b70199"}
+{"args":{"url":"https://a.edu/tab\there"},"op":"url_hash"}	{"error":null,"ok":true,"value":"be917c0f284040f7"}
+{"args":{"url":"https://a.edu/new\nline"},"op":"url_hash"}	{"error":null,"ok":true,"value":"6bd252a0a491250f"}
+{"args":{"url":"mailto:x@uconn.edu"},"op":"url_hash"}	{"error":null,"ok":true,"value":"ceef08df2e6a2197"}
+{"args":{"url":"ftp://files.uconn.edu/pub"},"op":"url_hash"}	{"error":null,"ok":true,"value":"da7aebc7eb4fd251"}
+{"args":{"url":"https://caf\u00e9.edu/\u00fc"},"op":"url_hash"}	{"error":null,"ok":true,"value":"2b4d8cb0fc26d17a"}
+{"args":{"url":"https://a.edu/%E2%9C%93"},"op":"url_hash"}	{"error":null,"ok":true,"value":"805b02d135f5d448"}
+{"args":{"url":"\u6f22\u5b57"},"op":"url_hash"}	{"error":null,"ok":true,"value":"c6d297713595d2f5"}
+{"args":{"url_or_host":"example.com"},"op":"site_key"}	{"error":null,"ok":true,"value":"example.com"}
+{"args":{"url_or_host":"WWW.Example.com"},"op":"site_key"}	{"error":null,"ok":true,"value":"example.com"}
+{"args":{"url_or_host":"www.example.com/path?x"},"op":"site_key"}	{"error":null,"ok":true,"value":"example.com"}
+{"args":{"url_or_host":"example.com:443"},"op":"site_key"}	{"error":null,"ok":true,"value":"example.com:443"}
+{"args":{"url_or_host":"https://www.Example.com/a"},"op":"site_key"}	{"error":null,"ok":true,"value":"example.com"}
+{"args":{"url_or_host":"http://a.b.c/d#e"},"op":"site_key"}	{"error":null,"ok":true,"value":"a.b.c"}
+{"args":{"url_or_host":"a.edu?x=1"},"op":"site_key"}	{"error":null,"ok":true,"value":"a.edu"}
+{"args":{"url_or_host":"/only/path"},"op":"site_key"}	{"error":null,"ok":true,"value":"/only/path"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"user@host.edu"},"op":"site_key"}	{"error":null,"ok":true,"value":"user@host.edu"}
+{"args":{"url_or_host":"  spaced.edu  "},"op":"site_key"}	{"error":null,"ok":true,"value":"spaced.edu"}
+{"args":{"url_or_host":"mailto:x@y.edu"},"op":"site_key"}	{"error":null,"ok":true,"value":"mailto:x@y.edu"}
+{"args":{"url_or_host":"[::1]:80/x"},"op":"site_key"}	{"error":null,"ok":true,"value":"[::1]:80"}
+{"args":{"url_or_host":"[bad.edu"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"a]/?1x.y/[x.y["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"1www.:? #:\t"},"op":"site_key"}	{"error":null,"ok":true,"value":"1www.:"}
+{"args":{"url_or_host":"]?://:://B/11"},"op":"site_key"}	{"error":null,"ok":true,"value":"]"}
+{"args":{"url_or_host":"://a\t@://[x.y[1x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"://a@://[x.y[1x.y"}
+{"args":{"url_or_host":"?\u00e9/:////x.y][://:://"},"op":"site_key"}	{"error":null,"ok":true,"value":"?\u00e9/:////x.y][://:://"}
+{"args":{"url_or_host":"?B]B x.yB@/ "},"op":"site_key"}	{"error":null,"ok":true,"value":"?b]b x.yb@/"}
+{"args":{"url_or_host":":"},"op":"site_key"}	{"error":null,"ok":true,"value":":"}
+{"args":{"url_or_host":"://#? #\taax.yB["},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":"1[x.y []"},"op":"site_key"}	{"error":"'x.y [' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"@]www./1@[x.y"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"# awww./?x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"# awww./?x.y"}
+{"args":{"url_or_host":"B/ "},"op":"site_key"}	{"error":null,"ok":true,"value":"b"}
+{"args":{"url_or_host":"a#www.: \t@:://"},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":"x.y[ ][www.www."},"op":"site_key"}	{"error":"' ' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"a\u00e9// #a"},"op":"site_key"}	{"error":null,"ok":true,"value":"a\u00e9"}
+{"args":{"url_or_host":"//]?a@://"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"www.]?#awww.@]\ta"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"1#1aa:// \u00e9www."},"op":"site_key"}	{"error":null,"ok":true,"value":"1"}
+{"args":{"url_or_host":"?:[@?\t?1?"},"op":"site_key"}	{"error":null,"ok":true,"value":"?:[@?\t?1?"}
+{"args":{"url_or_host":"[:/www. B?##\t?a]1"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"\tx.y?#://"},"op":"site_key"}	{"error":null,"ok":true,"value":"x.y"}
+{"args":{"url_or_host":"\t://\t:/\u00e9\u00e9]\ta\u00e9#://"},"op":"site_key"}	{"error":null,"ok":true,"value":"://:/\u00e9\u00e9]a\u00e9"}
+{"args":{"url_or_host":"#x.y]"},"op":"site_key"}	{"error":null,"ok":true,"value":"#x.y]"}
+{"args":{"url_or_host":"#[B\t://?"},"op":"site_key"}	{"error":null,"ok":true,"value":"#[b\t://?"}
+{"args":{"url_or_host":"/[:[ \u00e9:#"},"op":"site_key"}	{"error":null,"ok":true,"value":"/[:[ \u00e9:"}
+{"args":{"url_or_host":"[www.[]] ??www.[\t://"},"op":"site_key"}	{"error":null,"ok":true,"value":"[www.[]]"}
+{"args":{"url_or_host":"@x.y\u00e9\t://a\t B  \t\twww."},"op":"site_key"}	{"error":null,"ok":true,"value":"@x.y\u00e9://a b  www."}
+{"args":{"url_or_host":":\twww.]]a/#a://\u00e9@"},"op":"site_key"}	{"error":null,"ok":true,"value":":www.]]a/"}
+{"args":{"url_or_host":"awww.1[ www."},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\u00e9\u00e9\u00e9://@?]:?/?"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9\u00e9\u00e9://@"}
+{"args":{"url_or_host":"a \u00e9www./@/x.yB "},"op":"site_key"}	{"error":null,"ok":true,"value":"a \u00e9www."}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"/x.ya://B"},"op":"site_key"}	{"error":null,"ok":true,"value":"/x.ya://b"}
+{"args":{"url_or_host":"/#www.B[Ba/ ]:?\u00e9\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"/"}
+{"args":{"url_or_host":"1a"},"op":"site_key"}	{"error":null,"ok":true,"value":"1a"}
+{"args":{"url_or_host":"/]"},"op":"site_key"}	{"error":null,"ok":true,"value":"/]"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\t1/"},"op":"site_key"}	{"error":null,"ok":true,"value":"1"}
+{"args":{"url_or_host":"x.y\ta://]B@1\tx.y[1:://"},"op":"site_key"}	{"error":null,"ok":true,"value":"]b@1x.y[1::"}
+{"args":{"url_or_host":"[www.?["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\u00e9#aa\twww."},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9"}
+{"args":{"url_or_host":"##www.1 ]:B"},"op":"site_key"}	{"error":null,"ok":true,"value":"##www.1 ]:b"}
+{"args":{"url_or_host":"\t?[www.]]"},"op":"site_key"}	{"error":null,"ok":true,"value":"?[www.]]"}
+{"args":{"url_or_host":"www.#@@  @[/\u00e9aB\t"},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"1[#1##a"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"/awww.]\t1[B]www."},"op":"site_key"}	{"error":null,"ok":true,"value":"/awww.]1[b]www."}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"\t[@@\t@/]\t@x.y1x.y@"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"a@B a: /?://"},"op":"site_key"}	{"error":null,"ok":true,"value":"a@b a: /"}
+{"args":{"url_or_host":":1::"},"op":"site_key"}	{"error":null,"ok":true,"value":":1::"}
+{"args":{"url_or_host":"\u00e9ax.y@#://##"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9ax.y@"}
+{"args":{"url_or_host":"]x.y][:"},"op":"site_key"}	{"error":"':' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":":///x.yx.y1a\u00e9\t\u00e9:]"},"op":"site_key"}	{"error":null,"ok":true,"value":":///x.yx.y1a\u00e9\u00e9:]"}
+{"args":{"url_or_host":"#a"},"op":"site_key"}	{"error":null,"ok":true,"value":"#a"}
+{"args":{"url_or_host":"a?a#a\t\t]:]1"},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":"1:\u00e9\t::"},"op":"site_key"}	{"error":null,"ok":true,"value":"1:\u00e9::"}
+{"args":{"url_or_host":"\t \u00e91@@#"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e91@@"}
+{"args":{"url_or_host":"?"},"op":"site_key"}	{"error":null,"ok":true,"value":"?"}
+{"args":{"url_or_host":"@\tx.ya@\t:://[B:["},"op":"site_key"}	{"error":null,"ok":true,"value":"@x.ya@:://[b:["}
+{"args":{"url_or_host":"x.y[\u00e9x.y@[www."},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\u00e91[www."},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\t]@#x.y://["},"op":"site_key"}	{"error":null,"ok":true,"value":"]@"}
+{"args":{"url_or_host":"\u00e9#x.y][1:"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9"}
+{"args":{"url_or_host":":B:a1?@1"},"op":"site_key"}	{"error":null,"ok":true,"value":":b:a1"}
+{"args":{"url_or_host":"www.@Bwww.B\t\t\u00e91\t a "},"op":"site_key"}	{"error":null,"ok":true,"value":"@bwww.b\u00e91 a"}
+{"args":{"url_or_host":"?@1[#://@] a]@"},"op":"site_key"}	{"error":null,"ok":true,"value":"?@1[#://@] a]@"}
+{"args":{"url_or_host":"aB  ? \t["},"op":"site_key"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url_or_host":"www. ?://]@awww./a?"},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"[?#a"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"a "},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":"a"},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":":[/\u00e9B\u00e9]1B]1"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"://B"},"op":"site_key"}	{"error":null,"ok":true,"value":"://b"}
+{"args":{"url_or_host":"www.?"},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"?@\u00e91/ 1a"},"op":"site_key"}	{"error":null,"ok":true,"value":"?@\u00e91/ 1a"}
+{"args":{"url_or_host":"]?"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":" ]@]a]# B"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"1#B]]www.://\u00e9[/"},"op":"site_key"}	{"error":null,"ok":true,"value":"1"}
+{"args":{"url_or_host":"]://#\t\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"]://"}
+{"args":{"url_or_host":"[?1#?"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"/1 x.yx.y\u00e9a://"},"op":"site_key"}	{"error":null,"ok":true,"value":"/1 x.yx.y\u00e9a://"}
+{"args":{"url_or_host":"www.://"},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":"://Bx.yB"},"op":"site_key"}	{"error":null,"ok":true,"value":"://bx.yb"}
+{"args":{"url_or_host":"\t#www.#"},"op":"site_key"}	{"error":null,"ok":true,"value":"#www.#"}
+{"args":{"url_or_host":"@#@@1a:#@x.y\u00e9B"},"op":"site_key"}	{"error":null,"ok":true,"value":"@"}
+{"args":{"url_or_host":"://"},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":"B://:["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"?\tx.y@/"},"op":"site_key"}	{"error":null,"ok":true,"value":"?\tx.y@/"}
+{"args":{"url_or_host":"::x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"::x.y"}
+{"args":{"url_or_host":"\t@]"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"[@x.y"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":":]@@"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"@x.ya[x.y]#?x.ywww.\t"},"op":"site_key"}	{"error":"'x.y' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"[\twww.\u00e9"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"B#B\t\u00e9\u00e9#"},"op":"site_key"}	{"error":null,"ok":true,"value":"b"}
+{"args":{"url_or_host":"\t"},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":":@\u00e9www.://\t\u00e9\u00e9# ?11x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":":@\u00e9www.://\u00e9\u00e9"}
+{"args":{"url_or_host":"://"},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":":://"},"op":"site_key"}	{"error":null,"ok":true,"value":":://"}
+{"args":{"url_or_host":"x.y?\tBB## ]\u00e9B "},"op":"site_key"}	{"error":null,"ok":true,"value":"x.y"}
+{"args":{"url_or_host":"[://1"},"op":"site_key"}	{"error":null,"ok":true,"value":"[://1"}
+{"args":{"url_or_host":"@1www.\t\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"@1www.\u00e9"}
+{"args":{"url_or_host":"a\t#B@"},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":"[[www.:a/1 "},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"x.y/]]]1://\u00e9@#@"},"op":"site_key"}	{"error":null,"ok":true,"value":"x.y/]]]1://\u00e9@"}
+{"args":{"url_or_host":"\t]\u00e9\t  "},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"\t/\u00e9www. @://://"},"op":"site_key"}	{"error":null,"ok":true,"value":"/\u00e9www. @://://"}
+{"args":{"url_or_host":"BBx.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"bbx.y"}
+{"args":{"url_or_host":"[][[www.www./\t:\t"},"op":"site_key"}	{"error":"'' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"\t?\u00e9\t?[x.y@?a\u00e9x.y["},"op":"site_key"}	{"error":null,"ok":true,"value":"?\u00e9\t?[x.y@?a\u00e9x.y["}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"a:\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"a:\u00e9"}
+{"args":{"url_or_host":"://://a"},"op":"site_key"}	{"error":null,"ok":true,"value":"://://a"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":":a@ @[?[:www.://@]"},"op":"site_key"}	{"error":null,"ok":true,"value":":a@ @["}
+{"args":{"url_or_host":"1/#?:/// ?# 1[//"},"op":"site_key"}	{"error":null,"ok":true,"value":"1/"}
+{"args":{"url_or_host":" ]?#?[["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"www. :#www.B://\t"},"op":"site_key"}	{"error":null,"ok":true,"value":" :"}
+{"args":{"url_or_host":"www.B\u00e9@ \t"},"op":"site_key"}	{"error":null,"ok":true,"value":"b\u00e9@"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"?www.\t\u00e9#\t@"},"op":"site_key"}	{"error":null,"ok":true,"value":"?www.\t\u00e9#\t@"}
+{"args":{"url_or_host":"][ ]/?"},"op":"site_key"}	{"error":"' ' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"]x.yB[["},"op":"site_key"}	{"error":"'[' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"/://@www."},"op":"site_key"}	{"error":null,"ok":true,"value":"/://@www."}
+{"args":{"url_or_host":"://"},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":"://://a] "},"op":"site_key"}	{"error":null,"ok":true,"value":"://://a]"}
+{"args":{"url_or_host":"x.y :// a"},"op":"site_key"}	{"error":null,"ok":true,"value":"x.y :// a"}
+{"args":{"url_or_host":"#\t @"},"op":"site_key"}	{"error":null,"ok":true,"value":"#\t @"}
+{"args":{"url_or_host":" "},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"1:B?www.]@x.y://B@#"},"op":"site_key"}	{"error":null,"ok":true,"value":"1:b"}
+{"args":{"url_or_host":"a /:://x.y www.]?a]] "},"op":"site_key"}	{"error":null,"ok":true,"value":"a /:://x.y www.]"}
+{"args":{"url_or_host":"[a\u00e9"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"1x.y:a1/ www. 1: "},"op":"site_key"}	{"error":null,"ok":true,"value":"1x.y:a1"}
+{"args":{"url_or_host":"\u00e9a]B[/Bwww.x.y\t\u00e9@\t"},"op":"site_key"}	{"error":"'' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":" B?\u00e9a"},"op":"site_key"}	{"error":null,"ok":true,"value":"b"}
+{"args":{"url_or_host":"@www.1B@"},"op":"site_key"}	{"error":null,"ok":true,"value":"@www.1b@"}
+{"args":{"url_or_host":"www.:B@[@[1:"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"://]/www."},"op":"site_key"}	{"error":null,"ok":true,"value":"://]/www."}
+{"args":{"url_or_host":"B ://www. :///"},"op":"site_key"}	{"error":null,"ok":true,"value":"b ://www. :///"}
+{"args":{"url_or_host":"/?:# www."},"op":"site_key"}	{"error":null,"ok":true,"value":"/"}
+{"args":{"url_or_host":"/@:www."},"op":"site_key"}	{"error":null,"ok":true,"value":"/@:www."}
+{"args":{"url_or_host":"]://[/\u00e9a]a:#"},"op":"site_key"}	{"error":null,"ok":true,"value":"]://[/\u00e9a]a:"}
+{"args":{"url_or_host":"##\t1B/"},"op":"site_key"}	{"error":null,"ok":true,"value":"##\t1b/"}
+{"args":{"url_or_host":"x.ya/:"},"op":"site_key"}	{"error":null,"ok":true,"value":"x.ya"}
+{"args":{"url_or_host":"\u00e9\u00e9#[?BB :B["},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9\u00e9"}
+{"args":{"url_or_host":"a://[]/#\tx.y][\u00e9@1://"},"op":"site_key"}	{"error":"'' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"?1#x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"?1#x.y"}
+{"args":{"url_or_host":"B@aa]x.y[://@/[:"},"op":"site_key"}	{"error":null,"ok":true,"value":"b@aa]x.y[://@/[:"}
+{"args":{"url_or_host":"a\u00e9x.y\t["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"?:a? ]]]Bwww.#://:"},"op":"site_key"}	{"error":null,"ok":true,"value":"?:a? ]]]bwww.#://:"}
+{"args":{"url_or_host":"\u00e9@:B[1x.ywww."},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"Bwww.x.y\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"bwww.x.y\u00e9"}
+{"args":{"url_or_host":"1Bwww.?:"},"op":"site_key"}	{"error":null,"ok":true,"value":"1bwww."}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":" www.:][ "},"op":"site_key"}	{"error":"' ' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"1awww.# #B1]"},"op":"site_key"}	{"error":null,"ok":true,"value":"1awww."}
+{"args":{"url_or_host":"\u00e9/\tBwww.\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9"}
+{"args":{"url_or_host":"\u00e9[@#x.y@\u00e9\tx.ywww.www.:@"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"x.y://\twww.#:[@a/:1["},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"]a# ://"},"op":"site_key"}	{"error":null,"ok":true,"value":"]a"}
+{"args":{"url_or_host":"::@#?\u00e9/1x.y://1a?"},"op":"site_key"}	{"error":null,"ok":true,"value":"::@"}
+{"args":{"url_or_host":"B www.\t@][#a@"},"op":"site_key"}	{"error":"'' does not appear to be an IPv4 or IPv6 address","ok":false,"value":null}
+{"args":{"url_or_host":"1www.]"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"# \t aBBwww.?"},"op":"site_key"}	{"error":null,"ok":true,"value":"# \t abbwww.?"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"www.:?B:#a@:#@a@"},"op":"site_key"}	{"error":null,"ok":true,"value":":"}
+{"args":{"url_or_host":"1@?@ x.y "},"op":"site_key"}	{"error":null,"ok":true,"value":"1@"}
+{"args":{"url_or_host":"\u00e9a]://www.[1?x.yx.y\t www.1"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9a]://www.[1"}
+{"args":{"url_or_host":"www.]/x.y\u00e9a1?:www.www.#B"},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"x.y@www.\u00e9www.["},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"\u00e9\tx.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9x.y"}
+{"args":{"url_or_host":"a:"},"op":"site_key"}	{"error":null,"ok":true,"value":"a:"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"/://\t#"},"op":"site_key"}	{"error":null,"ok":true,"value":"/://"}
+{"args":{"url_or_host":"/[1?\t://#1?]:@"},"op":"site_key"}	{"error":null,"ok":true,"value":"/[1"}
+{"args":{"url_or_host":"www.@\t#\t#@\u00e9[B ] ]"},"op":"site_key"}	{"error":null,"ok":true,"value":"@"}
+{"args":{"url_or_host":"\u00e911://1? B: a://\t "},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e911://1"}
+{"args":{"url_or_host":"a"},"op":"site_key"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"url_or_host":"? # ?1[?"},"op":"site_key"}	{"error":null,"ok":true,"value":"? # ?1[?"}
+{"args":{"url_or_host":"?"},"op":"site_key"}	{"error":null,"ok":true,"value":"?"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":" \u00e9?@B?x.ya :"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9"}
+{"args":{"url_or_host":":#\u00e9\u00e9?#"},"op":"site_key"}	{"error":null,"ok":true,"value":":"}
+{"args":{"url_or_host":"[B1@ "},"op":"site_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"url_or_host":"?B\tBx.y/@\t"},"op":"site_key"}	{"error":null,"ok":true,"value":"?b\tbx.y/@"}
+{"args":{"url_or_host":"://\t[Bx.yB"},"op":"site_key"}	{"error":null,"ok":true,"value":"://[bx.yb"}
+{"args":{"url_or_host":""},"op":"site_key"}	{"error":null,"ok":true,"value":""}
+{"args":{"url_or_host":"?x.y] www.x.y"},"op":"site_key"}	{"error":null,"ok":true,"value":"?x.y] www.x.y"}
+{"args":{"url_or_host":"\u00e9"},"op":"site_key"}	{"error":null,"ok":true,"value":"\u00e9"}
+{"args":{"url_or_host":" ://?"},"op":"site_key"}	{"error":null,"ok":true,"value":"://"}
+{"args":{"url_or_host":"@# 1"},"op":"site_key"}	{"error":null,"ok":true,"value":"@"}
+{"args":{"hashed":"ab12","job_id":null,"site":"example.com"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"","site":"example.com"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"example.com"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:job-1:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"example.com"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:j:2:example.com:ab12"}
+{"args":{"job_id":"job-1","site":"example.com"},"op":"mutex_key"}	{"error":null,"ok":true,"value":"discovery_mutex:job-1:example.com"}
+{"args":{"hashed":"ab12","job_id":null,"site":"https://www.Example.com/a"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"","site":"https://www.Example.com/a"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"https://www.Example.com/a"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:job-1:example.com:ab12"}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"https://www.Example.com/a"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:j:2:example.com:ab12"}
+{"args":{"job_id":"job-1","site":"https://www.Example.com/a"},"op":"mutex_key"}	{"error":null,"ok":true,"value":"discovery_mutex:job-1:example.com"}
+{"args":{"hashed":"ab12","job_id":null,"site":"WWW.x.edu"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:x.edu:ab12"}
+{"args":{"hashed":"ab12","job_id":"","site":"WWW.x.edu"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:x.edu:ab12"}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"WWW.x.edu"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:job-1:x.edu:ab12"}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"WWW.x.edu"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:j:2:x.edu:ab12"}
+{"args":{"job_id":"job-1","site":"WWW.x.edu"},"op":"mutex_key"}	{"error":null,"ok":true,"value":"discovery_mutex:job-1:x.edu"}
+{"args":{"hashed":"ab12","job_id":null,"site":"http://u@h.edu:1/p"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:u@h.edu:1:ab12"}
+{"args":{"hashed":"ab12","job_id":"","site":"http://u@h.edu:1/p"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:u@h.edu:1:ab12"}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"http://u@h.edu:1/p"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:job-1:u@h.edu:1:ab12"}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"http://u@h.edu:1/p"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:j:2:u@h.edu:1:ab12"}
+{"args":{"job_id":"job-1","site":"http://u@h.edu:1/p"},"op":"mutex_key"}	{"error":null,"ok":true,"value":"discovery_mutex:job-1:u@h.edu:1"}
+{"args":{"hashed":"ab12","job_id":null,"site":"bad site"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:bad site:ab12"}
+{"args":{"hashed":"ab12","job_id":"","site":"bad site"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:bad site:ab12"}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"bad site"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:job-1:bad site:ab12"}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"bad site"},"op":"seen_claim_key"}	{"error":null,"ok":true,"value":"seen:j:2:bad site:ab12"}
+{"args":{"job_id":"job-1","site":"bad site"},"op":"mutex_key"}	{"error":null,"ok":true,"value":"discovery_mutex:job-1:bad site"}
+{"args":{"hashed":"ab12","job_id":null,"site":"[x"},"op":"seen_claim_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"hashed":"ab12","job_id":"","site":"[x"},"op":"seen_claim_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"hashed":"ab12","job_id":"job-1","site":"[x"},"op":"seen_claim_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"hashed":"ab12","job_id":"j:2","site":"[x"},"op":"seen_claim_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
+{"args":{"job_id":"job-1","site":"[x"},"op":"mutex_key"}	{"error":"Invalid IPv6 URL","ok":false,"value":null}
