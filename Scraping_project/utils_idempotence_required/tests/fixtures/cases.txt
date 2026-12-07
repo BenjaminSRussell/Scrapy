@@ -1,0 +1,26 @@
+{"args":{"value":true},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":false},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"1"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"true"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"TRUE"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"True"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"yes"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"Yes"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"on"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"ON"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":" on "},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"\ttrue\n"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"\u00a0yes\u00a0"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"0"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"false"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":""},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"   "},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"no"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"off"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"y"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"\uff54\uff52\uff55\uff45"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"tRuE"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"\u001c1\u001f"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":true}
+{"args":{"value":"10"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"truee"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}
+{"args":{"value":"enable"},"op":"idempotence_required"}	{"error":null,"ok":true,"value":false}

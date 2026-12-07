@@ -1,0 +1,15 @@
+[package]
+name = "utils_idempotence_required"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of idempotence_required (explicit bool or string) in src/utils/kafka_config.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_idempotence_required"
+path = "src/bin/utils_idempotence_required.rs"
+
+[workspace]
