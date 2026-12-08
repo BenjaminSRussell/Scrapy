@@ -29,10 +29,17 @@ from typing import Any
 from urllib.parse import urlparse
 
 from src.core.contracts import STAGE1_STAGE2
-from src.lakehouse.lakehouse_manager import LakehouseManager
-from src.utils.url_canon import canonical_or_raw, url_hash
-from src.utils.discovery_allowlist import DISCOVERY_SEED_SOURCES, record_cross_domain_drop
 from src.core.timeutil import utc_now_iso
+from src.lakehouse.lakehouse_manager import LakehouseManager
+from src.utils.discovery_allowlist import (
+    DISCOVERY_SEED_SOURCES,
+    host_in_domains,
+    record_cross_domain_drop,
+)
+from src.utils.discovery_allowlist import (
+    normalize_domains as _normalize_domains,
+)
+from src.utils.url_canon import canonical_or_raw, url_hash
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +138,7 @@ def _connect_depth_client() -> Any | None:
     """Open Redis with REDIS_HOST/PORT/PASSWORD/DB. None when it cannot be read."""
     try:
         import redis
+
         from src.utils.redis_env import redis_settings
 
         settings = redis_settings()
@@ -170,27 +178,6 @@ def default_url_hasher(url: str) -> str:
 
 
 DEFAULT_DOMAIN_URLS_TABLE = "uconn_urls"  # legacy table name, kept for existing lakes
-
-
-def _normalize_domains(domains: Iterable[str] | str | None) -> tuple[str, ...]:
-    if not domains:
-        return ()
-    if isinstance(domains, str):
-        domains = [domains]
-    out = []
-    for d in domains:
-        d = str(d).strip().lower().lstrip(".")
-        if d.startswith("*."):
-            d = d[2:]
-        if d:
-            out.append(d)
-    return tuple(dict.fromkeys(out))
-
-
-def host_in_domains(host: str, domains: Iterable[str]) -> bool:
-    """Exact-or-subdomain host match (``www.uconn.edu`` yes, ``uconn.edu.evil.com`` no)."""
-    host = (host or "").strip().lower().rstrip(".")
-    return bool(host) and any(host == d or host.endswith("." + d) for d in domains)
 
 
 def domain_urls_policy(config: Any = None) -> dict[str, Any]:
