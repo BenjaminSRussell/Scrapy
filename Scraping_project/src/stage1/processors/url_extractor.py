@@ -10,6 +10,8 @@ from urllib.parse import unquote, urljoin, urlparse
 
 from scrapy.http import Response
 
+from src.utils import rust_url_extractor
+
 logger = logging.getLogger(__name__)
 
 try:  # decode/parse failures that used to be swallowed by `except Exception: pass` (#385)
@@ -122,6 +124,71 @@ def _record_decode_failure(source: str, payload: str, error: Exception) -> None:
     preview = payload if len(payload) <= _PAYLOAD_PREVIEW else payload[:_PAYLOAD_PREVIEW] + "..."
     logger.debug(f"[URLExtractor] {source} decode failed ({type(error).__name__}: {error}): {preview!r}")
 
+_TRAILING_PUNCT_CHARS = ".,;:!?*'\""
+_SKIPPED_HREF_SCHEMES = ("javascript:", "mailto:", "tel:", "data:")
+_PLACEHOLDER_DOMAINS = ["example.com", "example.org", "localhost", "127.0.0.1", "test.com", "domain.com"]
+
+
+def _trim_regex_match_py(matched: str) -> str | None:
+    url = matched
+    while url and (url[-1] in _TRAILING_PUNCT_CHARS or (url[-1] == ")" and url.count("(") < url.count(")"))):
+        url = url[:-1]
+    if not url:
+        return None
+    if not url.startswith("//") and "://" not in url:
+        url = "https://" + url
+    return url
+
+
+def _trim_regex_match(matched: str) -> str | None:
+    """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
+    if rust_url_extractor.enabled():
+        try:
+            return rust_url_extractor.trim_match(matched)
+        except RuntimeError as exc:
+            logger.warning("[URL_EXTRACTOR] Rust trim_match unavailable, using Python: %s", exc)
+    return _trim_regex_match_py(matched)
+
+
+def _is_skipped_href_py(url: str) -> bool:
+    return not url or url == "#" or url.startswith(_SKIPPED_HREF_SCHEMES)
+
+
+def _is_skipped_href(url: str) -> bool:
+    """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
+    if rust_url_extractor.enabled():
+        try:
+            return rust_url_extractor.is_skipped_href(url)
+        except RuntimeError as exc:
+            logger.warning("[URL_EXTRACTOR] Rust is_skipped_href unavailable, using Python: %s", exc)
+    return _is_skipped_href_py(url)
+
+
+def _is_valid_components_py(scheme: str, netloc: str, allowed_domains: list[str]) -> bool:
+    if not scheme or not netloc:
+        return False
+    if scheme not in ["http", "https"]:
+        return False
+    if allowed_domains:
+        domain_matched = any(netloc == domain or netloc.endswith("." + domain) for domain in allowed_domains)
+        if not domain_matched:
+            return False
+    if not allowed_domains:
+        if any(placeholder in netloc for placeholder in _PLACEHOLDER_DOMAINS):
+            return False
+    return True
+
+
+def _is_valid_components(scheme: str, netloc: str, allowed_domains: list[str]) -> bool:
+    """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
+    if rust_url_extractor.enabled():
+        try:
+            return rust_url_extractor.is_valid_components(scheme, netloc, allowed_domains)
+        except RuntimeError as exc:
+            logger.warning("[URL_EXTRACTOR] Rust is_valid_components unavailable, using Python: %s", exc)
+    return _is_valid_components_py(scheme, netloc, allowed_domains)
+
+
 class URLExtractor:
 
     # Free-text URL matcher used on script text, comments, event handlers and
@@ -138,7 +205,7 @@ class URLExtractor:
         + r"|(?<![{\[<$%#\w@.\-/])(?:[\w\-]+\.)+(?:edu|com|org|net|gov|io|co)(?![\w\-])(?::\d+)?" + _PATH,
         re.IGNORECASE,
     )
-    _TRAILING_PUNCT = ".,;:!?*'\""
+    _TRAILING_PUNCT = _TRAILING_PUNCT_CHARS
 
     ENCODED_URL_PATTERNS: list[Pattern[str]] = [
         re.compile(r'atob\(["\']([^"\']+)["\']\)'),
@@ -340,16 +407,18 @@ class URLExtractor:
         unbalanced ")" dropped, bare hosts given a scheme so urljoin cannot
         treat them as relative paths (#25)."""
         for match in self.URL_REGEX.finditer(text):
-            url = match.group()
-            while url and (url[-1] in self._TRAILING_PUNCT or (url[-1] == ")" and url.count("(") < url.count(")"))):
-                url = url[:-1]
-            if not url:
+            url = _trim_regex_match(match.group())
+            if url is None:
                 continue
-            if not url.startswith("//") and "://" not in url:
-                url = "https://" + url
             yield url
 
     def _is_likely_template(self, url: str) -> bool:
+        """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
+        if rust_url_extractor.enabled():
+            try:
+                return rust_url_extractor.is_likely_template(url)
+            except RuntimeError as exc:
+                logger.warning("[URL_EXTRACTOR] Rust is_likely_template unavailable, using Python: %s", exc)
         template_indicators = [
             "{",
             "}",
@@ -368,6 +437,12 @@ class URLExtractor:
 
     @staticmethod
     def _looks_like_url(decoded: str) -> bool:
+        """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
+        if rust_url_extractor.enabled():
+            try:
+                return rust_url_extractor.looks_like_url(decoded)
+            except RuntimeError as exc:
+                logger.warning("[URL_EXTRACTOR] Rust looks_like_url unavailable, using Python: %s", exc)
         return "http" in decoded or decoded.startswith("/")
 
     def _decode_url(self, encoded: str, decoder: str = "auto") -> str | None:
@@ -410,16 +485,7 @@ class URLExtractor:
 
         url = url.strip()
 
-        if (
-            not url
-            or url == "#"
-            or url.startswith("javascript:")
-            or url.startswith("mailto:")
-            or url.startswith("tel:")
-        ):
-            return
-
-        if url.startswith("data:"):
+        if _is_skipped_href(url):
             return
 
         try:
@@ -437,32 +503,7 @@ class URLExtractor:
         try:
             parsed = urlparse(url)
 
-            if not parsed.scheme or not parsed.netloc:
-                return False
-
-            if parsed.scheme not in ["http", "https"]:
-                return False
-
-            if self.allowed_domains:
-                domain_matched = any(
-                    parsed.netloc == domain or parsed.netloc.endswith("." + domain) for domain in self.allowed_domains
-                )
-                if not domain_matched:
-                    return False
-
-            placeholder_domains = [
-                "example.com",
-                "example.org",
-                "localhost",
-                "127.0.0.1",
-                "test.com",
-                "domain.com",
-            ]
-            if not self.allowed_domains:
-                if any(placeholder in parsed.netloc for placeholder in placeholder_domains):
-                    return False
-
-            return True
+            return _is_valid_components(parsed.scheme, parsed.netloc, self.allowed_domains)
 
         except ValueError:  # urlparse rejects malformed netlocs (invalid IPv6, bad port)
             return False
