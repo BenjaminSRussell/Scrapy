@@ -19,7 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
-from src.stage2 import rust_claim_rules, rust_retry_rules
+from src.stage2 import rust_claim_rules, rust_queue_rules, rust_retry_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -370,19 +370,44 @@ def plan_queue_updates(
     retrying: list[dict[str, Any]] = []
     for row in valid_results:
         url = row.get("url")
-        if not url:
+        has_error = bool(row.get("has_error"))
+        over = False
+        terminal: bool | None = None
+        if url and has_error:
+            attempts = prior_failures.get(url, 0) + 1
+            prior_failures[url] = attempts
+            row["_retry_count"] = attempts
+            over = attempts >= max_retries
+            # Lazy: _is_terminal_error can raise on a bad error_code, and the original never reached it at the limit.
+            terminal = None if over else _is_terminal_error(row)
+        step = _queue_step(bool(url), has_error, over, terminal)
+        if step == "skip":
             continue
-        if not row.get("has_error"):
+        if step == "complete":
             completed.append(url)
-            continue
-        attempts = prior_failures.get(url, 0) + 1
-        prior_failures[url] = attempts
-        row["_retry_count"] = attempts
-        if attempts >= max_retries or _is_terminal_error(row):
+        elif step == "fail":
             failed.append(url)
         else:
             retrying.append(row)
     return completed, failed, retrying
+
+
+def _queue_step_py(has_url: bool, has_error: bool, over_max: bool, terminal: bool | None) -> str:
+    """Branch table of plan_queue_updates: skip (no url), complete, fail (limit or terminal), retry."""
+    if not has_url:
+        return "skip"
+    if not has_error:
+        return "complete"
+    if over_max:
+        return "fail"
+    return "fail" if terminal else "retry"
+
+
+def _queue_step(has_url: bool, has_error: bool, over_max: bool, terminal: bool | None) -> str:
+    """Queue transition for one row (Rust behind STAGE2_RUST_QUEUE_RULES, default off)."""
+    if rust_queue_rules.enabled():
+        return rust_queue_rules.queue_step(has_url, has_error, over_max, terminal)
+    return _queue_step_py(has_url, has_error, over_max, terminal)
 
 
 # Not None. None means run_stage2_worker opened Redis and failed. REDIS_HOST

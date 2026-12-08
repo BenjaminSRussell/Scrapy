@@ -1,0 +1,34 @@
+//! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
+use crate::queue_step;
+use serde_json::{Value, json};
+
+pub fn canonical(v: &Value) -> String {
+    let s = serde_json::to_string(v).expect("json serialises");
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            let mut units = [0u16; 2];
+            for u in c.encode_utf16(&mut units) {
+                out.push_str(&format!("{}u{:04x}", char::from(92u8), u));
+            }
+        }
+    }
+    out
+}
+
+pub fn respond(op: &str, args: &Value) -> Value {
+    match op {
+        "queue_step" => {
+            let v = queue_step(
+                args["has_url"].as_bool().unwrap_or(false),
+                args["has_error"].as_bool().unwrap_or(false),
+                args["over_max"].as_bool().unwrap_or(false),
+                args["terminal"].as_bool(),
+            );
+            json!({"ok": true, "value": v, "error": null})
+        }
+        other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),
+    }
+}
