@@ -1,0 +1,15 @@
+[package]
+name = "stage3_quality_select"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the per-document keep rule in src/stage3/stage3_worker.py select_quality_documents."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage3_quality_select"
+path = "src/bin/stage3_quality_select.rs"
+
+[workspace]

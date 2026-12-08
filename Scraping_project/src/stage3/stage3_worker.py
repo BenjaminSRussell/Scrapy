@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from datasketch import MinHash, MinHashLSH
 
@@ -14,7 +14,7 @@ from src.core.constants import (
 )
 from src.core.contracts import STAGE2_STAGE3, record_rejects, split_valid
 from src.otel_tracing import ensure_crawl_job_id, init_tracing, start_span
-from src.stage3 import rust_lsh, rust_minhash
+from src.stage3 import rust_lsh, rust_minhash, rust_quality_select
 from src.stage3.quantized_model import (
     VARIANT_FULL,
     VARIANT_QUANTIZED,
@@ -312,7 +312,7 @@ class Stage3Worker:
         written = 0
         logger.info(f"Stage 3 Worker starting with {self.max_concurrent} concurrent workers")
 
-        all_docs = self.delta.read("stage2_page_analysis")
+        all_docs = read_stage2_rows(self.delta)
 
         if not all_docs:
             logger.warning("No documents found in stage2_page_analysis")
@@ -505,10 +505,29 @@ class Stage3Worker:
 
         return facts if facts else [s.strip() for s in sentences[:3] if s.strip()]
 
-def select_quality_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Stage 2 rows Stage 3 will summarize.
+STAGE2_TABLE = "stage2_page_analysis"
 
-    A missing ``is_low_quality`` counts as low quality, so legacy rows from
+
+class Stage2Reader(Protocol):
+    """The Delta read the worker needs. ``get_delta()`` satisfies it; tests pass a fake."""
+
+    def read(self, table: str) -> list[dict[str, Any]]: ...
+
+
+def read_stage2_rows(reader: Stage2Reader) -> list[dict[str, Any]]:
+    return reader.read(STAGE2_TABLE)
+
+
+def select_quality_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Stage 2 rows Stage 3 will summarize (Rust keep rule behind STAGE3_RUST_QUALITY_SELECT, default off)."""
+    if not rust_quality_select.enabled():
+        return select_quality_documents_py(documents)
+    flags = rust_quality_select.keep_flags([rust_quality_select.quality_row(doc) for doc in documents])
+    return [doc for doc, keep in zip(documents, flags, strict=True) if keep]
+
+
+def select_quality_documents_py(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Original body. A missing ``is_low_quality`` counts as low quality, so legacy rows from
     before that flag are not summarized. Massive docs are Stage 4's input.
     """
     return [
