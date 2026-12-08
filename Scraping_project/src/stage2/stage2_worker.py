@@ -19,7 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
-from src.stage2 import rust_claim_rules, rust_jitter_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
+from src.stage2 import rust_body_rules, rust_claim_rules, rust_jitter_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -212,7 +212,22 @@ DEFAULT_STAGE4_PDF_MAX_BYTES = 50 * 1024 * 1024  # matches src/stage4/pdf_sandbo
 
 
 def _decode_body(body: bytes, charset: str | None) -> str:
-    """Bytes -> text: declared charset, else UTF-8, else cp1252 (never raises)."""
+    """Bytes -> text: declared charset, else UTF-8, else cp1252 (never raises).
+
+    Rust behind STAGE2_RUST_BODY_RULES (default off) for bytes with no charset or a utf-8 one. Other charsets
+    stay in Python, where the codec lookup decides.
+    """
+    if (
+        rust_body_rules.enabled()
+        and isinstance(body, bytes)
+        and (not charset or (isinstance(charset, str) and charset.lower() in {"utf-8", "utf8"}))
+    ):
+        return rust_body_rules.decode(body)
+    return _decode_body_py(body, charset)
+
+
+def _decode_body_py(body: bytes, charset: str | None) -> str:
+    """Python reference for _decode_body."""
     for encoding in (charset, "utf-8"):
         if not encoding:
             continue
