@@ -25,7 +25,7 @@ import os
 import time
 import warnings
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import urlparse
 
 from src.core.contracts import STAGE1_STAGE2
@@ -214,6 +214,26 @@ def domain_urls_policy(config: Any = None) -> dict[str, Any]:
         "allowed_domains": _normalize_domains(get("allowed_domains", ())),
         "domain_urls_table": str(get("domain_urls_table", DEFAULT_DOMAIN_URLS_TABLE)),
     }
+
+
+class SeedLakehouse(Protocol):
+    """The Delta write the seed paths need. ``LakehouseManager`` and ``DeltaHelper.manager`` satisfy it."""
+
+    def merge_into(
+        self,
+        table_name: str,
+        updates_data: list[dict[str, Any]],
+        merge_key: str | list[str],
+        update_columns: list[str],
+    ) -> int: ...
+
+
+class SeedRedis(Protocol):
+    """The Redis reads behind the enqueue gate: queue depth (``zcard``) and memory (``info``)."""
+
+    def zcard(self, name: str) -> int: ...
+
+    def info(self, section: str) -> dict[str, Any]: ...
 
 
 class SeedManager:
