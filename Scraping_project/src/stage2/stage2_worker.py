@@ -19,7 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
-from src.stage2 import rust_claim_rules, rust_queue_rules, rust_retry_rules
+from src.stage2 import rust_claim_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -236,12 +236,25 @@ def ensure_url_hash(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
-def split_stage2_results(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split a batch into (accepted analysis rows, quarantined error rows) (#331)."""
+def split_stage2_results_py(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split a batch into (accepted analysis rows, quarantined error rows) (#331). Python reference."""
     rows = [r for r in results if isinstance(r, dict)]
     accepted = [r for r in rows if not r.get("has_error")]
     quarantined = [r for r in rows if r.get("has_error")]
     return accepted, quarantined
+
+
+def split_stage2_results(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split a batch into (accepted analysis rows, quarantined error rows) (#331).
+
+    Rust behind STAGE2_RUST_SPLIT_RULES (default off): Python keeps the dict filter and the has_error truthiness,
+    Rust does the partition of the indices.
+    """
+    if not rust_split_rules.enabled():
+        return split_stage2_results_py(results)
+    rows = [r for r in results if isinstance(r, dict)]
+    accepted, quarantined = rust_split_rules.partition([bool(r.get("has_error")) for r in rows])
+    return [rows[i] for i in accepted], [rows[i] for i in quarantined]
 
 
 DEFAULT_STAGE2_MAX_RETRIES = 3
