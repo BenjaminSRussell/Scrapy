@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 pub const DEFAULT_STATUSES: [i64; 8] = [500, 502, 503, 504, 522, 524, 408, 429];
 pub const REQUIRED_STATUSES: [i64; 2] = [429, 503];
 
+#[must_use]
 pub fn ensure_statuses(codes: Option<&[i64]>) -> Vec<i64> {
     let mut set: BTreeSet<i64> = match codes {
         Some(c) if !c.is_empty() => c.iter().copied().collect(),

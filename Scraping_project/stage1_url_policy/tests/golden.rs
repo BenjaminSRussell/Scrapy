@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/url_policy_cases.txt (scripts/stage1_url_policy_golden.py)
+//! Parity: every case in `tests/fixtures/url_policy_cases.txt` (`scripts/stage1_url_policy_golden.py`)
 //! must give the same response text in Rust.
 use serde_json::Value;
 use stage1_url_policy::wire::{canonical, respond};

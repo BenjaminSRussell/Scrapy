@@ -1,4 +1,4 @@
-//! Port of the pure document helpers in src/stage3/carbon_hint.py (#769): `_enabled_scalar`,
+//! Port of the pure document helpers in `src/stage3/carbon_hint.py` (#769): `_enabled_scalar`,
 //! `carbon_hint_enabled(document)` and `delay_window_minutes(document)`. The config file read and the
 //! YAML parse stay in Python. Documents arrive as JSON, so the document argument is a `Value`.
 use serde_json::{Map, Value};
@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 pub mod wire;
 
 /// `str.isspace()` for one char. Python also counts \x1c-\x1f, which Rust's `is_whitespace` does not.
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
@@ -19,6 +20,7 @@ fn py_rstrip(s: &str) -> &str {
 }
 
 /// `str.splitlines()` without line ends: \n, \r, \r\n, \v, \f, \x1c, \x1d, \x1e, \x85,  ,  .
+#[must_use]
 pub fn py_splitlines(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
@@ -60,6 +62,7 @@ fn enabled_token(body: &str) -> Option<&str> {
 }
 
 /// `_enabled_scalar(text)`: raw `enabled` token under `carbon_scheduling`, comments stripped.
+#[must_use]
 pub fn enabled_scalar(text: &str) -> Option<String> {
     let mut in_section = false;
     let mut section_indent = 0usize;
@@ -93,11 +96,13 @@ fn section(document: &Value) -> Option<&Map<String, Value>> {
 }
 
 /// `carbon_hint_enabled(document)` for a document (not None): true only for boolean true.
+#[must_use]
 pub fn carbon_hint_enabled(document: &Value) -> bool {
     section(document).and_then(|s| s.get("enabled")) == Some(&Value::Bool(true))
 }
 
 /// `delay_window_minutes(document)`: a non-negative JSON integer, else None (bool and float rejected).
+#[must_use]
 pub fn delay_window_minutes(document: &Value) -> Option<i64> {
     match section(document)?.get("delay_window_minutes")? {
         Value::Number(n) => n.as_i64().filter(|m| *m >= 0),

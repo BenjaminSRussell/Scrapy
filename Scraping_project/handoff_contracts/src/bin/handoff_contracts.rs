@@ -1,6 +1,6 @@
 //! `handoff_contracts` reads one request per line on stdin and writes one response per line:
 //! `{"ok":bool,"value":...,"error":string|null}`. Ops: validate, serialize, deserialize,
-//! js_spider_enabled, count_pending. Args are the same JSON the Python golden script writes.
+//! `js_spider_enabled`, `count_pending`. Args are the same JSON the Python golden script writes.
 use handoff_contracts::{chunk_handoff, js_queue, pyrepr::canonical};
 use serde_json::{Map, Value, json};
 use std::io::{BufRead, Write};
@@ -24,7 +24,7 @@ fn run(op: &str, args: &Value) -> Result<Value, String> {
             )))
         }
         "count_pending" => {
-            let rows: Option<&[Value]> = args["rows"].as_array().map(|v| v.as_slice());
+            let rows: Option<&[Value]> = args["rows"].as_array().map(std::vec::Vec::as_slice);
             Ok(json!(js_queue::count_pending(rows)))
         }
         other => Err(format!("unknown op {other}")),

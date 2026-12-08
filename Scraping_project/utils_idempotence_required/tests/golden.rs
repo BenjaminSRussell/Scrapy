@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/utils_idempotence_required_golden.py) must give the same response text in Rust.
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/utils_idempotence_required_golden.py`) must give the same response text in Rust.
 use serde_json::Value;
 use utils_idempotence_required::wire::{canonical, respond};
 

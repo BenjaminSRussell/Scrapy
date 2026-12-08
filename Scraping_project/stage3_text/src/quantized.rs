@@ -1,4 +1,4 @@
-//! Port of `quantized_offline_summary` (src/stage3/quantized_model.py, #652): first two sentences
+//! Port of `quantized_offline_summary` (`src/stage3/quantized_model.py`, #652): first two sentences
 //! split on ".", stripped, joined with ". ", then a final "." and `truncate_text` when too long.
 use crate::text_truncate::{ELLIPSIS, truncate_text};
 

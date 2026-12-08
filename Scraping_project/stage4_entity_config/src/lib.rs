@@ -1,7 +1,7 @@
 //! Port of `config_from_mapping` and `_coerce` / `_validate` in `src/stage4/entity_config.py` (#483).
 //! YAML loading and the `$STAGE4_ENTITY_CONFIG` lookup stay in Python.
 //!
-//! Input keeps the caller's key order (serde_json `preserve_order`), because Python reports the
+//! Input keeps the caller's key order (`serde_json` `preserve_order`), because Python reports the
 //! first bad key in insertion order. The `date_format` check renders a fixed date
 //! (2024-01-31) with a small set of strftime directives. Unknown directives are rejected with the
 //! Windows message "Invalid format string"; Python on Linux passes them through, so that case is
@@ -64,6 +64,7 @@ pub fn repr(v: &Value) -> String {
 }
 
 /// Python `repr(str)`: single quotes unless the text has a single quote and no double quote.
+#[must_use]
 pub fn repr_str(s: &str) -> String {
     if s.contains('\'') && !s.contains('"') {
         format!("\"{s}\"")
@@ -73,9 +74,10 @@ pub fn repr_str(s: &str) -> String {
 }
 
 /// Python `str(float)` for the plain values used here: always a fraction or exponent point.
+#[must_use]
 pub fn py_float(x: f64) -> String {
     if x.fract() == 0.0 && x.abs() < 1e16 {
-        format!("{:.1}", x)
+        format!("{x:.1}")
     } else {
         format!("{x}")
     }
@@ -243,7 +245,7 @@ pub fn config_from_mapping(raw: &Value, source: &str) -> Result<Value> {
     let mut unknown: Vec<String> = map.keys().filter(|k| !known.contains(&k.as_str())).cloned().collect();
     if !unknown.is_empty() {
         unknown.sort();
-        let mut valid = known.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut valid = known.iter().map(std::string::ToString::to_string).collect::<Vec<_>>();
         valid.sort();
         return Err(format!(
             "{source}: unknown entity_summarization key(s) [{}]; valid: [{}]",
@@ -252,12 +254,12 @@ pub fn config_from_mapping(raw: &Value, source: &str) -> Result<Value> {
         ));
     }
     let mut values: Map<String, Value> = Map::new();
-    for (name, value) in map.iter() {
-        let ty = FIELDS.iter().find(|f| f.0 == name).map(|f| f.1).unwrap_or("");
+    for (name, value) in map {
+        let ty = FIELDS.iter().find(|f| f.0 == name).map_or("", |f| f.1);
         values.insert(name.clone(), coerce(name, ty, value, source)?);
     }
     let mut out = Map::new();
-    for (name, _ty, default) in FIELDS.iter() {
+    for (name, _ty, default) in &FIELDS {
         let v = values.get(*name).cloned().unwrap_or_else(default);
         out.insert(name.to_string(), v);
     }

@@ -1,5 +1,5 @@
-//! Admission decision of src/core/crawl_profile.py `admit_job`, over plain numbers. The ledger, the lock,
-//! the metric and the message text stay in Python. Error codes: concurrent_jobs, urls_unbounded, urls_over.
+//! Admission decision of `src/core/crawl_profile.py` `admit_job`, over plain numbers. The ledger, the lock,
+//! the metric and the message text stay in Python. Error codes: `concurrent_jobs`, `urls_unbounded`, `urls_over`.
 pub mod wire;
 
 #[derive(Debug, PartialEq, Eq)]

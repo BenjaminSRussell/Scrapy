@@ -48,9 +48,9 @@ fn adaptive(
     eps: f64,
     depth: u32,
 ) -> f64 {
-    let m = (a + b) / 2.0;
-    let lm = (a + m) / 2.0;
-    let rm = (m + b) / 2.0;
+    let m = f64::midpoint(a, b);
+    let lm = f64::midpoint(a, m);
+    let rm = f64::midpoint(m, b);
     let flm = f(lm);
     let frm = f(rm);
     let left = simpson(a, m, fa, flm, fm);
@@ -70,22 +70,25 @@ fn integrate(f: &dyn Fn(f64) -> f64, a: f64, b: f64) -> f64 {
     }
     let fa = f(a);
     let fb = f(b);
-    let fm = f((a + b) / 2.0);
+    let fm = f(f64::midpoint(a, b));
     let whole = simpson(a, b, fa, fm, fb);
     adaptive(f, a, b, fa, fm, fb, whole, 1e-12, 50)
 }
 
+#[must_use]
 pub fn false_positive_probability(threshold: f64, b: usize, r: usize) -> f64 {
     let (bf, rf) = (b as f64, r as f64);
     integrate(&|s| fp_integrand(s, bf, rf), 0.0, threshold)
 }
 
+#[must_use]
 pub fn false_negative_probability(threshold: f64, b: usize, r: usize) -> f64 {
     let (bf, rf) = (b as f64, r as f64);
     integrate(&|s| fn_integrand(s, bf, rf), threshold, 1.0)
 }
 
 /// datasketch `_optimal_param`: first `(b, r)` with the smallest weighted error.
+#[must_use]
 pub fn optimal_param(
     threshold: f64,
     num_perm: usize,
@@ -144,10 +147,12 @@ impl Lsh {
         })
     }
 
+    #[must_use]
     pub fn len(&self) -> usize {
         self.hashvalues.len()
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.hashvalues.is_empty()
     }
@@ -230,7 +235,7 @@ impl FingerprintStore for MemoryStore {
     }
 }
 
-/// Stage 3 dedup index: LSH plus persistence, as `FingerprintStore` in stage3_worker.py.
+/// Stage 3 dedup index: LSH plus persistence, as `FingerprintStore` in `stage3_worker.py`.
 pub struct FingerprintIndex<S: FingerprintStore> {
     lsh: Lsh,
     store: S,
@@ -269,7 +274,7 @@ impl<S: FingerprintStore> FingerprintIndex<S> {
     }
 
     /// `add`: false when the LSH refuses the key (duplicate or bad length), like
-    /// stage3_worker.py's `except ValueError: return False`.
+    /// `stage3_worker.py`'s `except ValueError: return False`.
     pub fn add(&mut self, key: &str, hv: &[u64]) -> bool {
         if self.lsh.insert(key, hv).is_err() {
             return false;

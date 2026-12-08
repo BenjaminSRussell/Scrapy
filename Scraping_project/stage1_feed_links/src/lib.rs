@@ -1,12 +1,13 @@
-//! Port of the pure parts of src/stage1/feed_parser.py: root kind, RSS and Atom link choice, href
-//! preparation and the unique-with-limit walk. The XML walk (ElementTree, defusedxml) and urljoin /
-//! url_rejection_reason stay in Python.
+//! Port of the pure parts of `src/stage1/feed_parser.py`: root kind, RSS and Atom link choice, href
+//! preparation and the unique-with-limit walk. The XML walk (`ElementTree`, defusedxml) and urljoin /
+//! `url_rejection_reason` stay in Python.
 pub mod wire;
 
 const SKIP_HREF_PREFIXES: [&str; 4] = ["#", "javascript:", "mailto:", "data:"];
 const SKIP_ATOM_RELS: [&str; 6] = ["self", "enclosure", "replies", "via", "edit", "edit-media"];
 
 /// Python `str.isspace` for the characters that `str.strip()` removes.
+#[must_use]
 pub fn is_py_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
@@ -16,6 +17,7 @@ pub fn py_strip(s: &str) -> &str {
 }
 
 /// Root element kind from its local name: `feed` is atom, `rss`/`rdf`/`channel` are rss.
+#[must_use]
 pub fn kind(name: &str) -> &'static str {
     match name.to_lowercase().as_str() {
         "feed" => "atom",
@@ -39,6 +41,7 @@ pub struct AtomEntry {
 }
 
 /// Strip; an empty href or one starting with a skip prefix gives None. Otherwise the stripped href.
+#[must_use]
 pub fn prepare_href(href: &str) -> Option<String> {
     let s = py_strip(href);
     if s.is_empty() || SKIP_HREF_PREFIXES.iter().any(|p| s.starts_with(p)) {
@@ -50,6 +53,7 @@ pub fn prepare_href(href: &str) -> Option<String> {
 
 /// Per item: the link when truthy (no guid fallback), else the first guid whose isPermaLink is not
 /// "false" and whose text is non-empty. Each result is prepared with `prepare_href`.
+#[must_use]
 pub fn rss_choose(items: &[RssItem]) -> Vec<Option<String>> {
     items
         .iter()
@@ -77,6 +81,7 @@ pub fn rss_choose(items: &[RssItem]) -> Vec<Option<String>> {
 /// Per entry: the first `alternate` link wins outright; otherwise the first other allowed link.
 /// Links with an empty href or a skipped rel are ignored. Without a link, an `id` starting with
 /// http:// or https:// is used. Each result is prepared with `prepare_href`.
+#[must_use]
 pub fn atom_choose(entries: &[AtomEntry]) -> Vec<Option<String>> {
     entries
         .iter()
@@ -113,6 +118,7 @@ pub fn atom_choose(entries: &[AtomEntry]) -> Vec<Option<String>> {
 
 /// Distinct URLs in order. Stops after appending when the count reaches `limit`, so a limit of 0
 /// still returns the first URL (kept to match the Python behaviour).
+#[must_use]
 pub fn unique(urls: &[String], limit: i64) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();

@@ -1,9 +1,10 @@
-//! Port of `parse_bool` in src/utils/feature_flags.py (#304). Python's `str.strip()` / `str.lower()`
+//! Port of `parse_bool` in `src/utils/feature_flags.py` (#304). Python's `str.strip()` / `str.lower()`
 //! are reproduced; `py_isspace` mirrors `str.isspace()`. The warning log for an unrecognised value
 //! stays in Python: this port returns the default silently.
 pub mod wire;
 use serde_json::Value;
 
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }

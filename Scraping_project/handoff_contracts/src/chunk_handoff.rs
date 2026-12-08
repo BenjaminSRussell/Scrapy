@@ -1,5 +1,5 @@
-//! Port of `src/stage3/chunk_handoff.py` (validate_handoff, serialize_handoff) and
-//! `src/stage4/chunk_handoff.py` (deserialize_handoff). Errors are the Python messages.
+//! Port of `src/stage3/chunk_handoff.py` (`validate_handoff`, `serialize_handoff`) and
+//! `src/stage4/chunk_handoff.py` (`deserialize_handoff`). Errors are the Python messages.
 use crate::pyrepr::{canonical_pretty, list_repr, repr, repr_str};
 use serde_json::{Map, Value, json};
 
@@ -55,7 +55,7 @@ fn require_text(v: Option<&Value>, field: &str) -> Result<String> {
 
 /// Python `set(payload) != set(FIELDS)` message: sorted missing and extra names.
 fn field_mismatch(obj: &Map<String, Value>, expected: &[&str], prefix: &str) -> Option<String> {
-    let mut missing: Vec<String> = expected.iter().filter(|f| !obj.contains_key(**f)).map(|f| f.to_string()).collect();
+    let mut missing: Vec<String> = expected.iter().filter(|f| !obj.contains_key(**f)).map(std::string::ToString::to_string).collect();
     let mut extra: Vec<String> = obj.keys().filter(|k| !expected.contains(&k.as_str())).cloned().collect();
     if missing.is_empty() && extra.is_empty() {
         return None;

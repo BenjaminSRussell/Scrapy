@@ -1,23 +1,26 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
+use std::fmt::Write as _;
 use crate::{distribution, fallback_priority, overflow_count};
 use serde_json::{Map, Value, json};
 
+#[must_use]
 pub fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(v).expect("json serialises");
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if c.is_ascii() {
+        if (' '..='~').contains(&c) {
             out.push(c);
         } else {
             let mut units = [0u16; 2];
             for u in c.encode_utf16(&mut units) {
-                out.push_str(&format!("{}u{:04x}", char::from(92u8), u));
+                let _ = write!(out, "{}u{:04x}", char::from(92u8), u);
             }
         }
     }
     out
 }
 
+#[must_use]
 pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "overflow_count" => {
@@ -27,8 +30,7 @@ pub fn respond(op: &str, args: &Value) -> Value {
         "distribution" => {
             let priorities: Vec<i64> = args["priorities"]
                 .as_array()
-                .map(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect())
-                .unwrap_or_default();
+                .map_or_default(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect());
             let mut map = Map::new();
             for (k, v) in distribution(&priorities) {
                 map.insert(k.to_string(), json!(v));

@@ -1,4 +1,4 @@
-//! Port of `_visible_words` in src/utils/soft_ban.py: strip script, style and tags, then count the
+//! Port of `_visible_words` in `src/utils/soft_ban.py`: strip script, style and tags, then count the
 //! whitespace-separated words. Python `re` and the Rust `regex` crate agree on these patterns; the
 //! split uses `py_isspace` to match `str.split()`.
 pub mod wire;
@@ -6,6 +6,7 @@ pub mod wire;
 use regex::Regex;
 use std::sync::OnceLock;
 
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }

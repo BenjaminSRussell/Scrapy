@@ -1,5 +1,6 @@
 //! `stage1_keys` reads one request per line on stdin: `{"op":...,"args":{...}}` and writes
 //! `{"ok":bool,"value":...,"error":null}` per line. Canonical JSON, ASCII escaped.
+use std::fmt::Write as _;
 use serde_json::{Value, json};
 use stage1_keys::{mutex_key, seen_claim_key, site_key, url_hash};
 use std::io::{BufRead, Write};
@@ -8,12 +9,12 @@ fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(v).expect("json serialises");
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if c.is_ascii() {
+        if (' '..='~').contains(&c) {
             out.push(c);
         } else {
             let mut units = [0u16; 2];
             for u in c.encode_utf16(&mut units) {
-                out.push_str(&format!("{}u{:04x}", '\\', u));
+                let _ = write!(out, "{}u{:04x}", char::from(92u8), u);
             }
         }
     }

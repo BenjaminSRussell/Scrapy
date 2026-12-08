@@ -5,6 +5,7 @@
 use sha2::{Digest, Sha256};
 
 /// `url_hash(url)`: first 16 hex chars of SHA-256 over the UTF-8 bytes.
+#[must_use]
 pub fn url_hash(url: &str) -> String {
     let digest = Sha256::digest(url.as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
@@ -78,7 +79,7 @@ pub fn site_key(url_or_host: &str) -> Result<String, String> {
     })
 }
 
-/// `seen_claim_key(site, hashed, job_id)`: `seen:{job}:{site}:{hash}` when job_id is non-empty.
+/// `seen_claim_key(site, hashed, job_id)`: `seen:{job}:{site}:{hash}` when `job_id` is non-empty.
 pub fn seen_claim_key(site: &str, hashed: &str, job_id: Option<&str>) -> Result<String, String> {
     let site_norm = site_key(site)?;
     Ok(match job_id.filter(|j| !j.is_empty()) {

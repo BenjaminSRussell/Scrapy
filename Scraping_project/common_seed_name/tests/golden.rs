@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/common_seed_name_golden.py) must give the same response text in Rust.
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/common_seed_name_golden.py`) must give the same response text in Rust.
 use serde_json::Value;
 use common_seed_name::wire::{canonical, respond};
 

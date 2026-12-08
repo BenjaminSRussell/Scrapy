@@ -1,4 +1,4 @@
-//! Port of `hour_in_quiet_window` and `allow_notice` in src/utils/job_notice_prefs.py.
+//! Port of `hour_in_quiet_window` and `allow_notice` in `src/utils/job_notice_prefs.py`.
 //! Error messages match the Python `ValueError` texts exactly.
 pub mod wire;
 
@@ -44,7 +44,6 @@ pub fn parse_quiet_hours(value: &serde_json::Value) -> Result<Option<(i64, i64)>
         serde_json::Value::Null => Ok(None),
         serde_json::Value::Array(items) if items.is_empty() => Ok(None),
         serde_json::Value::Array(items) if items.len() == 2 => Ok(Some((as_hour(&items[0])?, as_hour(&items[1])?))),
-        serde_json::Value::Array(_) => Err(PAIR_ERROR.to_string()),
         _ => Err(PAIR_ERROR.to_string()),
     }
 }

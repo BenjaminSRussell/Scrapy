@@ -1,4 +1,4 @@
-//! Port of calculate_weighted_average and get_decay_half_life in src/common/scoring_metrics.py. Errors are
+//! Port of `calculate_weighted_average` and `get_decay_half_life` in `src/common/scoring_metrics.py`. Errors are
 //! codes (`empty`, `length`, `range:<index>`, `nonpositive`); the Python side builds the messages.
 pub mod wire;
 
@@ -25,7 +25,8 @@ pub fn weighted_average(values: &[f64], recency: &[f64]) -> Result<f64, String> 
 }
 
 /// `calculate_decay_score` tail: exp(-k * days) clamped to [0, 1]. Python parses the datetimes and
-/// passes the elapsed seconds (total_seconds) across.
+/// passes the elapsed seconds (`total_seconds`) across.
+#[must_use]
 pub fn decay_score(total_seconds: f64, decay_constant: f64) -> f64 {
     let days_elapsed = total_seconds / 86400.0;
     let score = (-decay_constant * days_elapsed).exp();

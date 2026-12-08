@@ -11,6 +11,7 @@ pub mod wire;
 
 use sha2::{Digest, Sha256};
 
+#[must_use]
 pub fn site_id_ok(candidate: &str) -> bool {
     let bytes = candidate.as_bytes();
     if bytes.is_empty() || bytes.len() > 128 {
@@ -31,6 +32,7 @@ pub fn seen_set_key(site: &str, prefix: &str) -> Result<String, &'static str> {
     Ok(format!("site:{site}:{prefix}:urls"))
 }
 
+#[must_use]
 pub fn circuit_keys(name: &str, host: &str) -> (String, String) {
     let mut hasher = Sha256::new();
     hasher.update(name.as_bytes());
@@ -40,10 +42,9 @@ pub fn circuit_keys(name: &str, host: &str) -> (String, String) {
     (format!("cbstate:{digest}"), format!("cbfail:{digest}"))
 }
 
+#[must_use]
 pub fn shed_or_block(shed_mode: bool, low_priority: bool, exhausted: bool) -> &'static str {
-    if shed_mode && low_priority {
-        "shed"
-    } else if exhausted {
+    if (shed_mode && low_priority) || exhausted {
         "shed"
     } else {
         "block"

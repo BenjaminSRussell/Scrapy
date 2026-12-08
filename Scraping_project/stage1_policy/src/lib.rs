@@ -30,7 +30,7 @@ pub struct ContentDecision {
     pub media_type: String,
 }
 
-/// Python `str.isspace()` for latin-1 code points (includes \x1c-\x1f, which Rust's is_whitespace does not).
+/// Python `str.isspace()` for latin-1 code points (includes \x1c-\x1f, which Rust's `is_whitespace` does not).
 fn is_py_space(c: char) -> bool {
     c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
 }
@@ -51,6 +51,7 @@ fn is_blank(body: &[u8]) -> bool {
 }
 
 /// `media_type`: split at ';' then ',', drop all whitespace, lowercase.
+#[must_use]
 pub fn media_type(raw: Option<&[u8]>) -> String {
     let Some(raw) = raw else { return String::new() };
     let text: String = raw.iter().map(|&b| b as char).collect();
@@ -63,6 +64,7 @@ pub fn media_type(raw: Option<&[u8]>) -> String {
         .to_lowercase()
 }
 
+#[must_use]
 pub fn looks_binary(body: &[u8]) -> bool {
     let head = &body[..body.len().min(SNIFF_BYTES)];
     let stripped = lstrip_sniff(head);
@@ -75,11 +77,13 @@ pub fn looks_binary(body: &[u8]) -> bool {
     head.contains(&0)
 }
 
+#[must_use]
 pub fn looks_like_html(body: &[u8]) -> bool {
     let head = lstrip_sniff(&body[..body.len().min(SNIFF_BYTES)]).to_ascii_lowercase();
     HTML_STARTS.iter().any(|s| head.starts_with(s)) || head.windows(5).any(|w| w == b"<html")
 }
 
+#[must_use]
 pub fn classify(
     content_type: Option<&[u8]>,
     body: &[u8],

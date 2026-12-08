@@ -1,6 +1,6 @@
 //! Port of the pure parsing in src/utils/probe.py. `stat_state` and `stat_ppid` read the fields after the
 //! last ')' of a /proc/<pid>/stat line (Python `rsplit(")", 1)[1].split()`). `tcp_deps` splits the
-//! HEALTHCHECK_TCP value like the Python loop does (strip, drop empties, rpartition on ':').
+//! `HEALTHCHECK_TCP` value like the Python loop does (strip, drop empties, rpartition on ':').
 //! Python keeps `isdigit` and the socket checks: Python accepts non-ASCII digits, so that decision stays there.
 pub mod wire;
 
@@ -25,11 +25,12 @@ pub fn stat_state(stat: &str) -> Option<String> {
 
 /// Parent pid (field 4): second field after the last ')'. None when missing or not a plain integer;
 /// Python's `int()` also accepts underscores and non-ASCII digits, so the Python fallback covers those.
+#[must_use]
 pub fn stat_ppid(stat: &str) -> Option<i64> {
     after_comm(stat)?.split_whitespace().nth(1)?.parse::<i64>().ok()
 }
 
-/// Each HEALTHCHECK_TCP entry as (entry, host, port), in order. Entries are stripped and empties dropped;
+/// Each `HEALTHCHECK_TCP` entry as (entry, host, port), in order. Entries are stripped and empties dropped;
 /// the host and port are `str.rpartition(":")` (no colon gives host "" and port = the entry).
 pub fn tcp_deps(value: &str) -> Vec<(String, String, String)> {
     value

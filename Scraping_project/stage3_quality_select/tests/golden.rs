@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/stage3_quality_select_golden.py) must give the
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/stage3_quality_select_golden.py`) must give the
 //! same response text in Rust.
 use serde_json::Value;
 use stage3_quality_select::wire::{canonical, respond};

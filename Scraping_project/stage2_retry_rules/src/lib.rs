@@ -1,4 +1,4 @@
-//! Pure rules from src/stage2/stage2_worker.py.
+//! Pure rules from `src/stage2/stage2_worker.py`.
 //!
 //! * `parse_retry_after`: `max(0.0, float(value.strip()))`, None when `float()` would raise. Python's `float()`
 //!   accepts underscores and non-ASCII digits, which Rust does not; the wire layer declines those inputs.
@@ -13,14 +13,16 @@ fn py_strip(s: &str) -> &str {
 }
 
 /// `max(0.0, v)`: Python returns the first argument unless the second is strictly greater, so NaN gives 0.0.
+#[must_use]
 pub fn parse_retry_after(value: &str) -> Option<f64> {
     let t = py_strip(value);
     let v: f64 = t.parse().ok()?;
     Some(if v > 0.0 { v } else { 0.0 })
 }
 
+#[must_use]
 pub fn classify_error(exact: Option<&str>, text: &str, soft_prefix: &str) -> &'static str {
-    if matches!(exact, Some("invalid_url") | Some("robots_disallowed")) {
+    if matches!(exact, Some("invalid_url" | "robots_disallowed")) {
         return "terminal";
     }
     if text.starts_with("ssrf_blocked:") {
@@ -32,6 +34,7 @@ pub fn classify_error(exact: Option<&str>, text: &str, soft_prefix: &str) -> &'s
     "other"
 }
 
+#[must_use]
 pub fn code_terminal(code: i64) -> bool {
     (400..500).contains(&code) && code != 408 && code != 429
 }

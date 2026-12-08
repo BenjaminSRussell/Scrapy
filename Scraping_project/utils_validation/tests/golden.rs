@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/validation_cases.txt (scripts/utils_validation_golden.py)
+//! Parity: every case in `tests/fixtures/validation_cases.txt` (`scripts/utils_validation_golden.py`)
 //! must give the same response text in Rust.
 use serde_json::Value;
 use utils_validation::wire::{canonical, respond};

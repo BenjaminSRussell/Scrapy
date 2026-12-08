@@ -1,5 +1,5 @@
-//! Parity: every case in tests/fixtures/handoff_cases.txt (written by
-//! scripts/handoff_contracts_golden.py) must give the same response text in Rust.
+//! Parity: every case in `tests/fixtures/handoff_cases.txt` (written by
+//! `scripts/handoff_contracts_golden.py`) must give the same response text in Rust.
 use handoff_contracts::{chunk_handoff, js_queue, pyrepr::canonical};
 use serde_json::{Map, Value, json};
 
@@ -18,7 +18,7 @@ fn run(op: &str, args: &Value) -> Value {
             Ok(json!(js_queue::js_spider_enabled(args.get("enabled"), args["env"].as_str(), &config)))
         }
         "count_pending" => {
-            let rows = args["rows"].as_array().map(|v| v.as_slice());
+            let rows = args["rows"].as_array().map(std::vec::Vec::as_slice);
             Ok(json!(js_queue::count_pending(rows)))
         }
         other => panic!("unknown op {other}"),

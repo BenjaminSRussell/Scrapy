@@ -19,6 +19,7 @@ fn as_bool(v: &Value) -> bool {
 
 /// `js_spider_enabled(config, enabled)`: explicit flag, then env, then config, then True.
 /// A JSON null in `enabled` counts as not given.
+#[must_use]
 pub fn js_spider_enabled(enabled: Option<&Value>, env: Option<&str>, config: &Map<String, Value>) -> bool {
     if let Some(v) = enabled.filter(|v| !v.is_null()) {
         return as_bool(v);
@@ -36,6 +37,7 @@ pub fn js_spider_enabled(enabled: Option<&Value>, env: Option<&str>, config: &Ma
 }
 
 /// `count_pending`: rows whose `status` is missing, null, or "pending".
+#[must_use]
 pub fn count_pending(rows: Option<&[Value]>) -> usize {
     rows.unwrap_or(&[])
         .iter()

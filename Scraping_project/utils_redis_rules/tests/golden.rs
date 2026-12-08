@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/utils_redis_rules_golden.py) must give the same
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/utils_redis_rules_golden.py`) must give the same
 //! response text in Rust.
 use serde_json::Value;
 use utils_redis_rules::wire::{canonical, respond};

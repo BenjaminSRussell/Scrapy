@@ -1,6 +1,7 @@
 //! `stage4_entity_config` reads one request per line: `{"op":"config_from_mapping","args":{"raw_json":
 //! <JSON text, key order kept>,"source":...}}` and writes `{"ok","value","error"}` per line.
 //! Output is canonical JSON (sorted keys, ASCII escaped).
+use std::fmt::Write as _;
 use serde_json::{Value, json};
 use stage4_entity_config::config_from_mapping;
 use std::io::{BufRead, Write};
@@ -25,12 +26,12 @@ fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(&sorted(v)).expect("json serialises");
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if c.is_ascii() {
+        if (' '..='~').contains(&c) {
             out.push(c);
         } else {
             let mut units = [0u16; 2];
             for u in c.encode_utf16(&mut units) {
-                out.push_str(&format!("{}u{:04x}", char::from(92u8), u));
+                let _ = write!(out, "{}u{:04x}", char::from(92u8), u);
             }
         }
     }

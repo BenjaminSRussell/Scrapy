@@ -3,6 +3,7 @@
 pub mod wire;
 
 /// `str.isspace()` for one char. Python also counts \x1c-\x1f, which Rust's `is_whitespace` does not.
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
@@ -36,6 +37,7 @@ pub fn sanitize_text(text: Option<&str>, max_length: Option<i64>) -> String {
 /// `is_safe_filename(filename)`: 1-255 chars of `[A-Za-z0-9_.-]`, not "." and no "..", "/" or "\".
 /// `re.match(r'^...+$')` lets `$` match before one final newline, so one trailing "\n" is accepted
 /// in the pattern check (the length and the path checks still see the whole string).
+#[must_use]
 pub fn is_safe_filename(filename: Option<&str>) -> bool {
     let Some(s) = filename else { return false };
     if s.is_empty() || s == "." || s.contains("..") || s.contains('/') || s.contains('\\') {

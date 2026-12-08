@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/stage1_js_queue_rules_golden.py) must give the
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/stage1_js_queue_rules_golden.py`) must give the
 //! same response text in Rust.
 use serde_json::Value;
 use stage1_js_queue_rules::wire::{canonical, respond};

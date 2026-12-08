@@ -1,4 +1,4 @@
-//! Six-field rustmapper JSONL record shared with SeedManager (#936).
+//! Six-field rustmapper JSONL record shared with `SeedManager` (#936).
 //!
 //! Field order is the on-disk key order of
 //! `tests/fixtures/rustmapper_seed/`. An unknown field or a wrong JSON type

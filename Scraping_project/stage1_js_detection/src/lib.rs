@@ -1,4 +1,4 @@
-//! Pure matchers of src/stage1/js_detection.py: SPA framework, bundled app scripts, state objects and
+//! Pure matchers of `src/stage1/js_detection.py`: SPA framework, bundled app scripts, state objects and
 //! async-loading indicators. HTML parsing and selector extraction stay in Python; the caller passes the
 //! markup haystack (or the script src list) in.
 pub mod wire;
@@ -43,6 +43,7 @@ pub const STATE_PATTERNS: &[&str] = &[
 ];
 
 /// First framework (in table order) with at least two indicators present in the lowercased markup.
+#[must_use]
 pub fn detect_framework(markup: &str) -> Option<&'static str> {
     let lower = markup.to_lowercase();
     for (name, indicators) in FRAMEWORKS {
@@ -60,17 +61,20 @@ fn bundled_regexes() -> &'static Vec<Regex> {
 }
 
 /// Every src that matches a bundled-app pattern, in input order (the caller truncates).
+#[must_use]
 pub fn bundled_files(srcs: &[String]) -> Vec<String> {
     let res = bundled_regexes();
     srcs.iter().filter(|s| res.iter().any(|r| r.is_match(s))).cloned().collect()
 }
 
 /// State-object patterns present in the markup (case-sensitive, as in Python).
+#[must_use]
 pub fn state_objects(markup: &str) -> Vec<&'static str> {
     STATE_PATTERNS.iter().copied().filter(|p| markup.contains(p)).collect()
 }
 
 /// Sum over indicators of non-overlapping occurrences in the lowercased markup.
+#[must_use]
 pub fn async_count(markup: &str) -> usize {
     let lower = markup.to_lowercase();
     ASYNC_INDICATORS.iter().map(|i| lower.matches(&i.to_lowercase()).count()).sum()

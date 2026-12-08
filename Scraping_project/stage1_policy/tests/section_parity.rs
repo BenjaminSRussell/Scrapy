@@ -1,5 +1,5 @@
 //! Parity: `section_of` / `looks_like_trap` must match the Python golden lines for every URL in
-//! tests/fixtures/section_urls.txt (goldens from scripts/stage1_section_golden.py).
+//! `tests/fixtures/section_urls.txt` (goldens from `scripts/stage1_section_golden.py`).
 use stage1_policy::section_noise::{looks_like_trap, section_of};
 
 #[test]

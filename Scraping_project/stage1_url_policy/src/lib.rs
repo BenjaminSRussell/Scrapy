@@ -19,6 +19,7 @@ const USES_PARAMS: &[&str] = &[
     "mms", "sftp", "tel",
 ];
 
+#[must_use]
 pub fn urlparse(url: &str) -> Parsed {
     let cleaned: String = url
         .trim_start_matches(|c: char| c <= ' ')
@@ -64,6 +65,7 @@ pub fn urlparse(url: &str) -> Parsed {
 }
 
 /// `_netloc_host`: lowercase, drop userinfo and port, unwrap `[...]`.
+#[must_use]
 pub fn netloc_host(netloc: &str) -> String {
     let mut host = netloc.to_lowercase();
     if let Some(at) = host.rfind('@') {
@@ -79,6 +81,7 @@ pub fn netloc_host(netloc: &str) -> String {
 }
 
 /// `_host_matches`: exact host or a subdomain.
+#[must_use]
 pub fn host_matches(host: &str, rule_host: &str) -> bool {
     let host = netloc_host(host);
     let rule = rule_host.to_lowercase().trim().trim_matches('.').to_string();
@@ -89,6 +92,7 @@ pub fn host_matches(host: &str, rule_host: &str) -> bool {
 }
 
 /// `_path_prefix`: `/calendar` matches `/calendar` and `/calendar/2024`, not `/calendar-archive`.
+#[must_use]
 pub fn path_prefix(path: &str, rule: &str) -> bool {
     let path = if path.is_empty() { "/" } else { path };
     let rule = if rule.starts_with('/') { rule.to_string() } else { format!("/{rule}") };
@@ -155,6 +159,7 @@ fn fnmatch_chars(p: &[char], s: &[char]) -> bool {
 }
 
 /// `fnmatchcase(name, pat)`.
+#[must_use]
 pub fn fnmatchcase(name: &str, pat: &str) -> bool {
     let p: Vec<char> = pat.chars().collect();
     let s: Vec<char> = name.chars().collect();
@@ -162,6 +167,7 @@ pub fn fnmatchcase(name: &str, pat: &str) -> bool {
 }
 
 /// `rule_matches(rule, url)`.
+#[must_use]
 pub fn rule_matches(rule: &str, url: &str) -> bool {
     let rule = rule.trim();
     let url = url.trim();
@@ -201,6 +207,7 @@ pub fn rule_matches(rule: &str, url: &str) -> bool {
 }
 
 /// `_first_match(rules, url)`: the first matching rule in the given order, or "".
+#[must_use]
 pub fn first_match(rules: &[String], url: &str) -> String {
     rules.iter().find(|r| rule_matches(r, url)).cloned().unwrap_or_default()
 }
@@ -214,6 +221,7 @@ pub struct Decision {
 
 /// `decide(url, yaml_allow, yaml_block, redis_allow, redis_block)`. Block wins; an empty combined
 /// allow list means the allowlist is off. `redis_allow` is sorted here, as Python does.
+#[must_use]
 pub fn decide(url: &str, yaml_allow: &[String], yaml_block: &[String], redis_allow: &[String], redis_block: &[String]) -> Decision {
     let blocked = {
         let b = first_match(yaml_block, url);

@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/metric_labels_cases.txt (scripts/utils_metric_labels_golden.py)
+//! Parity: every case in `tests/fixtures/metric_labels_cases.txt` (`scripts/utils_metric_labels_golden.py`)
 //! must give the same response text in Rust.
 use serde_json::Value;
 use utils_metric_labels::wire::{canonical, respond};

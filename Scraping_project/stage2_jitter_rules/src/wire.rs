@@ -15,7 +15,7 @@ pub fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(v).expect("json serialises");
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if c.is_ascii() {
+        if (' '..='~').contains(&c) {
             out.push(c);
         } else {
             let mut units = [0u16; 2];

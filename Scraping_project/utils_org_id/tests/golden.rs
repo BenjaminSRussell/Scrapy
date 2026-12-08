@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/utils_org_id_golden.py) must give the same response text in Rust.
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/utils_org_id_golden.py`) must give the same response text in Rust.
 use serde_json::Value;
 use utils_org_id::wire::{canonical, respond};
 

@@ -1,4 +1,4 @@
-//! Port of `truncate_text` (src/utils/text_truncate.py). Works on code points (`Vec<char>`).
+//! Port of `truncate_text` (`src/utils/text_truncate.py`). Works on code points (`Vec<char>`).
 //! The sentence-end regex `[.!?…。！？]["'”’)\]]*(?=\s|$)` is matched by hand: the `$` in
 //! Python also matches at the search window's end (`endpos = limit + 1`), which is reproduced.
 use unicode_normalization::char::canonical_combining_class;
@@ -38,6 +38,7 @@ fn attached(ch: char) -> bool {
 }
 
 /// Largest cut `<= index` that keeps combining marks, joiners and variation selectors with their base.
+#[must_use]
 pub fn safe_cut(t: &[char], index: usize) -> usize {
     let mut i = index.min(t.len());
     while 0 < i && i < t.len() && (attached(t[i]) || JOINERS.contains(&t[i - 1])) {
@@ -51,6 +52,7 @@ fn collect(t: &[char], end: usize) -> String {
 }
 
 /// `truncate_text(text, limit, ellipsis=..., min_ratio=...)`.
+#[must_use]
 pub fn truncate_text(text: &str, limit: i64, ellipsis: &str, min_ratio: f64) -> String {
     if limit <= 0 {
         return String::new();

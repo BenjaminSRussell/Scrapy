@@ -1,4 +1,4 @@
-//! Port of the pure decisions in src/common/url_value_assessor.py. The score composition in assess_url,
+//! Port of the pure decisions in `src/common/url_value_assessor.py`. The score composition in `assess_url`,
 //! the historical lookups and the pattern weights stay in Python.
 pub mod wire;
 
@@ -22,6 +22,7 @@ fn depth_re() -> &'static Regex {
 }
 
 /// `_host_suffix_is`: the host's last label (after stripping trailing dots, lowercased) equals `tld`.
+#[must_use]
 pub fn host_suffix_is(host: &str, tld: &str) -> bool {
     let trimmed = host.trim_end_matches('.').to_lowercase();
     trimmed.rsplit('.').next() == Some(tld)
@@ -29,6 +30,7 @@ pub fn host_suffix_is(host: &str, tld: &str) -> bool {
 
 /// Base domain score (the part of `_assess_domain_value` after the historical lookup):
 /// +10 for .edu/.gov, -5 when the host has more than two subdomain labels.
+#[must_use]
 pub fn domain_base_score(domain: &str) -> i64 {
     let lower = domain.to_lowercase();
     let host_with_port = lower.rsplit('@').next().unwrap_or("");
@@ -45,6 +47,7 @@ pub fn domain_base_score(domain: &str) -> i64 {
 }
 
 /// `_assess_js_requirement` for a clamped confidence in [0, 1].
+#[must_use]
 pub fn js_requirement(url: &str, js_confidence: f64) -> i64 {
     if js_confidence > 0.7 {
         return 20;
@@ -59,6 +62,7 @@ pub fn js_requirement(url: &str, js_confidence: f64) -> i64 {
 }
 
 /// `_recommend_spider` for a clamped confidence in [0, 1]: js, js, depth, else scout.
+#[must_use]
 pub fn recommend_spider(url: &str, js_confidence: f64) -> &'static str {
     let lower = url.to_lowercase();
     if js_confidence > 0.6 {

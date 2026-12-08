@@ -126,6 +126,7 @@ fn parse_qsl(query: &str) -> Vec<(String, String)> {
 }
 
 /// `section_of(url)`: `netloc.lower()` + "/" + first non-empty path segment, lowercased.
+#[must_use]
 pub fn section_of(url: &str) -> String {
     let p = parse(url);
     let segment = p.path.split('/').find(|s| !s.is_empty()).unwrap_or("");
@@ -134,6 +135,7 @@ pub fn section_of(url: &str) -> String {
 
 /// `looks_like_trap(url)`: dated archive paths, too many query parameters, trap parameter
 /// names, or a repeating relative-link path.
+#[must_use]
 pub fn looks_like_trap(url: &str) -> bool {
     let p = parse(url);
     let path = p.path.to_lowercase();

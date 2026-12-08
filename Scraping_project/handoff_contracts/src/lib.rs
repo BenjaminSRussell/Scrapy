@@ -1,4 +1,4 @@
-//! Ports of two pure Python contracts, checked by golden (see tests/fixtures/handoff_cases.txt):
+//! Ports of two pure Python contracts, checked by golden (see `tests/fixtures/handoff_cases.txt)`:
 //! - `chunk_handoff`: `src/stage3/chunk_handoff.py` validate/serialize and the
 //!   `src/stage4/chunk_handoff.py` deserialize step (#659).
 //! - `js_queue`: `js_spider_enabled` and `count_pending` from `src/stage1/js_queue.py` (#645).

@@ -1,6 +1,6 @@
-//! Port of the spec assembly in src/utils/kafka_topics.py `topic_plan`. Python does the config
+//! Port of the spec assembly in `src/utils/kafka_topics.py` `topic_plan`. Python does the config
 //! reads and the type coercions (`int(...)`, `str(...)`, which can raise); Rust assembles each
-//! TopicSpec: the broker-default -1 counts and the `retention.ms` / `cleanup.policy` config keys.
+//! `TopicSpec`: the broker-default -1 counts and the `retention.ms` / `cleanup.policy` config keys.
 pub mod wire;
 
 use std::collections::BTreeMap;
@@ -26,6 +26,7 @@ pub struct Spec {
     pub config: BTreeMap<String, String>,
 }
 
+#[must_use]
 pub fn plan(entries: &[Entry]) -> Vec<Spec> {
     entries
         .iter()

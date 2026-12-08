@@ -1,7 +1,8 @@
-//! Port of `normalize_domains` and `host_in_domains` in src/utils/discovery_allowlist.py (#940).
+//! Port of `normalize_domains` and `host_in_domains` in `src/utils/discovery_allowlist.py` (#940).
 //! `py_isspace` mirrors Python's `str.isspace()` for `str.strip()`.
 pub mod wire;
 
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }

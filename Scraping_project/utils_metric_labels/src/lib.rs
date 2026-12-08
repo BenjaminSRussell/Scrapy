@@ -1,10 +1,11 @@
-//! Port of `bounded_site_token` and `bound_stage` in src/utils/metric_labels.py (#243).
+//! Port of `bounded_site_token` and `bound_stage` in `src/utils/metric_labels.py` (#243).
 //! Python's `str.strip()` and `str.lower()` are reproduced; `py_isspace` mirrors `str.isspace()`.
 pub mod wire;
 
 pub const REJECTED: &str = "rejected";
 
 /// `str.isspace()` for one char. Python also counts \x1c-\x1f, which Rust's `is_whitespace` does not.
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
@@ -36,6 +37,7 @@ fn stage_ok(s: &str) -> bool {
 }
 
 /// `bounded_site_token(value)`: the stripped value when it matches the site pattern, else `rejected`.
+#[must_use]
 pub fn bounded_site_token(value: Option<&str>) -> String {
     let text = py_strip(value.unwrap_or(""));
     if site_ok(text) {
@@ -46,6 +48,7 @@ pub fn bounded_site_token(value: Option<&str>) -> String {
 }
 
 /// `bound_stage(value, default)`: lowercased stripped value (or the default when empty), else `rejected`.
+#[must_use]
 pub fn bound_stage(value: Option<&str>, default: &str) -> String {
     let mut text = py_strip(value.unwrap_or("")).to_lowercase();
     if text.is_empty() {

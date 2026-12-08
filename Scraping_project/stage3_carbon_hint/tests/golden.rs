@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/carbon_hint_cases.txt (scripts/stage3_carbon_hint_golden.py)
+//! Parity: every case in `tests/fixtures/carbon_hint_cases.txt` (`scripts/stage3_carbon_hint_golden.py`)
 //! must give the same response text in Rust.
 use serde_json::Value;
 use stage3_carbon_hint::wire::{canonical, respond};

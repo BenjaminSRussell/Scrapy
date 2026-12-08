@@ -1,4 +1,4 @@
-//! Parity: every case in tests/fixtures/cases.txt (scripts/utils_kafka_topic_plan_golden.py) must give the
+//! Parity: every case in tests/fixtures/cases.txt (`scripts/utils_kafka_topic_plan_golden.py`) must give the
 //! same response text in Rust.
 use serde_json::Value;
 use utils_kafka_topic_plan::wire::{canonical, respond};

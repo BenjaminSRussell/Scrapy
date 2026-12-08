@@ -1,17 +1,19 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
+use std::fmt::Write as _;
 use crate::{Entry, plan};
 use serde_json::{Map, Value, json};
 
+#[must_use]
 pub fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(v).expect("json serialises");
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if c.is_ascii() {
+        if (' '..='~').contains(&c) {
             out.push(c);
         } else {
             let mut units = [0u16; 2];
             for u in c.encode_utf16(&mut units) {
-                out.push_str(&format!("{}u{:04x}", char::from(92u8), u));
+                let _ = write!(out, "{}u{:04x}", char::from(92u8), u);
             }
         }
     }
@@ -22,12 +24,13 @@ fn opt(v: &Value) -> Option<String> {
     v.as_str().map(str::to_string)
 }
 
+#[must_use]
 pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "plan" => {
             let entries: Vec<Entry> = args["entries"]
                 .as_array()
-                .map(|a| {
+                .map_or_default(|a| {
                     a.iter()
                         .map(|e| Entry {
                             logical: e["logical"].as_str().unwrap_or("").to_string(),
@@ -38,8 +41,7 @@ pub fn respond(op: &str, args: &Value) -> Value {
                             cleanup_policy: opt(&e["cleanup_policy"]),
                         })
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             let specs: Vec<Value> = plan(&entries)
                 .into_iter()
                 .map(|s| {

@@ -1,4 +1,4 @@
-//! Port of `client_id_for_group` in src/utils/kafka_consumer_groups.py: `<group_id>-<suffix>` after the
+//! Port of `client_id_for_group` in `src/utils/kafka_consumer_groups.py`: `<group_id>-<suffix>` after the
 //! same whitespace and hyphen checks. The Python side supplies the suffix (the process id by default).
 pub mod wire;
 
@@ -6,6 +6,7 @@ pub const GROUP_ERROR: &str = "group id must be non-empty and have no whitespace
 pub const SUFFIX_ERROR: &str = "client.id suffix must be one hyphen-free segment";
 
 /// Python `str.isspace` (also covers U+001C..U+001F).
+#[must_use]
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
