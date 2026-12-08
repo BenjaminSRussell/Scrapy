@@ -4,10 +4,11 @@ import json
 import logging
 import time
 from datetime import datetime
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 import redis
 
+from src.utils import rust_js_queue_rules
 from src.utils.redis import admit_enqueue
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,101 @@ def _config_value(key: str, default: Any) -> Any:
 
 def _decode(member: Any) -> str:
     return member.decode() if isinstance(member, bytes) else str(member)
+
+
+class QueueStore(Protocol):
+    """The Redis calls JSPriorityQueue makes (the I/O boundary).
+
+    ``redis.Redis`` satisfies it, and so does the in-memory fake used by the tests.
+    """
+
+    def zadd(self, name: str, mapping: dict[str, float]) -> Any: ...
+    def zrem(self, name: str, *values: Any) -> Any: ...
+    def zrangebyscore(self, name: str, min: Any, max: Any) -> Any: ...
+    def zcard(self, name: str) -> Any: ...
+    def zpopmax(self, name: str, count: int) -> Any: ...
+    def zrange(self, name: str, start: int, end: int, withscores: bool = False) -> Any: ...
+    def sadd(self, name: str, *values: Any) -> Any: ...
+    def hset(self, name: str, key: str, value: str) -> Any: ...
+    def hget(self, name: str, key: str) -> Any: ...
+    def hdel(self, name: str, *keys: Any) -> Any: ...
+    def delete(self, *names: str) -> Any: ...
+    def pipeline(self) -> Any: ...
+
+
+def _overflow_count_py(size: int, max_size: int) -> int:
+    if max_size <= 0:
+        return 0
+    return max(0, size - max_size)
+
+
+def _overflow_count(size: int, max_size: int) -> int:
+    """Members to pop for max-size eviction. Rust port when UTILS_RUST_JS_QUEUE_RULES is on (default off)."""
+    if rust_js_queue_rules.enabled():
+        try:
+            return rust_js_queue_rules.overflow_count(size, max_size)
+        except RuntimeError as exc:
+            logger.warning("[JS_QUEUE] Rust overflow_count unavailable, using Python: %s", exc)
+    return _overflow_count_py(size, max_size)
+
+
+def _distribution_py(priorities: list[int]) -> dict[str, int]:
+    dist = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    for priority in priorities:
+        if priority >= 100:
+            dist["critical"] += 1
+        elif priority >= 50:
+            dist["high"] += 1
+        elif priority >= 25:
+            dist["medium"] += 1
+        else:
+            dist["low"] += 1
+    return dist
+
+
+def _distribution(priorities: list[int]) -> dict[str, int]:
+    """Priority buckets for get_stats. Rust port when UTILS_RUST_JS_QUEUE_RULES is on (default off)."""
+    if rust_js_queue_rules.enabled():
+        try:
+            return dict(rust_js_queue_rules.distribution(priorities))
+        except RuntimeError as exc:
+            logger.warning("[JS_QUEUE] Rust distribution unavailable, using Python: %s", exc)
+    return _distribution_py(priorities)
+
+
+def _fallback_priority_py(base: int, framework: str | None, is_spa: bool, url: str) -> int:
+    base_priority = base
+    if framework:
+        framework_boost = {
+            "react": 50,
+            "vue": 50,
+            "angular": 50,
+            "next": 50,
+            "nuxt": 50,
+            "svelte": 40,
+            "ember": 40,
+        }.get(framework.lower(), 30)
+
+        base_priority += framework_boost
+
+    if is_spa:
+        base_priority += 50
+
+    url_lower = url.lower()
+    if any(hint in url_lower for hint in ["app", "dashboard", "portal", "console"]):
+        base_priority += 10
+
+    return min(base_priority, 100)
+
+
+def _fallback_priority(base: int, framework: str | None, is_spa: bool, url: str) -> int:
+    """Rust port when UTILS_RUST_JS_QUEUE_RULES is on (default off)."""
+    if rust_js_queue_rules.enabled():
+        try:
+            return rust_js_queue_rules.fallback_priority(base, framework, is_spa, url)
+        except RuntimeError as exc:
+            logger.warning("[JS_QUEUE] Rust fallback_priority unavailable, using Python: %s", exc)
+    return _fallback_priority_py(base, framework, is_spa, url)
 
 
 class JSPriorityQueue:
@@ -112,7 +208,7 @@ class JSPriorityQueue:
     def _evict_overflow(self) -> list[str]:
         if self.max_size <= 0:
             return []
-        over = (self.redis.zcard(self.queue_key)) - self.max_size
+        over = _overflow_count(self.redis.zcard(self.queue_key), self.max_size)
         if over <= 0:
             return []
         # Highest score == lowest priority (score is -priority); ZPOPMAX is atomic.
@@ -354,23 +450,7 @@ class JSPriorityQueue:
                 list[tuple[Any, float]], self.redis.zrange(self.queue_key, 0, -1, withscores=True)
             )
 
-            priority_dist = {
-                "critical": 0,
-                "high": 0,
-                "medium": 0,
-                "low": 0,
-            }
-
-            for _, score in all_scores:
-                priority = -int(score)
-                if priority >= 100:
-                    priority_dist["critical"] += 1
-                elif priority >= 50:
-                    priority_dist["high"] += 1
-                elif priority >= 25:
-                    priority_dist["medium"] += 1
-                else:
-                    priority_dist["low"] += 1
+            priority_dist = _distribution([-int(score) for _, score in all_scores])
 
             return {
                 "total_size": total_size,
@@ -420,25 +500,4 @@ def calculate_js_priority(
         logger.warning(f"[JS_QUEUE] Could not use URLValueAssessor, falling back: {e}")
 
         base_priority = int(js_confidence * 50)
-
-        if framework_detected:
-            framework_boost = {
-                "react": 50,
-                "vue": 50,
-                "angular": 50,
-                "next": 50,
-                "nuxt": 50,
-                "svelte": 40,
-                "ember": 40,
-            }.get(framework_detected.lower(), 30)
-
-            base_priority += framework_boost
-
-        if is_spa:
-            base_priority += 50
-
-        url_lower = url.lower()
-        if any(hint in url_lower for hint in ["app", "dashboard", "portal", "console"]):
-            base_priority += 10
-
-        return min(base_priority, 100)
+        return _fallback_priority(base_priority, framework_detected or None, is_spa, url)
