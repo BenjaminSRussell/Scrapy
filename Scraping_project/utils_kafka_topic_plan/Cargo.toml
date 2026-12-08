@@ -1,0 +1,15 @@
+[package]
+name = "utils_kafka_topic_plan"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the spec assembly in src/utils/kafka_topics.py topic_plan (config keys and defaults)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_kafka_topic_plan"
+path = "src/bin/utils_kafka_topic_plan.rs"
+
+[workspace]
