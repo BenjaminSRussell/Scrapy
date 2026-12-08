@@ -19,6 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
+from src.stage2 import rust_retry_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -267,7 +268,7 @@ def _env_number(name: str, default: float, minimum: float, cast: Any = float) ->
         return cast(default)
 
 
-def _parse_retry_after(value: str | None) -> float | None:
+def _parse_retry_after_py(value: str | None) -> float | None:
     """Seconds from a numeric Retry-After header; HTTP-date forms are ignored."""
     if not value:
         return None
@@ -275,6 +276,44 @@ def _parse_retry_after(value: str | None) -> float | None:
         return max(0.0, float(value.strip()))
     except ValueError:
         return None
+
+
+def _parse_retry_after(value: str | None) -> float | None:
+    """Retry-After seconds (Rust behind STAGE2_RUST_RETRY_RULES, default off; declined inputs stay Python)."""
+    if rust_retry_rules.enabled() and (value is None or isinstance(value, str)):
+        handled, seconds = rust_retry_rules.parse_retry_after(value)
+        if handled:
+            return seconds
+    return _parse_retry_after_py(value)
+
+
+def _classify_error_py(exact: Any, text: str, soft_prefix: str) -> str:
+    """Message class for _is_terminal_error: terminal, soft (retry after backoff) or other."""
+    if exact in ("invalid_url", "robots_disallowed"):  # robots: a refusal, not a failure (#1629)
+        return "terminal"
+    if text.startswith("ssrf_blocked:"):
+        return "terminal"  # policy refusal (#682): retrying cannot make it safe
+    if text.startswith(soft_prefix):
+        return "soft"  # soft ban/captcha (#582): retry after backoff, up to max_retries
+    return "other"
+
+
+def _classify_error(exact: str | None, text: str, soft_prefix: str) -> str:
+    if rust_retry_rules.enabled():
+        return rust_retry_rules.classify_error(exact, text, soft_prefix)
+    return _classify_error_py(exact, text, soft_prefix)
+
+
+def _code_terminal_py(code: int) -> bool:
+    return 400 <= code < 500 and code not in (408, 429)
+
+
+def _code_terminal(code: int) -> bool:
+    if rust_retry_rules.enabled():
+        out = rust_retry_rules.code_terminal(code)
+        if out is not None:
+            return out
+    return _code_terminal_py(code)
 
 
 class TransientHTTPError(Exception):
@@ -304,14 +343,14 @@ def _accept_queue_envelope(row: dict[str, Any]) -> bool:
 
 def _is_terminal_error(row: dict[str, Any]) -> bool:
     """Errors that retrying cannot fix: bad URLs and 4xx other than 408/429."""
-    if row.get("error_message") in ("invalid_url", "robots_disallowed"):  # robots: a refusal, not a failure (#1629)
+    raw = row.get("error_message")
+    kind = _classify_error(raw if isinstance(raw, str) else None, str(raw or ""), SOFT_BAN_PREFIX)
+    if kind == "terminal":
         return True
-    if str(row.get("error_message") or "").startswith("ssrf_blocked:"):
-        return True  # policy refusal (#682): retrying cannot make it safe
-    if str(row.get("error_message") or "").startswith(SOFT_BAN_PREFIX):
-        return False  # soft ban/captcha (#582): retry after backoff, up to max_retries
+    if kind == "soft":
+        return False
     code = int(row.get("error_code") or 0)
-    return 400 <= code < 500 and code not in (408, 429)
+    return _code_terminal(code)
 
 
 def plan_queue_updates(
