@@ -19,7 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
-from src.stage2 import rust_claim_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
+from src.stage2 import rust_claim_rules, rust_jitter_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -1673,13 +1673,25 @@ def stage2_claim_lease_seconds(config: Any = None) -> int:
     return int(raw)
 
 
-def jittered_idle_seconds(base: float, jitter: float) -> float:
-    """Uniform sleep in ``[base - jitter, base + jitter]``, never below 0."""
-    base = float(base)
-    jitter = float(jitter)
+def _jittered_idle_with_draw(base: float, jitter: float, draw: float) -> float:
+    """The jitter formula given the uniform ``draw`` in [0, 1) (shared with the Rust port)."""
     if jitter <= 0:
         return max(0.0, base)
-    return max(0.0, base - jitter + random.random() * (jitter * 2.0))
+    return max(0.0, base - jitter + draw * (jitter * 2.0))
+
+
+def jittered_idle_seconds(base: float, jitter: float) -> float:
+    """Uniform sleep in ``[base - jitter, base + jitter]``, never below 0.
+
+    Rust behind STAGE2_RUST_JITTER_RULES (default off). The draw is taken here, and only when the jitter is not
+    ``<= 0``, so the random stream is the same with the flag on or off.
+    """
+    base = float(base)
+    jitter = float(jitter)
+    draw = 0.0 if jitter <= 0 else random.random()
+    if rust_jitter_rules.enabled():
+        return rust_jitter_rules.jittered(base, jitter, draw)
+    return _jittered_idle_with_draw(base, jitter, draw)
 
 
 def _claim_token_py(url: str, url_hash: str | None = "") -> str:
