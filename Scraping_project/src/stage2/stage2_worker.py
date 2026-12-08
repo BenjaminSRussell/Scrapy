@@ -19,7 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
-from src.stage2 import rust_retry_rules
+from src.stage2 import rust_claim_rules, rust_retry_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -1644,10 +1644,22 @@ def jittered_idle_seconds(base: float, jitter: float) -> float:
     return max(0.0, base - jitter + random.random() * (jitter * 2.0))
 
 
+def _claim_token_py(url: str, url_hash: str | None = "") -> str:
+    return url_hash.strip() if isinstance(url_hash, str) and url_hash.strip() else url
+
+
+def _claim_token(url: str, url_hash: str | None = "") -> str:
+    """Stripped url_hash, else the URL (Rust behind STAGE2_RUST_CLAIM_RULES, default off; non-ASCII stays Python)."""
+    if rust_claim_rules.enabled() and isinstance(url, str) and (url_hash is None or isinstance(url_hash, str)):
+        token = rust_claim_rules.claim_token(url, url_hash)
+        if token is not None:
+            return token
+    return _claim_token_py(url, url_hash)
+
+
 def stage2_claim_key(url: str, url_hash: str = "") -> str:
     """Lease key for one pending URL. Not a seen-set and not ``cbstate:`` / ``cbfail:``."""
-    token = url_hash.strip() if isinstance(url_hash, str) and url_hash.strip() else url
-    return f"{STAGE2_CLAIM_PREFIX}{token}"
+    return f"{STAGE2_CLAIM_PREFIX}{_claim_token(url, url_hash)}"
 
 
 def _lease_claim(client: Any, key: str, owner: str, ttl: int) -> bool:
