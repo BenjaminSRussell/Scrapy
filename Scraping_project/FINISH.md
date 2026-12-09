@@ -1,0 +1,26 @@
+# FINISH: Scrapy
+
+Worktree: `E:\Github\_wt\hc-Scrapy-events\Scraping_project`, branch `rust/run-and-use-scrapy` (base `df2f37af`, 14 commits ahead of it, the latest `07d29b70`).
+Sources: `HANDOFF.md` Scrapy row, `DECISIONS_FOR_REVIEW.md` merge-train (Scrapy), `_handoff/Scrapy.md`.
+Status key: TODO = mine to do, OWNER = needs a decision or merge from the owner, DONE = proven locally.
+
+## Open PRs, in merge order
+1. Merge queue, already in order (all CI pending billing): #1732 stage3 MinHash, #1733 stage4 chunker, #1734 stage2 metrics, #1735 stage1 sitemap loader, #1736 stage2 citations, #1737 stage3 LSH index (on #1732), #1738 stage4 deterministic core (on #1737), #1739 stage1 content policy (on #1738). OWNER merges.
+2. PR #1740 `rust/stage2-events` (pushed at df2f37af, not a draft). Flag-off ports; merge after #1732 to #1739 once the owner decides the Scrapy stack. OWNER.
+3. This branch `rust/run-and-use-scrapy` (14 new commits: run-and-use fixes, bridge process reuse, parity fixes, Windows platform fixes, the review fixes). Push and PR are OWNER-only. Stack it on #1740 after the owner's decision.
+
+## Not in Rust, or not verified
+1. Owner decision on the Scrapy stack (HANDOFF: "Next: owner's decision on the Scrapy stack"). OWNER.
+2. Full-stack crawl with Kafka and Redis (flag-on): not run. TODO (needs services; run on the iMac if it can host them, else log as OWNER).
+3. Stage 2 entity summarization, batch loop and drain: still Python (I/O plan item 4 partial). TODO or log as decided.
+4. Stage 1 spiders (Scrapy spiders): not ported. TODO or log as decided.
+5. Pedantic lints: 74 `# Panics`/`# Errors` doc sections and about 25 numeric casts. TODO.
+6. Python parity: 4 Windows file-mode failures in `test_entrypoints_are_executable`, pre-existing and unrelated. Log or fix. TODO.
+7. Stage 2 `stage2_queue_rules`, `stage2_retry_rules`, `stage2_claim_rules`, `split_stage2_results`, `jittered_idle_seconds`, `_decode_body`: flag-off, not yet proven full-stack. TODO (proof with the flag on in the crawl above).
+8. Pi Linux/ARM run of the Rust suites and a flag-on crawl. TODO (Pi queue, after the iMac).
+9. Windows-only failures found in this pass (SIGKILL, statvfs): fixed in 409f267b and 26cd2c54. DONE.
+
+## Proven locally so far
+- Python: the bridge and policy fuzz against Python: zero divergences (about 15,000 seeded inputs after the fixes).
+- Scrapy Rust crates `stage1_keys`, `stage1_url_extractor`, `stage1_url_policy`: `cargo test` green on Windows (PC) and macOS (iMac, 2026-12-09).
+- Selected Python stage-1, parity and disk-guard tests: 471 passed on Windows.
