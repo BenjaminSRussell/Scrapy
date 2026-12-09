@@ -170,6 +170,8 @@ def _trim_regex_match(matched: str) -> str | None:
 
 
 def _is_skipped_href_py(url: str) -> bool:
+    # Strip first, as the Rust port does (and the golden contract: scripts/stage1_url_extractor_golden.py).
+    url = url.strip()
     return not url or url == "#" or url.startswith(_SKIPPED_HREF_SCHEMES)
 
 
