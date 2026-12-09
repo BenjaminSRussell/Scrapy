@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 import redis
 import scrapy
+from scrapy.exceptions import IgnoreRequest
 from scrapy.http import Request, Response
 from scrapy.spidermiddlewares.httperror import HttpError
 from twisted.internet.error import DNSLookupError, TCPTimedOutError, TimeoutError
@@ -647,6 +648,9 @@ class BaseSpider(scrapy.Spider):
             else:
                 logger.warning(f"HTTP {status} error: {request.url[:80]}")
 
+        elif failure.check(IgnoreRequest):
+            # Deliberate drops (robots.txt, SSRF guard, offsite): expected, so not an error.
+            logger.info(f"Request ignored ({failure.value}): {request.url[:80]}")
         elif failure.check(DNSLookupError):
             logger.error(f"DNS lookup failed: {request.url[:80]}")
         elif failure.check(TimeoutError, TCPTimedOutError):
