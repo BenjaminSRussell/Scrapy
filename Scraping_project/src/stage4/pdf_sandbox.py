@@ -39,7 +39,8 @@ except Exception:  # pragma: no cover
     STAGE4_OCR_OOM = STAGE4_OCR_TIMEOUT = STAGE4_PDF_QUARANTINED = None
 
 # Signals that mean "killed for memory" (cgroup OOM killer / RLIMIT abort / segfault in decoder).
-_OOM_SIGNALS = {signal.SIGKILL, signal.SIGABRT, signal.SIGSEGV}
+# SIGKILL does not exist on Windows; the module must still import there (it was a collection crash).
+_OOM_SIGNALS = {getattr(signal, name) for name in ("SIGKILL", "SIGABRT", "SIGSEGV") if hasattr(signal, name)}
 
 
 class PdfQuarantined(Exception):
