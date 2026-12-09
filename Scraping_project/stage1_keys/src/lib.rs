@@ -45,6 +45,14 @@ fn netloc_and_path(url: &str) -> (String, String) {
     (netloc, rest.to_string())
 }
 
+/// Python's ipaddress rule for an IPv6 literal: an optional zone after the first '%', non-empty, with no '%'.
+fn is_ipv6_literal(s: &str) -> bool {
+    match s.split_once('%') {
+        None => s.parse::<std::net::Ipv6Addr>().is_ok(),
+        Some((addr, zone)) => !zone.is_empty() && !zone.contains('%') && addr.parse::<std::net::Ipv6Addr>().is_ok(),
+    }
+}
+
 /// `site_key(url_or_host)`: lowercased netloc (or path, or the input), `www.` dropped.
 /// Errors as `urlsplit` does for an unbalanced IPv6 bracket: "Invalid IPv6 URL".
 pub fn site_key(url_or_host: &str) -> Result<String, String> {
@@ -60,7 +68,7 @@ pub fn site_key(url_or_host: &str) -> Result<String, String> {
     // urlsplit: the text between the first '[' and the next ']' must be an IP address (no IPvFuture)
     if let Some(after_open) = netloc.split_once('[').map(|(_, rest)| rest) {
         let bracketed = after_open.split(']').next().unwrap_or("");
-        let ok = bracketed.parse::<std::net::Ipv6Addr>().is_ok() || bracketed.parse::<std::net::Ipv4Addr>().is_ok();
+        let ok = is_ipv6_literal(bracketed) || bracketed.parse::<std::net::Ipv4Addr>().is_ok();
         if !ok {
             return Err(format!("'{bracketed}' does not appear to be an IPv4 or IPv6 address"));
         }
