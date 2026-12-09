@@ -49,7 +49,10 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
         reply = line_process.request(binary, request)
     except OSError as exc:
         raise RuntimeError(f"{CRATE} failed: {exc}") from exc
-    return json.loads(reply)
+    try:
+        return json.loads(reply)
+    except ValueError as exc:
+        raise RuntimeError(f"{CRATE} sent a malformed reply: {exc}") from exc
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:

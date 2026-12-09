@@ -44,4 +44,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
         reply = line_process.request(binary, request)
     except OSError as exc:
         raise RuntimeError(f"stage1_keys failed: {exc}") from exc
-    return json.loads(reply)
+    try:
+        return json.loads(reply)
+    except ValueError as exc:
+        raise RuntimeError(f"stage1_keys sent a malformed reply: {exc}") from exc

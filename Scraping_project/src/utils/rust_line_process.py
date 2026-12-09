@@ -57,9 +57,9 @@ def _exchange(binary: str, line: str) -> str:
     proc.stdin.write(line + "\n")
     proc.stdin.flush()
     reply = proc.stdout.readline()
-    if not reply:
+    if not reply.endswith("\n"):  # empty, or cut off mid-line: the helper died; retry on a fresh one
         raise OSError("helper closed its output")
-    return reply.rstrip("\n")
+    return reply[:-1]
 
 
 def request(binary: Path, line: str) -> str:
