@@ -164,13 +164,27 @@ def _is_skipped_href(url: str) -> bool:
     return _is_skipped_href_py(url)
 
 
+def _host_of_netloc(netloc: str) -> str:
+    """Host part of a netloc: no userinfo, no port, no IPv6 brackets. Case is kept (as the Rust port does)."""
+    after_user = netloc.rpartition("@")[2]
+    if after_user.startswith("["):
+        return after_user[1:].partition("]")[0]
+    host, sep, port = after_user.rpartition(":")
+    if sep and port.isdigit() and port.isascii():
+        return host
+    return after_user
+
+
 def _is_valid_components_py(scheme: str, netloc: str, allowed_domains: list[str]) -> bool:
     if not scheme or not netloc:
         return False
     if scheme not in ["http", "https"]:
         return False
     if allowed_domains:
-        domain_matched = any(netloc == domain or netloc.endswith("." + domain) for domain in allowed_domains)
+        # Compare the host only: 'uconn.edu:8443' is uconn.edu. The port used to stay in the netloc,
+        # so every link on a non-default port was dropped when the allowlist was set.
+        host = _host_of_netloc(netloc)
+        domain_matched = any(host == domain or host.endswith("." + domain) for domain in allowed_domains)
         if not domain_matched:
             return False
     if not allowed_domains:

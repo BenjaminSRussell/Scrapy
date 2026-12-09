@@ -53,6 +53,18 @@ pub fn is_skipped_href(url: &str) -> bool {
 /// `_is_valid_url` on parsed components: http or https, a netloc, and, when allowed domains are
 /// given, a match on the domain or a subdomain; with none given, placeholder hosts are refused.
 #[must_use]
+/// Host part of a netloc: drops userinfo and the port; keeps brackets off IPv6 literals.
+fn host_of_netloc(netloc: &str) -> &str {
+    let after_user = netloc.rsplit_once('@').map_or(netloc, |(_, h)| h);
+    if let Some(rest) = after_user.strip_prefix('[') {
+        return rest.split_once(']').map_or(rest, |(h, _)| h);
+    }
+    match after_user.rsplit_once(':') {
+        Some((h, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => h,
+        _ => after_user,
+    }
+}
+
 pub fn is_valid_components(scheme: &str, netloc: &str, allowed_domains: &[String]) -> bool {
     if scheme.is_empty() || netloc.is_empty() {
         return false;
@@ -61,9 +73,11 @@ pub fn is_valid_components(scheme: &str, netloc: &str, allowed_domains: &[String
         return false;
     }
     if !allowed_domains.is_empty() {
+        // Compare the host only, as the Python does: the port is not part of the host.
+        let host = host_of_netloc(netloc);
         let matched = allowed_domains
             .iter()
-            .any(|d| netloc == d || netloc.ends_with(&format!(".{d}")));
+            .any(|d| host == d || host.ends_with(&format!(".{d}")));
         if !matched {
             return false;
         }
