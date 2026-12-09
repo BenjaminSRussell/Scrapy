@@ -50,9 +50,6 @@ pub fn is_skipped_href(url: &str) -> bool {
     s.is_empty() || s == "#" || ["javascript:", "mailto:", "tel:", "data:"].iter().any(|p| s.starts_with(p))
 }
 
-/// `_is_valid_url` on parsed components: http or https, a netloc, and, when allowed domains are
-/// given, a match on the domain or a subdomain; with none given, placeholder hosts are refused.
-#[must_use]
 /// Host part of a netloc: drops userinfo and the port; keeps brackets off IPv6 literals.
 fn host_of_netloc(netloc: &str) -> &str {
     let after_user = netloc.rsplit_once('@').map_or(netloc, |(_, h)| h);
@@ -65,6 +62,9 @@ fn host_of_netloc(netloc: &str) -> &str {
     }
 }
 
+/// `_is_valid_url` on parsed components: http or https, a netloc, and, when allowed domains are
+/// given, a match on the domain or a subdomain; with none given, placeholder hosts are refused.
+#[must_use]
 pub fn is_valid_components(scheme: &str, netloc: &str, allowed_domains: &[String]) -> bool {
     if scheme.is_empty() || netloc.is_empty() {
         return false;
