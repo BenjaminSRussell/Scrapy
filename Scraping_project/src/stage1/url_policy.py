@@ -166,7 +166,8 @@ def _decide_py(
     redis_block: frozenset[str],
 ) -> PolicyDecision:
     """Block wins. Empty combined allow list means allowlist is off."""
-    blocked = _first_match(yaml_block, url) or _first_match(redis_block, url)
+    # Redis sets are unordered: iterate them sorted so the reported rule does not depend on the hash seed.
+    blocked = _first_match(yaml_block, url) or _first_match(tuple(sorted(redis_block)), url)
     if blocked:
         return PolicyDecision(False, "block", blocked)
     allow_rules = tuple(yaml_allow) + tuple(sorted(redis_allow))
