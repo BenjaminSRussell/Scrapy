@@ -25,3 +25,14 @@ def test_reported_block_rule_is_independent_of_hash_seed(seed):
     out = subprocess.run([sys.executable, "-c", PROBE], cwd=REPO, env=env, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "*"  # sorted: '*' < 'EXAMPLE.com' < 'example.com.'; the first match in sorted order
 
+
+@pytest.mark.parametrize("rule, url, expected", [
+    ("example.com", "http://[x]/a", False),
+    ("[x]", "http://[x]/a", False),
+    ("x", "Https://[x]/[x]/x%20y#a b", True),   # the Rust port matches the host text 'x'
+    ("example.com", "http://[::1/a", False),
+    ("http://[x]/", "http://example.com/", False),
+])
+def test_malformed_bracket_host_matches_like_rust(rule, url, expected):
+    import src.stage1.url_policy as up
+    assert up._rule_matches_py(rule, url) is expected
