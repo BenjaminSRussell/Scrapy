@@ -16,3 +16,12 @@ fn malformed_zone_identifier_is_still_refused() {
     assert!(site_key("http://[fe80::1%a%b]/x").is_err());
     assert!(site_key("http://[::1%%]/x").is_err());
 }
+
+/// urlparse splits ';params' off the path for http, https, ftp and the other uses_params schemes, so a site_key
+/// taken from the path ('Https:///a;b') drops them; the Rust port kept them.
+#[test]
+fn params_are_dropped_from_the_path_for_uses_params_schemes() {
+    assert_eq!(site_key("Https:///~u/a;b?x=1").unwrap(), "/~u/a");
+    assert_eq!(site_key("ftp:///x;y").unwrap(), "/x");
+    assert_eq!(site_key("x+y:///a;b").unwrap(), "/a;b"); // scheme not in uses_params: kept
+}

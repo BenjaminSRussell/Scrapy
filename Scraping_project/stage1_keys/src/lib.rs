@@ -21,12 +21,14 @@ fn netloc_and_path(url: &str) -> (String, String) {
         .filter(|c| !matches!(c, '\t' | '\r' | '\n'))
         .collect();
     let mut rest = cleaned.as_str();
+    let mut scheme = String::new();
     if let Some(i) = rest.find(':') {
         let prefix = &rest[..i];
         let valid = i > 0
             && prefix.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
             && prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
         if valid {
+            scheme = prefix.to_ascii_lowercase();
             rest = &rest[i + 1..];
         }
     }
@@ -42,8 +44,21 @@ fn netloc_and_path(url: &str) -> (String, String) {
     if let Some(i) = rest.find('?') {
         rest = &rest[..i];
     }
+    // urlparse splits ';params' off the path for these schemes (Python's uses_params list)
+    if USES_PARAMS.contains(&scheme.as_str()) {
+        let cut = match rest.rfind('/') {
+            Some(slash) => rest[slash..].find(';').map(|i| slash + i),
+            None => rest.find(';'),
+        };
+        if let Some(i) = cut {
+            rest = &rest[..i];
+        }
+    }
     (netloc, rest.to_string())
 }
+
+/// Schemes for which Python's urlparse splits ';params' from the path (urllib.parse.uses_params).
+const USES_PARAMS: &[&str] = &["", "ftp", "hdl", "prospero", "http", "imap", "https", "shttp", "rtsp", "rtspu", "sip", "sips", "mms", "sftp", "tel"];
 
 /// Python's ipaddress rule for an IPv6 literal: an optional zone after the first '%', non-empty, with no '%'.
 fn is_ipv6_literal(s: &str) -> bool {
