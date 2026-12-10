@@ -26,3 +26,4 @@ Status key: TODO = mine to do, OWNER = needs a decision or merge from the owner,
 - Selected Python stage-1, parity and disk-guard tests: 471 passed on Windows.
 
    - queue (queue_rules): PROVEN. Python parity with STAGE2_RUST_QUEUE_RULES=1 and its built binary: queue 5 passed; crate `cargo test` green on the iMac (macOS). The stage-2 crawl driver does not reach this rule, so the parity suite is the proof.
+   - retry (retry_rules): PROVEN. Python parity with STAGE2_RUST_RETRY_RULES=1 and its built binary: retry 4 passed; crate `cargo test` green on the iMac (macOS). The stage-2 crawl driver does not reach this rule, so the parity suite is the proof.
