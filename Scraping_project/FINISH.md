@@ -24,3 +24,5 @@ Status key: TODO = mine to do, OWNER = needs a decision or merge from the owner,
 - Python: the bridge and policy fuzz against Python: zero divergences (about 15,000 seeded inputs after the fixes).
 - Scrapy Rust crates `stage1_keys`, `stage1_url_extractor`, `stage1_url_policy`: `cargo test` green on Windows (PC) and macOS (iMac, 2026-12-09).
 - Selected Python stage-1, parity and disk-guard tests: 471 passed on Windows.
+
+   - queue (queue_rules): PROVEN. Python parity with STAGE2_RUST_QUEUE_RULES=1 and its built binary: queue 5 passed; crate `cargo test` green on the iMac (macOS). The stage-2 crawl driver does not reach this rule, so the parity suite is the proof.
