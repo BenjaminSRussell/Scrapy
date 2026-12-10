@@ -10,7 +10,7 @@ from src.core.config import get_config
 from src.stage1.middlewares.spider_config import get_spider_settings
 from src.utils.delta import get_delta
 from src.utils.redis import get_redis
-from src.stage1.processors.url_processor import should_follow_url
+from src.stage1.processors.url_processor import content_hint, should_follow_url
 from src.lakehouse import SeedManager
 from src.stage1.base_spider import BaseSpider
 from src.stage1.experimental.gate import ExperimentalSpiderMixin
@@ -184,13 +184,7 @@ class DepthSpider(ExperimentalSpiderMixin, BaseSpider):
             self._log_depth_stats()
 
     def _guess_content_type(self, url: str) -> str:
-        url_lower = url.lower()
-        if ".pdf" in url_lower:
-            return "pdf"
-        elif any(ext in url_lower for ext in [".doc", ".docx", ".xls", ".xlsx"]):
-            return "doc"
-        else:
-            return "html"
+        return content_hint(url, "depth")
 
     def _add_urls_to_seeds(self, urls: list[str], source_url: str) -> None:
         if not urls:

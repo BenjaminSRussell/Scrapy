@@ -23,6 +23,13 @@ PATHS = ["/", "", "/a/b.PNG", "/a.jpg?x", "/a.jpeg", "/checkout", "/CHECKOUT", "
 URLS = ["https://a/r.PDF", "https://a/x.docx", "https://a/x.doc?dl=1", "https://a/x.html", "https://a/",
         "https://a/x.pptx", "https://a/x.XLSX", "https://a/x.pdf.html", "", "https://a/x.ppt"]
 CONFS = [0.0, 0.5, 0.7, 0.71, 0.9, 1.0]
+# The spiders' _guess_content_type: substring checks, so an extension anywhere in the URL counts.
+HINT_URLS = ["", "https://a/x.PDF", "https://a/report.pdf?x=.doc", "https://a/x.docx", "https://a/x.Doc",
+             "https://a/x.xls", "https://a/x.XLSX", "https://a/x.ppt", "https://a/x.PPTX", "https://a/v.mp4",
+             "https://a/v.AVI", "https://a/v.mov", "https://a/s.mp3", "https://a/s.wav", "https://a/x.html",
+             "https://a/.docs/intro", "https://a/x.pd", "https://a/pdf", "https://a/x.mp4.doc",
+             "https://a/slides.pptm", "https://a/a.movie", "https://a/?f=.wav", "https://a/x.p\x00df",
+             "https://é.a/x.pdf", "https://a/İ.avİ", "https://a/v.avİ", "https://a/K"]
 
 
 def hexbits(x):
@@ -52,6 +59,14 @@ def main():
         req = {"op": op, "args": args}
         resp = {"ok": True, "value": value, "error": None}
         lines.append(canon(req) + "\t" + canon(resp))
+    for url in HINT_URLS:
+        for variant in ("scout", "depth"):
+            req = {"op": "content_hint", "args": {"url": url, "variant": variant}}
+            if url.isascii():
+                resp = {"ok": True, "value": up.content_hint_py(url, variant), "error": None}
+            else:  # Rust declines; the bridge falls back to this same Python body
+                resp = {"ok": True, "value": None, "error": "declined"}
+            lines.append(canon(req) + "\t" + canon(resp))
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "cases.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(len(lines), "url processor cases")

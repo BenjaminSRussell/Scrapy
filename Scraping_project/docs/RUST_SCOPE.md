@@ -31,3 +31,26 @@ the threshold, `float32(threshold)` and NaN; terminator- and whitespace-dense AS
   `plan_queue_updates`, the retry, claim and body rules.
 - **`EntitySummaryStorage` and `Stage4EntityWorker` orchestration.** These are Delta reads and writes
   around the ported core.
+
+## Stage 1 spiders (FINISH item 4)
+
+**Ported:** the spiders' decisions live in the `stage1_*` crates, each flag-off with goldens.
+- URL policy: `stage1_url_policy`, `stage1_policy`.
+- Extraction and processing: `stage1_url_extractor`, `stage1_url_processor`.
+- Keys: `stage1_keys`.
+- Feed links: `stage1_feed_links`.
+- JS detection and queue rules: `stage1_js_detection`, `stage1_js_queue_rules`.
+- Sitemap watermark: `stage1_sitemap_watermark`.
+- Crawl delays: `stage1_spider_delays`.
+
+The last pure rule left inside the spider classes, `_guess_content_type` (pdf/doc/media/html), is now one
+shared `content_hint` in `url_processor.py`. It has a scout variant and a depth variant, and Rust handles it
+in `stage1_url_processor` behind `UTILS_RUST_URL_PROCESSOR` (non-ASCII URLs are declined).
+
+**Stays in Python:** the spider classes themselves (`ScoutSpider`, `BaseSpider`, the experimental spiders),
+the downloader and spider middlewares, and the extensions. They are Scrapy framework code: subclasses of
+`scrapy.Spider` driven by Twisted's reactor, and Scrapy's `Request`/`Response`, settings, signals and
+middleware chain. Scrapy is Python-only. Porting the spiders means replacing the crawler (scheduler,
+downloader, politeness, retries, robots, the HTTP cache) with a Rust crawl engine. That is a rewrite of
+the crawl stage, not a port, and it is the owner's call. The rule keeps other languages where a platform
+needs them, and Scrapy is that platform here.

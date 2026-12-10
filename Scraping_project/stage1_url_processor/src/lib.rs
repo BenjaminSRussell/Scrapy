@@ -42,3 +42,41 @@ pub fn priority(value_score: i64, depth: i64, js_confidence: f64) -> i64 {
     }
     p.clamp(0, 100)
 }
+
+/// Which spider's `_guess_content_type`: the scout spider also checks
+/// PowerPoint and media extensions; the experimental depth spider does not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HintVariant {
+    Scout,
+    Depth,
+}
+
+/// `_guess_content_type` of the Stage 1 spiders: a substring check (not a
+/// suffix check) on the lowercased URL. ASCII only; the caller declines other
+/// text, because Python's Unicode `lower()` can produce ASCII (`İ` gives `i̇`).
+#[must_use]
+pub fn content_hint(url: &str, variant: HintVariant) -> &'static str {
+    let lower = url.to_ascii_lowercase();
+    let has = |exts: &[&str]| exts.iter().any(|e| lower.contains(e));
+    if lower.contains(".pdf") {
+        return "pdf";
+    }
+    match variant {
+        HintVariant::Scout => {
+            if has(&[".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"]) {
+                "doc"
+            } else if has(&[".mp4", ".avi", ".mov", ".mp3", ".wav"]) {
+                "media"
+            } else {
+                "html"
+            }
+        }
+        HintVariant::Depth => {
+            if has(&[".doc", ".docx", ".xls", ".xlsx"]) {
+                "doc"
+            } else {
+                "html"
+            }
+        }
+    }
+}

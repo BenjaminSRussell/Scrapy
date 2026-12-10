@@ -16,7 +16,7 @@ from src.stage1.content_policy import classify_response, count_skipped
 from src.stage1.middlewares.spider_config import get_spider_settings
 from src.utils.delta import get_delta
 from src.stage1.processors.url_extractor import URLExtractor
-from src.stage1.processors.url_processor import should_follow_url
+from src.stage1.processors.url_processor import content_hint, should_follow_url
 from src.core.url_record_envelope import URL_RECORD_ENVELOPE_VERSION
 from src.lakehouse import SeedManager
 from src.otel_tracing import ensure_crawl_job_id
@@ -424,16 +424,7 @@ class ScoutSpider(BaseSpider):
         return requires_js
 
     def _guess_content_type(self, url: str) -> str:
-        url_lower = url.lower()
-
-        if ".pdf" in url_lower:
-            return "pdf"
-        elif any(ext in url_lower for ext in [".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"]):
-            return "doc"
-        elif any(ext in url_lower for ext in [".mp4", ".avi", ".mov", ".mp3", ".wav"]):
-            return "media"
-        else:
-            return "html"
+        return content_hint(url, "scout")
 
     def _queue_for_javascript_spider(self, url: str, parent_url: str) -> dict:
         return {
