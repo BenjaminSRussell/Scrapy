@@ -77,3 +77,53 @@ def citation_pairs(facts: list[dict[str, Any]]) -> list[tuple[int, int]]:
 
 def embed(summary_text: str, numbers: list[int]) -> str:
     return cast("str", _call({"op": "embed", "summary": summary_text, "numbers": numbers})["text"])
+
+
+def cluster(similarity_matrix: Any, threshold: float) -> list[list[int]] | None:
+    """``_cluster_facts`` in Rust, or None when declined (the caller runs Python).
+
+    Declined: not a NumPy 2 2-D square float32/float64 array. NumPy 2 compares a
+    float32 cell with a Python float in float32 (NEP 50); the dtype is passed so
+    Rust compares in the same precision. Floats travel as IEEE-754 f64 bit hex.
+    """
+    import struct
+
+    import numpy as np
+
+    if int(np.__version__.split(".")[0]) < 2:
+        return None
+    if not isinstance(similarity_matrix, np.ndarray) or similarity_matrix.ndim != 2:
+        return None
+    rows, cols = similarity_matrix.shape
+    if rows != cols or similarity_matrix.dtype not in (np.float32, np.float64):
+        return None
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        return None
+
+    def hex64(x: float) -> str:
+        return struct.pack(">d", float(x)).hex()
+
+    matrix = [[hex64(x) for x in row] for row in similarity_matrix.tolist()]
+    reply = _call(
+        {"op": "cluster", "matrix": matrix, "threshold": hex64(threshold), "dtype": str(similarity_matrix.dtype)}
+    )
+    return [[int(j) for j in c] for c in reply["clusters"]]
+
+
+def entity_sentences(content: str, entity_name: str, min_len: int, max_len: int) -> list[str] | None:
+    """``_extract_sentences`` + ``_filter_entity_sentences`` in Rust, or None when declined.
+
+    Declined: non-str or non-ASCII text (Python's Unicode strip/lower/len stay in
+    Python), and bounds that are not ints within int64.
+    """
+    if not isinstance(content, str) or not isinstance(entity_name, str):
+        return None
+    if not content.isascii() or not entity_name.isascii():
+        return None
+    for bound in (min_len, max_len):
+        if isinstance(bound, bool) or not isinstance(bound, int) or not (-(2**63) <= bound < 2**63):
+            return None
+    reply = _call(
+        {"op": "sentences", "content": content, "entity_name": entity_name, "min_len": min_len, "max_len": max_len}
+    )
+    return [str(s) for s in reply["sentences"]]
