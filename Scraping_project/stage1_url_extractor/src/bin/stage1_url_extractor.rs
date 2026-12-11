@@ -1,0 +1,24 @@
+//! One JSON request per stdin line (`{"op","args"}`); one canonical `{"ok","value","error"}` line out.
+use serde_json::Value;
+use stage1_url_extractor::wire::{canonical, respond};
+use std::io::{BufRead, Write};
+
+fn main() {
+    let stdin = std::io::stdin();
+    let mut out = std::io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { std::process::exit(2) };
+        if line.trim().is_empty() {
+            continue;
+        }
+        let req: Value = match serde_json::from_str(&line) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("bad request: {e}");
+                std::process::exit(1);
+            }
+        };
+        let resp = respond(req["op"].as_str().unwrap_or(""), &req["args"]);
+        let _ = writeln!(out, "{}", canonical(&resp));
+    }
+}

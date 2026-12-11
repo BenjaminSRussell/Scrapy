@@ -1,0 +1,52 @@
+{"args":{"markup":"<html>\n<body>\n<p>\n</p>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"<html>\n<body>\n<p>\n</p>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"<html>\n<body>\n<p>\n</p>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n<html>\n<body>\n<div id=\"root\">\n</div>\n<script src=\"/static/js/main.abc12345.js\">\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"\n<html>\n<body>\n<div id=\"root\">\n</div>\n<script src=\"/static/js/main.abc12345.js\">\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n<html>\n<body>\n<div id=\"root\">\n</div>\n<script src=\"/static/js/main.abc12345.js\">\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":["/static/js/main.abc12345.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":["/static/js/main.abc12345.js"]}
+{"args":{"markup":"\nwindow.__NEXT_DATA__={}\n<html>\n<head>\n<script src=\"https://cdn.example/react.js\">\n<script>\n</head>\n<body>\n<div id=\"__next\">\n</div>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":"next.js"}
+{"args":{"markup":"\nwindow.__NEXT_DATA__={}\n<html>\n<head>\n<script src=\"https://cdn.example/react.js\">\n<script>\n</head>\n<body>\n<div id=\"__next\">\n</div>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\nwindow.__NEXT_DATA__={}\n<html>\n<head>\n<script src=\"https://cdn.example/react.js\">\n<script>\n</head>\n<body>\n<div id=\"__next\">\n</div>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":["https://cdn.example/react.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"window.__INITIAL_STATE__ = {}; fetch('/a').then(x); await y; axios.get();\n<html>\n<body>\n<script>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"window.__INITIAL_STATE__ = {}; fetch('/a').then(x); await y; axios.get();\n<html>\n<body>\n<script>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":["window.__INITIAL_STATE__"]}
+{"args":{"markup":"window.__INITIAL_STATE__ = {}; fetch('/a').then(x); await y; axios.get();\n<html>\n<body>\n<script>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":4}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"<html>\n<body>\n<pre>\n</pre>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"<html>\n<body>\n<pre>\n</pre>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"<html>\n<body>\n<pre>\n</pre>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n<html>\n<body>\n<div class=\"svelte-abc\">\n</div>\n<script src=\"/_next/static/chunks/app.0123456789.js\">\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":"svelte"}
+{"args":{"markup":"\n<html>\n<body>\n<div class=\"svelte-abc\">\n</div>\n<script src=\"/_next/static/chunks/app.0123456789.js\">\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n<html>\n<body>\n<div class=\"svelte-abc\">\n</div>\n<script src=\"/_next/static/chunks/app.0123456789.js\">\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":["/_next/static/chunks/app.0123456789.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":["/_next/static/chunks/app.0123456789.js"]}
+{"args":{"markup":"<html>\n<body>\n<div data-v-1234 v-cloak>\n</div>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":"vue"}
+{"args":{"markup":"<html>\n<body>\n<div data-v-1234 v-cloak>\n</div>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"<html>\n<body>\n<div data-v-1234 v-cloak>\n</div>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n\n\n\n<html>\n<body>\n<div ng-app ng-controller=\"x\">\n</div>\n<script src=\"vendor.deadbeef00.js\">\n<script src=\"bundle.deadbeef00.js\">\n<script src=\"runtime.deadbeef00.js\">\n<script src=\"main.deadbeef00.js\">\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":"angular"}
+{"args":{"markup":"\n\n\n\n<html>\n<body>\n<div ng-app ng-controller=\"x\">\n</div>\n<script src=\"vendor.deadbeef00.js\">\n<script src=\"bundle.deadbeef00.js\">\n<script src=\"runtime.deadbeef00.js\">\n<script src=\"main.deadbeef00.js\">\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n\n\n\n<html>\n<body>\n<div ng-app ng-controller=\"x\">\n</div>\n<script src=\"vendor.deadbeef00.js\">\n<script src=\"bundle.deadbeef00.js\">\n<script src=\"runtime.deadbeef00.js\">\n<script src=\"main.deadbeef00.js\">\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":["vendor.deadbeef00.js","bundle.deadbeef00.js","runtime.deadbeef00.js","main.deadbeef00.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":["vendor.deadbeef00.js","bundle.deadbeef00.js","runtime.deadbeef00.js","main.deadbeef00.js"]}
+{"args":{"markup":"WINDOW.__store__ = 1; ASYNC FUNCTION f(){ await x } Promise.all([]);\n<HTML>\n<BODY>\n<SCRIPT>\n</BODY>\n</HTML>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"WINDOW.__store__ = 1; ASYNC FUNCTION f(){ await x } Promise.all([]);\n<HTML>\n<BODY>\n<SCRIPT>\n</BODY>\n</HTML>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"WINDOW.__store__ = 1; ASYNC FUNCTION f(){ await x } Promise.all([]);\n<HTML>\n<BODY>\n<SCRIPT>\n</BODY>\n</HTML>"},"op":"async_count"}	{"error":null,"ok":true,"value":3}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"async function q(){}\n<html>\n<body>\n<p>\n</p>\n<script>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"async function q(){}\n<html>\n<body>\n<p>\n</p>\n<script>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"async function q(){}\n<html>\n<body>\n<p>\n</p>\n<script>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":1}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n\n<html>\n<body>\n<script src=\"/_nuxt/x.js\">\n<script src=\"/static/js/x.js\">\n<div id=\"__nuxt\">\n</div>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":"nuxt"}
+{"args":{"markup":"\n\n<html>\n<body>\n<script src=\"/_nuxt/x.js\">\n<script src=\"/static/js/x.js\">\n<div id=\"__nuxt\">\n</div>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"\n\n<html>\n<body>\n<script src=\"/_nuxt/x.js\">\n<script src=\"/static/js/x.js\">\n<div id=\"__nuxt\">\n</div>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":["/_nuxt/x.js","/static/js/x.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":["/_nuxt/x.js","/static/js/x.js"]}
+{"args":{"markup":"<html>\n<body>\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"<html>\n<body>\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"<html>\n<body>\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":0}
+{"args":{"srcs":[]},"op":"bundled"}	{"error":null,"ok":true,"value":[]}
+{"args":{"markup":"window.__APOLLO_STATE__=1; window.__REDUX_STATE__=2; .then( .then( .then(\n\n<html>\n<body>\n<script>\n<script src=\"app.0123456789ab.js\">\n</body>\n</html>"},"op":"framework"}	{"error":null,"ok":true,"value":null}
+{"args":{"markup":"window.__APOLLO_STATE__=1; window.__REDUX_STATE__=2; .then( .then( .then(\n\n<html>\n<body>\n<script>\n<script src=\"app.0123456789ab.js\">\n</body>\n</html>"},"op":"state_objects"}	{"error":null,"ok":true,"value":["window.__APOLLO_STATE__","window.__REDUX_STATE__"]}
+{"args":{"markup":"window.__APOLLO_STATE__=1; window.__REDUX_STATE__=2; .then( .then( .then(\n\n<html>\n<body>\n<script>\n<script src=\"app.0123456789ab.js\">\n</body>\n</html>"},"op":"async_count"}	{"error":null,"ok":true,"value":3}
+{"args":{"srcs":["app.0123456789ab.js"]},"op":"bundled"}	{"error":null,"ok":true,"value":["app.0123456789ab.js"]}

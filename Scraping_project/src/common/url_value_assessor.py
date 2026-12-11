@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 from urllib.parse import urlparse
 
+from src.utils import rust_url_assessor
+
 if TYPE_CHECKING:
     from src.common.crawl_data_manager import CrawlDataManager
 
@@ -32,6 +34,30 @@ def _clamp01(value: Any) -> float:
 def _host_suffix_is(host: str, tld: str) -> bool:
     """True if the host's last label is ``tld`` (``x.edu``), not a substring (``education.com``)."""
     return host.rstrip(".").lower().rsplit(".", 1)[-1] == tld
+
+def _domain_base_score_py(domain: str) -> int:
+    domain_lower = domain.lower()
+    base_score = 0
+    host = domain_lower.rsplit("@", 1)[-1].split(":", 1)[0]
+    if _host_suffix_is(host, "edu") or _host_suffix_is(host, "gov"):
+        base_score = 10
+
+    subdomain_count = len(host.rstrip(".").split(".")) - 2
+    if subdomain_count > 2:
+        base_score -= 5
+
+    return base_score
+
+
+def _domain_base_score(domain: str) -> int:
+    """Rust port when UTILS_RUST_URL_ASSESSOR is on (default off)."""
+    if rust_url_assessor.enabled():
+        try:
+            return rust_url_assessor.domain_base_score(domain)
+        except RuntimeError as exc:
+            logger.warning("[URL_ASSESSOR] Rust domain_base_score unavailable, using Python: %s", exc)
+    return _domain_base_score_py(domain)
+
 
 @dataclass
 class URLValue:
@@ -281,7 +307,16 @@ class URLValueAssessor:
         return self.DOCUMENT_EXTENSIONS.get(posixpath.splitext(path)[1], 0)
 
     def _assess_js_requirement(self, url: str, js_confidence: float) -> int:
+        """Rust port when UTILS_RUST_URL_ASSESSOR is on (default off)."""
         js_confidence = _clamp01(js_confidence)
+        if rust_url_assessor.enabled():
+            try:
+                return rust_url_assessor.js_requirement(url, js_confidence)
+            except RuntimeError as exc:
+                logger.warning("[URL_ASSESSOR] Rust js_requirement unavailable, using Python: %s", exc)
+        return self._assess_js_requirement_py(url, js_confidence)
+
+    def _assess_js_requirement_py(self, url: str, js_confidence: float) -> int:
         if js_confidence > 0.7:
             return 20
 
@@ -294,9 +329,6 @@ class URLValueAssessor:
         return 0
 
     def _assess_domain_value(self, domain: str) -> int:
-        domain_lower = domain.lower()
-        base_score = 0
-
         if self.use_historical_data and self.crawl_data_manager:
             try:
                 historical_boost = self.crawl_data_manager.get_domain_value_boost(domain)
@@ -306,17 +338,18 @@ class URLValueAssessor:
             except Exception as e:
                 logger.debug(f"[URL_ASSESSOR] Could not get historical data for {domain}: {e}")
 
-        host = domain_lower.rsplit("@", 1)[-1].split(":", 1)[0]
-        if _host_suffix_is(host, "edu") or _host_suffix_is(host, "gov"):
-            base_score = 10
-
-        subdomain_count = len(host.rstrip(".").split(".")) - 2
-        if subdomain_count > 2:
-            base_score -= 5
-
-        return base_score
+        return _domain_base_score(domain)
 
     def _recommend_spider(self, url: str, js_confidence: float, value_score: int) -> str:
+        """Rust port when UTILS_RUST_URL_ASSESSOR is on (default off)."""
+        if rust_url_assessor.enabled():
+            try:
+                return rust_url_assessor.recommend_spider(url, _clamp01(js_confidence))
+            except RuntimeError as exc:
+                logger.warning("[URL_ASSESSOR] Rust recommend_spider unavailable, using Python: %s", exc)
+        return self._recommend_spider_py(url, js_confidence, value_score)
+
+    def _recommend_spider_py(self, url: str, js_confidence: float, value_score: int) -> str:
         url_lower = url.lower()
         js_confidence = _clamp01(js_confidence)
 

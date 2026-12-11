@@ -34,9 +34,14 @@ every version of a URL lands on the same partition, in order.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 from typing import Any
+
+from src.utils import rust_idempotence_required
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_ACKS = "all"
 DEFAULT_MESSAGE_KEY_FIELD = "url_hash"
@@ -57,7 +62,19 @@ def producer_durability_config(acks: str | int | None = None) -> dict[str, Any]:
 
 
 def idempotence_required(value: Any = None) -> bool:
-    """``KAFKA_REQUIRE_IDEMPOTENCE`` (or an explicit setting) as a bool."""
+    """``KAFKA_REQUIRE_IDEMPOTENCE`` (or an explicit setting) as a bool.
+
+    Rust port when UTILS_RUST_IDEMPOTENCE is on (default off). The env read (value None) stays in Python.
+    """
+    if rust_idempotence_required.enabled() and isinstance(value, (bool, str)):
+        try:
+            return rust_idempotence_required.idempotence_required(value)
+        except RuntimeError as exc:
+            logger.warning("[KAFKA_CONFIG] Rust idempotence_required unavailable, using Python: %s", exc)
+    return _idempotence_required_py(value)
+
+
+def _idempotence_required_py(value: Any = None) -> bool:
     raw = os.getenv("KAFKA_REQUIRE_IDEMPOTENCE", "") if value is None else value
     if isinstance(raw, bool):
         return raw

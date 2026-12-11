@@ -1,0 +1,325 @@
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":" "},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"hello world"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<p>one two</p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<SCRIPT>var x=1;</SCRIPT> visible words here"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<style>\n.a{}\n</style>text"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<script>unclosed words"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"a<b"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"x <!-- c --> y"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"tags<br/>glue"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00a0nbsp\u00a0sep"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"one\u2028two"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"a\u001cb"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<img src='a>b'>after"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<<>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"line1\nline2\r\nline3"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\u4e2d\u6587 \u5b57 <b>\u6d4b\u8bd5</b>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<STYLE>x</style>tail"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<script>a</script><script>b</script> c"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<style>a</style>b<style>c</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\t\u3000tabs\u3000"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"caf\u00e9 <i>na\u00efve</i>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<div\nclass='x'>multi\nline</div>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"text\u000bvt\fff"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<a href=\"x\">link</a>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</script><style><style><!--<b x='y'><b x='y'><script><p><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\u00a0<!--<style></STYLE></STYLE> <p>word\u00e9\t<style>wordword \u00e9xx>>\n\u00e9<style>\nx<b x='y'>\n</p></script>x</script>\u00a0</style></script><p> --></script>SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\u00e9<script></style><script>SCRIPT></style><p><!--><!--\u00e9x<style><script></p>\u00a0\n\u00a0</STYLE> \u00a0<!--<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<b x='y'><script>\u00e9<b x='y'><style><style>x\u00e9</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</p><x</style><!--</STYLE></STYLE><style></p></style><style></STYLE></p>\u00e9<style>x</style>word</STYLE>\nSCRIPT<!--\u00a0--><p>x\n-->\t<style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<\u00a0</p></p><!--</style></p></script> <b x='y'></STYLE>SCRIPT\n>\u00e9>\u00e9</style>\u00e9</p>> <p>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"xword\u00a0<style><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPT--> --><!--</style></script>SCRIPT<!--</p>-->\n\n<!--<!--\n<!--<script><b x='y'>\u00e9</p></p><script><style><!--</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<</script>\t<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\u00a0\t</STYLE><!--x<<b x='y'>></script></script></script>--><b x='y'><script>-->--></style><style><b x='y'></p>\t<!-->\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"> \u00e9</p></STYLE><"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p><p></STYLE>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</script><!-- <!--<<p>x<</STYLE>SCRIPT\t\n</STYLE>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":" \tword\n</p>>\t<!--\t--></script>\t</p>\u00e9<script></script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</p></p></style>\u00e9<!--</STYLE>\n<script></style><script>\tx<p>\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":" <style><!--x\u00a0</script></script> word<p><p>></p> word></p>\u00a0word\u00e9</p>--><</style>xSCRIPT</p>SCRIPTx\t<b x='y'><script>\nx<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"-->xwordword<style></p>><style>\u00e9<style>\u00e9</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"x<!--\u00e9</p>SCRIPTx<p>\u00e9<<style>SCRIPT<b x='y'><b x='y'>--><</STYLE>\u00a0<!--</STYLE>x<!-->\u00e9SCRIPTword</style><b x='y'> <b x='y'>-->word<script><script> <!--<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":"<script></style></style>\u00e9<script>x<b x='y'>SCRIPT ></STYLE> \u00e9\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"</style><script></style>\u00e9<b x='y'><style><b x='y'>--><style></STYLE>\u00e9\n>\u00a0wordSCRIPT<!--\n<script></STYLE>\u00e9\n<script><script>--></script>\tword<<p></p>--><</script><!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</STYLE>SCRIPT\n</style>\n<p>\u00a0</p> </style><style></style>\u00e9\u00a0word"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"></script>\t</style>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<p><!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9</style><p>SCRIPT-->\t<b x='y'>\t</STYLE><style><p>word\u00a0</script>\u00a0<b x='y'><style>-->xx\t</style>word SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<p>SCRIPT>\tSCRIPT-->\u00e9\u00a0<b x='y'>\t\nSCRIPT \n </script><style>\t--></STYLE>x</p><!---->x\u00a0SCRIPTwordwordxword</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"\t</script>word<style>SCRIPT</script></script></p><style>>\u00a0\t<style>word \u00e9<--></p>--> </style>\u00e9<<</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<!--</style>SCRIPT<!--></style><style><!--<style>SCRIPT\u00a0 <script><style><<!--</STYLE><"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":">\u00a0<word</STYLE>\n<word <!--\u00e9<b x='y'></STYLE>-->>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\n\t<"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<p>>\u00e9<script><p></STYLE></p><x\u00a0<style></script>>\t --></STYLE></STYLE><</style>word <script>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"SCRIPT><b x='y'>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":" </style><-->>\u00e9<b x='y'><b x='y'></STYLE>x<!--</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<style>\u00e9<b x='y'> </style>wordword\t<!--<script><b x='y'>SCRIPTxword</STYLE></STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<</script></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\u00a0\u00a0<script><!--</style>x\u00a0wordword</p></p><!--word\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<script><script>></style> <\u00a0</p><--></style><style>\u00a0<style></style><<script>-->\tword-->\n</style>\u00e9<!--</STYLE><<p>\u00e9<p>word<style> x\n-->\u00e9<!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":">\t</script>></STYLE></STYLE></style></script></STYLE><!--</p><<script><b x='y'>\t<b x='y'><script>><b x='y'><style>\u00e9x"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</script>\t<b x='y'>\u00e9\u00e9>\n\t<</style>\n<style><p>word \n<b x='y'>--></STYLE>\u00a0</p>><b x='y'>\u00e9\nword<!--word<script>--><style>SCRIPT<word"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"SCRIPT<!--<b x='y'>\u00a0<script><<\t<script>></script>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<p><script><!--\u00a0></style><\tSCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<\t>SCRIPT</p>\u00e9<script>x<!--<!--</p>x<<"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"x\u00e9wordx</style><!--\n<!--<style>\n</script><p><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPTword</script> xword\twordxx</style>\u00a0</STYLE>--><style>\u00e9</p><b x='y'>\u00a0<style>\tSCRIPT<style> <style> ></script>SCRIPTword"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":"\u00e9<b x='y'></script>\t<b x='y'>word</script><!--<p><b x='y'><p><style>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"x\t--><b x='y'>\n--><\u00a0</p> </p> <b x='y'>\n</p><style>><!--\t</style>SCRIPT<script>x</STYLE></script></style><-->\u00e9x</p><!--</p>SCRIPT</STYLE></script><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"<word</style><b x='y'><<p></STYLE></STYLE><b x='y'>--><!--xx"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</p>\tword</style><b x='y'><</script>SCRIPT\u00e9\t\u00a0<script></p></script><\n</style><!--\n\t<SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<<!---->><p><<p>\t-->\u00a0<style>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>\n<b x='y'></STYLE>\u00e9SCRIPTSCRIPT\n</p>\u00e9</STYLE>\n--></style>--> </STYLE></p><p></STYLE><p></p>>word</STYLE></script><style><!--<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<b x='y'>></script><b x='y'><!--word"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\t--><p>word\n\u00e9</script>SCRIPTword\n\tSCRIPT  <p>\u00e9\tx \u00e9<b x='y'>\n\n</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"SCRIPTSCRIPT<style>\u00e9<style>--></script><style><b x='y'></style></style><!--\u00a0</script><b x='y'><script>word><p>word\u00a0<b x='y'></STYLE>\t\n</STYLE>xword<SCRIPT</STYLE>\u00a0\t\t</STYLE><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\u00a0<!--word<script>\t<<p>x<style>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":">\n<script></style>\n<script></style>SCRIPT <!--word</p><p><b x='y'>\n<!--\u00a0word</style>SCRIPT-->\nword \u00a0>SCRIPT>--></p>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"</p>\t<!----></style><style><style>\n\u00a0\u00e9</style>\nx</script>\u00a0x<p>\t-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<b x='y'><!--SCRIPT<style><p></p>\t<b x='y'>><style></style></script><!--<script></p>\t</style>>x<style>x<style>SCRIPTx</script>--></STYLE>word<style><!---->><b x='y'>\u00a0</style><p><style><b x='y'>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<p>word</style><<<style>\u00e9xword<b x='y'></STYLE>word<b x='y'><script><script><p>word</STYLE><script></STYLE>-->><style><b x='y'></script><b x='y'>SCRIPT-->x>x\u00e9--><b x='y'>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<b x='y'>wordx"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<</style><b x='y'>\u00e9<b x='y'><p>\u00a0</p><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</style>\tword\u00a0<b x='y'>xword\t\n<!--<!--<p> <script>-->\u00a0</style><p></style>x<!--</style><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"--><p><style><script><b x='y'><b x='y'></p>SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<script> \u00a0SCRIPT>\t</STYLE></p></style> <p></p><style>x-->xx"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<p>SCRIPT\n</STYLE><<style>-->>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\n<</script> x</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\t<b x='y'>\n\t\u00a0<!--<style>\t<script>><style></p><p>\u00e9\tSCRIPTwordx"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":" <\tx<b x='y'>\t\u00e9SCRIPT  >\u00a0</STYLE><script><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</script>--></STYLE>\t\n\n\t</style>\n<style>>\u00e9</STYLE> SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00e9<b x='y'></script>\u00a0\n<script>x<!--\u00e9</STYLE>SCRIPT<style></STYLE> <style><!--<!--SCRIPT</STYLE><!--<!-->--></style>word>\tSCRIPT>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"<b x='y'></script><!--<style>x</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</p>SCRIPT<style></STYLE></p><!--\n</style>>></script> x<<!--</script>\n > </style> \n<!--></p></script><!--<!--<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"--></p>word<script><p>\n>\n\u00e9\u00e9<word-->SCRIPT<script> <style><SCRIPT<\t\u00a0</script>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\t<p>\u00e9SCRIPT<p><b x='y'></STYLE>SCRIPT<x<style>SCRIPT SCRIPT<<!--x <style></script>SCRIPT \u00e9>\t><\u00a0<p></style><script><!--</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"<!--<b x='y'></script><!--\u00e9x></p>>\t</script>\t<SCRIPT\nxword</p></STYLE></style></style>SCRIPT </script><p></p></STYLE>SCRIPT\t<!--<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00e9</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9<!--<script>xword\t<<!-->x</style></p>word</script></STYLE><p></STYLE></script>\u00a0--></STYLE><p>\n</p>SCRIPT\n\u00e9--></script></STYLE></style></p>wordSCRIPTword<script></STYLE></script><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":"<style></STYLE>x<p><style></p><--><style></p>SCRIPT<p>\u00e9<!--<style>><!--<script></script>--></STYLE>word<\u00a0word"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"x\t\u00a0\u00e9<!--\t</style>-->\nword<style>word\t\n</p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"SCRIPTxx<!--</style><!--<style>\u00a0\n</script><b x='y'>--><p></p>word<b x='y'></STYLE>\t\u00e9<!--</style>--><style><style>\u00e9</script>\u00e9--><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"\n></p>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":">\u00e9</STYLE>\t\nx\n\n<!----></STYLE><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<script>-->-->></script><script><b x='y'><b x='y'> <script>SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":">><p><b x='y'></style><p><script> SCRIPT<script>x</STYLE>word<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\u00a0</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\u00a0<p></p><b x='y'><script><p>\u00e9x<style><script>SCRIPT\u00a0word\t</p></STYLE>\u00a0<</style> word<!--\t<!--<!-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<!-->word"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"word ><script>wordSCRIPT<--><<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<script><b x='y'>\nSCRIPT</STYLE><b x='y'><b x='y'></p>\u00e9SCRIPT</style>SCRIPT<!--<!--\n<b x='y'>\t<style><b x='y'>x<style><p><style>\u00e9\t <!--<p><b x='y'><style><!--<style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"x\u00e9\u00a0<script>--><b x='y'>\u00a0--></p></script></style>\t<p></STYLE><p><style><style>\u00e9</script><!--x<script>x--></script>><>><style> -->"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<b x='y'>\n<</STYLE>\u00e9<p><b x='y'>\u00e9<<p>x</STYLE>x\n\nx<style></p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"word<!--\t--><style><!-->\t</STYLE></STYLE>x\u00a0\n</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<script><p></STYLE><script> <p>\n\u00a0<></p></STYLE><script><p><b x='y'>x\u00a0 </script><!--</style>\u00a0\t<p><</p><style>SCRIPT \u00e9\u00a0SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":" <<p></STYLE><b x='y'></STYLE></STYLE><script>word<script>--></style><style><p>--><b x='y'>SCRIPT</script>>>\u00e9 \u00a0SCRIPT<script></STYLE>SCRIPTx</STYLE>\u00e9<<b x='y'>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":" <b x='y'>\n<script><b x='y'>SCRIPT-->\u00e9</script><b x='y'><p><x x "},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<b x='y'><p>xword<!--</style><word</STYLE>< </p>><p>>word<script>>\n</style></STYLE><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"SCRIPT</p>\u00e9 \u00a0<p>x<</style><p></style></p>-->\u00e9SCRIPT<\nword<style><style><style> <\nx--><"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":" </style>\n</script>\u00a0>></script>\n<style><script>\u00e9SCRIPT\u00a0</p><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00a0<style></script>x</script></p></script><script><b x='y'>\u00e9\t\u00a0word<!--x \n</p><b x='y'><script>SCRIPT\u00a0<b x='y'>\nword</script>x<b x='y'>SCRIPT</STYLE>--><script></p>--></p>-->>\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<b x='y'>x\u00e9-->--> <!--\u00a0\u00e9\t\u00a0xx<b x='y'>\u00a0<word<!--\u00e9\u00e9<script>x<script><script></STYLE>\n<script>\u00e9\u00e9<!--word\u00a0\tSCRIPT<b x='y'><!--</p></style></p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</script><!---->\u00e9</STYLE>word</style></script><p>word<script><></style> </script>SCRIPT\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<-->\u00a0<p><!--\tSCRIPT<b x='y'>><p><xSCRIPT></p><style><style>xSCRIPT</style>SCRIPT-->-->\t<script></STYLE><script>\tx<style>x<p>-->\tx"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"<!--SCRIPT\u00e9\u00e9</style></p><<script><<b x='y'><style>\u00e9\u00a0SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</style><"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</STYLE></script>word\n<script><p> --><\u00e9\u00a0\u00a0</STYLE>SCRIPT<b x='y'></style><p>\u00e9 \u00e9<script>x\u00a0><script></p></p><b x='y'>-->\t\n\u00a0word"},"op":"visible_words"}	{"error":null,"ok":true,"value":9}
+{"args":{"html":"\t</p>\u00a0>\n\n<b x='y'> </script></p>word<script><b x='y'>\u00a0</style>\u00a0word\t<!--<p><b x='y'>\u00e9\t\u00e9  \u00e9x<style></STYLE>x</script>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"wordx<p><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":" <\u00e9\t--><p></script> <script></script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"<p>word</style>\n--><<script><style><script><p>x><style>\t<!--word--></p><style><p></STYLE><<b x='y'>  -->\u00a0</STYLE> <style><<!-- -->x\u00e9</style>-->--><!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"word</p><!---->\u00a0</STYLE>xx</style>word\u00e9<style>-->xSCRIPT </style>><b x='y'>x>-->\u00e9</style> x</STYLE>\u00a0<style><script>\u00e9<p>\u00a0\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</script>SCRIPT--><p><b x='y'>\u00e9</p>word<><script>\n<script>SCRIPTSCRIPT\u00a0>SCRIPT<<b x='y'>\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"</script><!--SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<<style>\n\u00e9<style>>SCRIPT<style><p>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</STYLE>\u00a0x\u00a0</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"word</p><style><script><script><p></STYLE>\n<\n</STYLE><p><b x='y'>\n \u00a0<style><!--\u00a0\u00e9</STYLE><p></style></STYLE><SCRIPTword<word</p><!--<script>\t</STYLE> <!--<style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</p> \nSCRIPT\n\n<\u00a0\u00a0-->-->SCRIPTSCRIPT\t\t<script><p><b x='y'><script> -->word\u00a0x"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</STYLE> </STYLE> \u00e9word<b x='y'>xword \u00a0<script>\u00a0<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"SCRIPTword\n<"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<<b x='y'>\t<b x='y'><p><style>wordx<-->--><p></style></STYLE><style></script>>wordSCRIPT\t<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\t</script> <p>\n</STYLE>--><script><!--\u00e9<script><!--<b x='y'><!--\u00a0x\u00a0\t</STYLE></p>word</style></p>x-->></STYLE></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"x</STYLE></script><p>x</p></script>x<style></STYLE> <b x='y'></STYLE><p><style><b x='y'></STYLE></STYLE></style>\u00a0-->SCRIPT\u00e9\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\n\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</p>--><b x='y'><b x='y'><b x='y'> \tx\t<!--SCRIPT\u00a0<p><!-->word</p><p>--><style></style>word</STYLE> </style>\t \u00a0\u00a0<x<p><x"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"x</script> x\u00a0\u00e9<!-- > </p> word><>\n<style>\nword<\u00e9<b x='y'>SCRIPT<b x='y'><!--<!-- \t<</STYLE> >>--></script>x<"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"word\n \n<style>word</style><p>wordSCRIPT</script></script><style><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</script>word<p><!--<\u00a0</p></STYLE>SCRIPTSCRIPT</STYLE> <!--</style> <b x='y'><b x='y'>\u00a0</script>x--><<style>--><p> </script>wordword\t\t\u00a0\u00a0<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\t</script>--></STYLE>> <b x='y'></script><script>\t><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<!--</style>\n</STYLE>\u00a0\u00a0\u00a0</style>word\u00a0\n\t<style>-->--><b x='y'>\n<style></style></style>></p>\u00e9<b x='y'><b x='y'><b x='y'>x>\u00a0<!--</style>word<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"-->\u00a0\u00e9-->\u00a0<style>\n<p><p>\t--></STYLE>-->\n\t\u00e9x\u00e9--><script>--><!--SCRIPT<!--<script>SCRIPT<script>x</script></p>SCRIPT>word\u00a0<-->\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"\u00e9<\u00a0<b x='y'> SCRIPT<b x='y'><style></style>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<script></p><p>\n\n<script>>\u00e9<style><p></STYLE>x<!--SCRIPTSCRIPT--> <style><script><b x='y'></style>\n<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</STYLE><p><!--</p>--><b x='y'>><word<style></style>word\u00e9\u00a0</STYLE> </p>\u00a0\n\u00a0<style><p>\tword</style>x<style> <style>-->word<b x='y'>\u00a0<p>\u00e9>\u00e9<p><!--<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"<p><b x='y'>\nSCRIPT<script></p></p>SCRIPT<p><script>xword</STYLE><script>word</STYLE></script><</style>wordSCRIPT\n</STYLE></script></STYLE></STYLE><script>word<<!--</p>\n\t<p><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"SCRIPT</script></script>></STYLE><!--</style>\tx<!--<b x='y'></p> </script>\n\t</style>><!-->></script>x>x</p><!--</STYLE><style>>x<p></STYLE><style><script>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</style>\t<p>\t</script><<p><b x='y'>word<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPT\u00a0</p></STYLE><b x='y'>-->\u00a0-->-->x\u00e9<b x='y'><p><b x='y'><style>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</script><script></script><<!--<</p><b x='y'></STYLE></p></STYLE>--> <style></script>x\t<!--<style>word\txSCRIPT<p><p>\nx-->word<script>\u00a0\n \t</style><p><p><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"word</p>\t\n--></script>\nx\u00a0><b x='y'>\t-->\u00e9\t</STYLE><<<p></STYLE></STYLE></p>\u00a0<SCRIPT\u00e9wordSCRIPT\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"\t</STYLE></p>\t<<"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<b x='y'>\t<\n<p><word\t<script>word</script>--></style><script>--><p></p>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</style></p>\u00e9\u00e9<p><script>\t<p>\u00a0SCRIPT<!--</script>x--><!--<script>wordword\t\t\u00e9<script>--></STYLE></script></p><!--</style>></p>--><!-->-->\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"\t<\n> </script><script><!--<b x='y'><style>>wordword<b x='y'></style><script>\u00e9</STYLE>\t</STYLE><"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"SCRIPTword<!----></script><b x='y'>\t>wordwordx<p><b x='y'>SCRIPT<p></STYLE><p> SCRIPT</p>SCRIPT\u00e9x<"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"</script>-->\n</script><b x='y'>><<!--<script> \u00a0</p></style><script><b x='y'><script>--> SCRIPT<<!--word<p><b x='y'></STYLE> word</STYLE>SCRIPT<p></script>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"--><\n</p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<b x='y'></style><b x='y'>\t<script><p><p></script>x</p></p><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</style>x<-->SCRIPT</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"SCRIPT<<style><b x='y'>x\u00a0<style><b x='y'></script><p><!--<word<script><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<b x='y'>\u00a0-->word"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPT>\u00e9</style>\u00a0\n\u00e9<\u00e9</style></style><style>\t</p></p><script></script>\t<p>\u00a0\u00e9<<b x='y'><script>\t<script><p><"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</STYLE><<style></script><\u00a0x\t\t<script>SCRIPT<script> \u00e9--><\u00e9\n</p>--></script>xword<script>\u00a0SCRIPT\n\t\t</p></p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\t ></p><b x='y'></style></STYLE><script>><</STYLE>><<b x='y'></p></style></p>\nword<b x='y'>\n\n\u00e9<p></style> <!--</STYLE>>-->\t\n\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</STYLE></STYLE><style><style>></p></p></STYLE></script>word\t</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</script><p></p><b x='y'>x<\u00e9<style><style>xword</p>word<<script><<b x='y'>SCRIPT<p>> -->\tSCRIPT<b x='y'><p>>SCRIPT</script> ><!--SCRIPT<<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":9}
+{"args":{"html":"<script>x<<p> \t</p><!--<b x='y'>\n\t<style>\n<!--<b x='y'></style>word<!--<!--</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</p></style> </style>\u00e9SCRIPT<<b x='y'>SCRIPT<b x='y'></STYLE></STYLE>word</script><b x='y'><>SCRIPT</script>-->\t</script>\t\n\u00a0word\u00a0</style><style>SCRIPT</p></script></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":">\n</script></p><style></STYLE></script><p>word\u00e9><b x='y'><style><script>-->SCRIPT<p>\n<script>SCRIPT<!--</script>x<style>\n</p>SCRIPT><!--<b x='y'>\u00e9\u00a0><style><style>wordSCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</p><--><p><style><style>\u00e9 <p>word</p><style><p></STYLE><script>--><style></STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<p>\t<b x='y'> \n<!---->\u00e9\u00e9</script>word</script><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"><p>< SCRIPT><b x='y'>\u00a0<style> </script><p><!--</STYLE>< "},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00e9 x<b x='y'>\u00e9 --><word<script>\t<!--\n</p>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"\t><script>xSCRIPT<script></style><<script></STYLE>></style>><style>\n\u00e9<style></style>\t<b x='y'></script></script>\twordword--> <p></style>\u00a0word<p></p>word</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</script>-->SCRIPT\u00e9<style><style>\nx\n\n\t</style><style><style><style><!--<style></script><style>\n\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\n<b x='y'>\u00a0<b x='y'></style>\nx\tx>SCRIPTSCRIPT<!--\t<!--<</p><style><!--word"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":">x--></STYLE><style>x<p><</style><!--</style>word\n\u00e9<script>< <!--word\u00a0</p></STYLE>\u00a0<!--<p>>\n "},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<b x='y'>\t\u00e9</style>\t\t</script><!--word</script>\u00a0<!--\u00a0</script>\u00a0\n</style>-->\u00a0\u00a0SCRIPT-->--><style>\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>\u00a0<style>\u00a0\t</script></style>x><<script></style><SCRIPT\u00e9SCRIPT \n<!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<!--<!--></p></style><script>word--> \u00e9</p>\n</p> "},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"SCRIPT\t\tword</STYLE></p><style><script>\n\u00a0-->\nSCRIPT</p><<style>\u00a0<<script></p><style></script><script></STYLE></p>SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</STYLE>x-->><x</script>word--> <\u00a0<script>\u00a0<script><style><p><p><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<!--x<!--\u00e9<<!--<p>x\u00a0 <\u00a0<script><b x='y'>\u00e9</style>word<script>\u00a0 ></style></p>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"</style>>\u00e9><style><p>\t</STYLE><p><p>\u00e9</script></p>word<!--SCRIPT\u00a0<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>>><<<p>\u00a0<<b x='y'><script><script></STYLE><style>word<b x='y'><<style>word<script><\t<!--<\u00a0x\n</STYLE><p></STYLE>\t</style><script>--><!--</script><p>\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<b x='y'>\n\u00e9\u00a0--> \u00e9SCRIPT</script>word>\u00a0<style><b x='y'>\u00a0SCRIPT<b x='y'><</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<</STYLE></p> x</script></style></script></script>-->x</script><script><</style><style><script></script>-->-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<<!--<p>\t\u00a0<x\n</p></p><\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</p><p> x</STYLE></script>\u00e9\u00a0<b x='y'>\u00a0<style><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\t><!--word\n\u00a0<p></script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<style>word</style><style><!-- -->>SCRIPT></STYLE><!--<b x='y'>\n<p><<script>\t\t</script>\n>SCRIPT<script><script> <script><!--<style><p><script><!-- \u00a0</script><!--</p>\n</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPT </STYLE>\u00a0><<style> ><p>\u00a0</style>-->SCRIPT</STYLE>--></script><!--></p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"word<p><</script>> </p> \t\u00e9</STYLE><p><p>></p><p>-->></script>\t\u00a0<script>\n\u00e9\n</style>\t</STYLE><style><script><word\u00a0<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"\u00e9x<b x='y'> </style>>\t<p>x\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</STYLE></STYLE><p>\u00a0<p></style> >--><script><script></script>\n\u00a0SCRIPT</STYLE>\n\u00e9</STYLE><!--<p></script><<b x='y'><script><!----></p>SCRIPT</script>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\u00a0<script> \n><script>SCRIPT<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00a0<b x='y'><script><b x='y'><b x='y'></style><<p>x<p>x word "},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\u00a0</script><style></STYLE>\n<p>\u00a0\t</p>\u00e9<style>SCRIPT\u00a0-->\u00a0>-->>word\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"word<style>\n\u00e9SCRIPT<script>\nSCRIPT<b x='y'>\t\u00a0\u00e9--> <b x='y'><style><<script><><script>--><> <script></style>word>\tword<p>\u00a0</STYLE><<!--<style><script>\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<script></style>\u00e9<style><!--word<p><style><b x='y'> word\u00a0\u00e9word\u00a0</script>\u00a0<script><!--\tword</style><<word<style>SCRIPTx>\u00a0</script><script><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</STYLE> -->>-->--></STYLE></p><\txword--><p>x<<!--<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"x<style></p><style>\u00e9<p></STYLE></p>\n<style><b x='y'>wordSCRIPTx</STYLE>word--><p></p><</STYLE></p>\n>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>\u00e9<b x='y'><b x='y'>word<style></style>SCRIPT--><!--<b x='y'><p><p>\u00e9</STYLE> <b x='y'>\n\u00e9</p>\t<p>>\t</p>\u00a0word<p><p><p><p></STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"--></STYLE><b x='y'></script>\n<script><<b x='y'>\tx<b x='y'></p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"word<script>x<script>--></p>\tx<p>>word\t</style><style>\t</STYLE> SCRIPT\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"x<script>word\u00a0\n<script>xword>\u00a0 \u00a0\n<script>word<p>\n\u00e9\u00a0<script><!-- ><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":">\n-->SCRIPT<style>>\u00e9\n</style><!--</p>\n\nx--></script><script>>\n<script>word<p><style>\n\u00e9\n\t\t<b x='y'>--><!--\u00a0</script>\t\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<script>x\n<<style><style>wordSCRIPT<style></style>--></STYLE></p>SCRIPT<!--<!--<!----><!--</script>SCRIPTSCRIPT\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9<script></style>>SCRIPTSCRIPT<!--SCRIPTSCRIPT<b x='y'>\n</script><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9\u00e9\u00a0<script></style>><style><</script><b x='y'><p><b x='y'></STYLE><style>x</p>SCRIPT</script><script>\u00a0</script></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</script><!--SCRIPT\u00e9<script></style>\t\nSCRIPT<b x='y'> </script>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"word</STYLE></p><--></p></STYLE>word<p></STYLE>word </style><script>word</script>SCRIPT<b x='y'> <b x='y'><style>\u00a0</p>\n \u00e9 "},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<b x='y'><script><script>-->wordSCRIPTword<!--\u00a0>></script>\u00e9\n<b x='y'><script><!--<p>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":" \u00a0<style></p><style>SCRIPT<script></p>xSCRIPT<p></p></style>\u00a0\u00a0<<!--SCRIPT</style>\u00e9<b x='y'></style><style> <p><p><style></script>\u00e9</p><b x='y'>\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":">SCRIPT<b x='y'>x</p>\u00e9word\t</p><b x='y'></script>-->SCRIPT<p> \nx<style>\u00e9</p></script>x\u00e9</script>SCRIPT\u00e9</style>wordx<p>\n<p>--><!--<!--x"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</script><script><!--</STYLE> <style></STYLE>><style></STYLE>x<!--SCRIPT"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<b x='y'>\u00a0<style></p><--><b x='y'>\t</script>SCRIPT></script>wordSCRIPTx</p>\n<b x='y'><b x='y'></script>\n<script></script></p> </p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<style>\u00e9SCRIPT>\u00e9<b x='y'></style>>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"word<\u00a0\t</STYLE>\t<p><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<style>\u00e9<p><style>\t<p><style><p> </p><style></style><!--<\t<style>word<!--<</style> "},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"word</STYLE><script>x><p></STYLE></script></p>word\u00e9SCRIPTSCRIPT\u00a0<script>word-->\n<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":" </p>word\u00a0<style>\u00a0word<p></p>--><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</STYLE><b x='y'><b x='y'><!--SCRIPT--></STYLE>></script></STYLE></script>\tSCRIPTword\tx<script><style><script></p>\u00a0<script>\u00a0</style> </script><script><b x='y'><!--<<b x='y'></script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":""},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"</script>><b x='y'><!--<script> SCRIPT</script>\u00a0<"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"word<!--<script>word<!--\u00e9\u00e9 -->x<xx </p><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>>\n <\u00a0x</p>\tx</style></STYLE><script>word\n</script></p></STYLE>><style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>>x\u00e9word<xSCRIPT</style></STYLE></p></script><script>\u00a0x</p><p>--><p><script>\u00e9word<p>\n</STYLE>\t ></STYLE>\u00a0word\u00e9wordword<p><p>\u00e9 x"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":"</style></STYLE></style>></STYLE><p><b x='y'><</STYLE></script><script></p><!--<\u00e9<p>\n<<!--\t</script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</STYLE><!--<style>SCRIPT\nxSCRIPT<</style><script>SCRIPT</style>x\n <b x='y'><p></style><!--<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</style>\t\n\u00e9</script></STYLE>word--><script>\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<<p><b x='y'>></script>\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"x </STYLE>\u00a0<b x='y'></style></p><\t\nword"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</script></script></STYLE>word</p>SCRIPTSCRIPTSCRIPT<!--<script><<</style></style><x</style> > <\u00a0 <b x='y'>\u00a0<!--  "},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<!--<b x='y'><b x='y'><style></STYLE>\t</STYLE><p>\nSCRIPT<!--</p>wordSCRIPT<script>SCRIPT<b x='y'>\t\nx<style>\t<script>word\u00e9<p></STYLE>-->SCRIPTword<script> >\u00e9>>\u00a0\t>"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</p>\n</STYLE></p>\u00a0</STYLE></script> </p><<!--</p>\u00e9\u00a0<\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00a0\t\n</p><p><p><p>SCRIPTSCRIPT</p><p>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</p></style></style><style></style><\n\u00a0><<p>-->\u00a0>\t</STYLE>\u00a0SCRIPT<b x='y'> <</p><style><word<b x='y'><b x='y'></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<style><script></p>--></STYLE>word<!--<b x='y'> </style>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\u00e9<script> "},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"word<script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"><style>< ><!----></style><\u00a0<style><!--<!--</STYLE>word\twordSCRIPT\t--><script><b x='y'><style>x<script></p></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<script>\u00a0x>-->><!-- x\t</p></p><!--</style></style>--></style><"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<!--SCRIPT></style><script>\u00e9</style>\n\t\nword SCRIPT\t<p><p>xx> SCRIPT\t\u00e9<b x='y'><style></style><b x='y'>\t<!--</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"--></STYLE>word\n<<b x='y'><script>\t</script></STYLE></script><p><style>word</STYLE>\txSCRIPTx<style>< \u00a0xx\u00e9-->>\t\n</style>--><style>\n\u00a0x</STYLE>word</p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"<style></script>SCRIPTx<script><script>\u00e9<!--\u00a0<b x='y'>\n--></STYLE>\u00e9\u00a0<!--<p>\nSCRIPT<!--</script><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</style><b x='y'>\nx<style></p>SCRIPT<><script><xSCRIPT<b x='y'><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</script>>\u00a0-->--><!--<!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<b x='y'>word<script>\n\u00a0<script>\u00a0</p><b x='y'>\u00a0</style>\u00e9 -->\t\n-->x\u00a0<p><script>\t</STYLE><<style><<</style>\t<b x='y'><style>\n\u00e9<!--word>--><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":" </script><p><!--</p><style><style>SCRIPT\n</STYLE>-->\t</script></STYLE> >\t\nx--><p><style>x\u00a0</style></style></script>-->>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"wordxSCRIPT </p><<p><!-- \u00e9<style>-->>\u00a0\u00a0</script><script><b x='y'><<style>><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<b x='y'></style></p>\tSCRIPT<script><b x='y'><!--SCRIPT\u00a0<!--<b x='y'></STYLE>x </script><script></p><script>x</style><script>\u00e9<p>\t</STYLE> <b x='y'>\u00e9<!--<!--<script></STYLE></STYLE><style><script><b x='y'><!-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\t>\u00a0x\n<!--<b x='y'>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"</p>word<p>\t <script><script>xwordword\n-->\t<b x='y'>SCRIPT</script>\n\t</STYLE>\twordxx ><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"word < \u00a0<</STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"><script></p>word\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":" </p> \t\n-->\u00a0</STYLE><!--\t>\n\u00a0</style>word<b x='y'></style><script><style>--><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"><!--<script><style>\u00a0\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<style><p>\t\u00e9 wordword"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</p> </STYLE><script></p><script></script><script>SCRIPT--></script></p></script><b x='y'>SCRIPTx</style>< x</script>\u00e9x</script><!--\n><b x='y'><script>\n </STYLE><!--</style><--><script>\u00a0\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\u00e9<style></STYLE><style>--></style>\u00a0\u00a0<b x='y'>word\u00e9<wordx x<!-->x>>\n--></style><style></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"-->\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<<</script></script>word--></script>SCRIPTx<style> <!--<style><b x='y'>\t</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"SCRIPT<b x='y'>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"x<>\n</p>SCRIPT<xSCRIPTSCRIPT<script><b x='y'><\t\t</p>x>x</STYLE><script><b x='y'>\n><p><script><b x='y'>\tx\u00e9<!--x\u00e9SCRIPT<script> \u00a0<!--"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"x</script><style>--><b x='y'></script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</script>\u00e9<script></STYLE><x \n</style>-->word><p><p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\n</script>x</p><b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9</STYLE><!--</p>\u00a0\t\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"</script>\t<style>word<b x='y'><<<\u00a0<p><p>x"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"SCRIPT\u00a0\u00e9xSCRIPT<b x='y'><!--SCRIPT--><!--</p>word<style>x  <b x='y'><style></STYLE> <b x='y'><script><script>--></style>word</p><<"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"\n<\n<><script>-->word\t-->word \u00e9<b x='y'></script><b x='y'>\u00e9<!--\u00a0</p></style> </script><!-- \n</script> word<style>xx<!--x\u00a0\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"</script>\u00e9</style>\u00a0<p> "},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":">x\u00a0</script></p>x<script>--><script></STYLE></STYLE></p><p>x<style></script></STYLE></STYLE><</script><p>\u00a0<style><b x='y'><b x='y'>\u00e9"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p></p></style>></script>\u00e9<p></style><b x='y'>\n\u00a0<style>\u00a0</p></STYLE><script></STYLE></script><></STYLE><b x='y'></style></script>word<!--<p>><script>\u00e9--><b x='y'> \t<p>word<script>\u00a0<style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":7}
+{"args":{"html":"</script><script>SCRIPT<script><</style><style>\n>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"</style>SCRIPT</style><p>\u00e9\n<!--\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"\n>word<!----><-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<style>word </STYLE><!--\u00e9word</style>SCRIPT--><script>\u00e9--><script><</STYLE><\t<b x='y'>></style><style>-->"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"SCRIPTwordword\t><<style></style>\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\n <!--\u00e9<script>\n\u00a0x>>\n>\n</script><style>x</STYLE>SCRIPT</STYLE><</p>\u00e9<!--\tx\u00a0\t\u00e9--></style></script>SCRIPT\t<style><p>\n<style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"</STYLE><style>\n</style></p><b x='y'>SCRIPT<b x='y'><style>--><!-- SCRIPTxword\n\u00a0 \u00e9\n<!--SCRIPT<!--word\n --></STYLE>SCRIPTxSCRIPT</script>x><script>word"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<</p></STYLE>>-->-->\n</p>SCRIPT</STYLE>>x\u00e9<p>\u00e9\u00e9<!--<\u00a0</script>\u00a0<\n"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"\u00e9wordSCRIPT\t--></STYLE>--></script>x</script>\t<script>word<!--<p></p></STYLE><b x='y'>\u00a0x<b x='y'>\u00a0SCRIPT</script>SCRIPTSCRIPTSCRIPT\t<b x='y'><!--</p>SCRIPT<b x='y'><script>SCRIPT <x"},"op":"visible_words"}	{"error":null,"ok":true,"value":8}
+{"args":{"html":"<b x='y'>\u00a0--><script><!--<b x='y'>x\n<b x='y'>xSCRIPT\n</script>\t<\u00e9x<p><x x\t\u00e9</script>x<SCRIPT\n<p><script><b x='y'>></p>word>word</STYLE>\u00a0</p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"--></script></style><b x='y'><p><!--SCRIPTx<"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"word</STYLE><style> --><b x='y'> \u00e9<b x='y'>\u00a0></p><<style><script><xx</style>\u00a0SCRIPT\u00a0</p>\u00e9<b x='y'></style><</STYLE>\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":3}
+{"args":{"html":"<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":0}
+{"args":{"html":"><b x='y'><!-- x\u00a0word<\n-->-->word</STYLE>-->\u00a0<--><style>\u00a0word</p><!--</STYLE><!--\n\u00e9\n<</STYLE></style><b x='y'>\u00a0SCRIPT\tSCRIPT<!--<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":5}
+{"args":{"html":"SCRIPT<b x='y'><style><script></style>\u00a0\nx<b x='y'>word><script>\n<style>\u00a0</style>SCRIPT</STYLE>\u00a0\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\n<b x='y'><script></script>\n\nword-->\t<b x='y'>word</p><b x='y'>x\u00a0</style><script>\u00e9 \t\u00e9\n<style>SCRIPT\t<style>\t \n\t"},"op":"visible_words"}	{"error":null,"ok":true,"value":6}
+{"args":{"html":"SCRIPT\t<b x='y'><style><p></style>x</style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"<p>word--></p>\u00a0 \t</p><style></p><p></script>\u00a0"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<<word<!--\u00a0\nSCRIPT<!--><b x='y'>\u00a0</style>\u00e9</script>x</p><b x='y'></STYLE></p><!-- </p> \n\n<\u00a0x\u00e9x</script><p></style>\t<b x='y'>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":" </STYLE>SCRIPT</p> SCRIPTwordSCRIPT<!--<p></STYLE><script>SCRIPTword <</p>\u00e9<script><<p>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"\t</script>SCRIPT<p><p><b x='y'><<b x='y'>x<</p> <style><b x='y'><\u00e9<p>-->word\u00a0wordxSCRIPT<script>SCRIPT<!--</STYLE>-->\n>"},"op":"visible_words"}	{"error":null,"ok":true,"value":4}
+{"args":{"html":"<style><</style> <script> <style>\u00a0word<b x='y'><!--></STYLE><style><p><script><script><p>SCRIPT\t</style>word</script><style>SCRIPT>\u00e9\t>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"\n<script><script><p>word<x<!--x\u00a0\u00e9<!--</script></script>--></STYLE>"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"<script>\u00e9<b x='y'></style><style>\tword-->--></STYLE>\u00e9\u00e9--> <!--</style>SCRIPT\u00e9>word<\t-->-->--><\n</p> <style>\n</script><b x='y'></p>-->SCRIPTSCRIPTx<"},"op":"visible_words"}	{"error":null,"ok":true,"value":1}
+{"args":{"html":"\u00e9</p>\nx--></p><script>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}
+{"args":{"html":"x<<p>word<script>word</STYLE></p> xx<style><!-->\n</p><!--</script></style>"},"op":"visible_words"}	{"error":null,"ok":true,"value":2}

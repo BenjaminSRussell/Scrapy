@@ -25,7 +25,55 @@ import socket
 import sys
 from pathlib import Path
 
+from src.utils import rust_probe_parse
+
 PROC = Path("/proc")
+
+
+def _stat_state_py(stat: str) -> str:
+    return stat.rsplit(")", 1)[1].split()[0]
+
+
+def _stat_ppid_py(stat: str) -> int:
+    return int(stat.rsplit(")", 1)[1].split()[1])
+
+
+def _stat_state(stat: str) -> str:
+    """Process state from a /proc stat line. Rust port when UTILS_RUST_PROBE_PARSE is on (default off)."""
+    if rust_probe_parse.enabled():
+        try:
+            return rust_probe_parse.state(stat)
+        except RuntimeError:
+            pass  # the Python body below decides, and raises for a malformed line as before
+    return _stat_state_py(stat)
+
+
+def _stat_ppid(stat: str) -> int:
+    """Parent pid from a /proc stat line. Rust port when UTILS_RUST_PROBE_PARSE is on (default off)."""
+    if rust_probe_parse.enabled():
+        try:
+            return rust_probe_parse.ppid(stat)
+        except RuntimeError:
+            pass
+    return _stat_ppid_py(stat)
+
+
+def _tcp_deps_py(value: str) -> list[tuple[str, str, str]]:
+    triples = []
+    for dep in filter(None, (d.strip() for d in value.split(","))):
+        host, _, port = dep.rpartition(":")
+        triples.append((dep, host, port))
+    return triples
+
+
+def _tcp_triples(value: str) -> list[tuple[str, str, str]]:
+    """HEALTHCHECK_TCP entries as (entry, host, port). Rust port when UTILS_RUST_PROBE_PARSE is on (default off)."""
+    if rust_probe_parse.enabled():
+        try:
+            return [tuple(t) for t in rust_probe_parse.tcp_deps(value)]
+        except RuntimeError:
+            pass
+    return _tcp_deps_py(value)
 
 
 def _ancestors(pid: int, proc: Path = PROC) -> set[int]:
@@ -34,7 +82,7 @@ def _ancestors(pid: int, proc: Path = PROC) -> set[int]:
     while pid > 1:
         try:
             stat = (proc / str(pid) / "stat").read_text()
-            pid = int(stat.rsplit(")", 1)[1].split()[1])  # field 4: ppid
+            pid = _stat_ppid(stat)  # field 4: ppid
         except (OSError, ValueError, IndexError):
             break
         seen.add(pid)
@@ -104,7 +152,7 @@ def pid1_running(proc: Path = PROC) -> bool:
     """PID 1 exists and is not a zombie/dead (``/proc/1/stat`` state field)."""
     try:
         stat = (proc / "1" / "stat").read_text()
-        state = stat.rsplit(")", 1)[1].split()[0]
+        state = _stat_state(stat)
     except (OSError, IndexError):
         return False
     return state not in ("Z", "X", "x")
@@ -117,8 +165,7 @@ def container_healthy(proc: Path = PROC, timeout: float = 3.0) -> tuple[bool, st
     if os.getenv("REDIS_HOST") and os.getenv("HEALTHCHECK_REDIS", "1") != "0":
         if not redis_ready(timeout=timeout):
             return False, f"redis {os.getenv('REDIS_HOST')}:{os.getenv('REDIS_PORT', '6379')} not answering PING"
-    for dep in filter(None, (d.strip() for d in os.getenv("HEALTHCHECK_TCP", "").split(","))):
-        host, _, port = dep.rpartition(":")
+    for dep, host, port in _tcp_triples(os.getenv("HEALTHCHECK_TCP", "")):
         if not host or not port.isdigit() or not tcp_ready(host, int(port), timeout=timeout):
             return False, f"dependency {dep} unreachable"
     return True, "ok"

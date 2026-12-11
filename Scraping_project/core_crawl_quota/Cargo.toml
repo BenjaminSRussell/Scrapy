@@ -1,0 +1,15 @@
+[package]
+name = "core_crawl_quota"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the admission decision in src/core/crawl_profile.py admit_job."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "core_crawl_quota"
+path = "src/bin/core_crawl_quota.rs"
+
+[workspace]

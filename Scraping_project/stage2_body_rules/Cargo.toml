@@ -1,0 +1,15 @@
+[package]
+name = "stage2_body_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of _decode_body (src/stage2/stage2_worker.py) for bodies with no declared charset or utf-8."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage2_body_rules"
+path = "src/bin/stage2_body_rules.rs"
+
+[workspace]

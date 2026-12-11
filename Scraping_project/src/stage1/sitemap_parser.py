@@ -25,6 +25,7 @@ from src.utils.ssrf import (
     host_allowlisted,
     ssrf_block_reason,
 )
+from src.utils import rust_sitemap_watermark
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +135,15 @@ def parse_lastmod(value: str | None) -> float | None:
     return parsed.timestamp()
 
 
+def watermark_unchanged_py(
+    lastmod: float, stored_lastmod: float, recorded_at: float, now: float, max_age: float
+) -> bool:
+    """Entry is stale once older than max_age; otherwise unchanged when lastmod is not newer."""
+    if now - recorded_at > max_age:
+        return False
+    return lastmod <= stored_lastmod
+
+
 class LastmodWatermarks:
     """Per-site ``<lastmod>`` watermarks for incremental sitemap reads (#394).
 
@@ -193,10 +203,19 @@ class LastmodWatermarks:
         entry = self._load().get(url)
         if entry is None:
             return False
+        if rust_sitemap_watermark.enabled():
+            try:
+                stored_lastmod, recorded_at = entry
+                return rust_sitemap_watermark.unchanged(
+                    lastmod, stored_lastmod, recorded_at, self.clock(), self.max_age_seconds
+                )
+            except RuntimeError as exc:
+                logger.warning("[SITEMAP] Rust watermark decision unavailable, using Python: %s", exc)
+        return self._is_unchanged_py(lastmod, entry)
+
+    def _is_unchanged_py(self, lastmod: float, entry: tuple[float, float]) -> bool:
         stored_lastmod, recorded_at = entry
-        if self.clock() - recorded_at > self.max_age_seconds:
-            return False
-        return lastmod <= stored_lastmod
+        return watermark_unchanged_py(lastmod, stored_lastmod, recorded_at, self.clock(), self.max_age_seconds)
 
     def record(self, url: str, lastmod: float | None) -> None:
         if lastmod is None:

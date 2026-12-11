@@ -6,6 +6,8 @@ from typing import Any
 
 from scrapy.http import Response
 
+from src.utils import rust_js_detection
+
 logger = logging.getLogger(__name__)
 
 class JSDetector:
@@ -184,6 +186,17 @@ class JSDetector:
         }
 
     def _detect_spa_framework(self) -> dict[str, Any]:
+        """Rust port of the framework matcher when UTILS_RUST_JS_DETECTION is on (default off)."""
+        if rust_js_detection.enabled():
+            try:
+                framework = rust_js_detection.framework(self.markup)
+            except RuntimeError as exc:
+                logger.warning("[JS_DETECTION] Rust framework unavailable, using Python: %s", exc)
+            else:
+                return {"detected": framework is not None, "framework": framework}
+        return self._detect_spa_framework_py()
+
+    def _detect_spa_framework_py(self) -> dict[str, Any]:
         for framework, indicators in self.SPA_FRAMEWORKS.items():
             matches = sum(1 for ind in indicators if ind.lower() in self.markup_lower)
             if matches >= 2:
@@ -192,6 +205,17 @@ class JSDetector:
         return {"detected": False, "framework": None}
 
     def _detect_bundled_app(self) -> dict[str, Any]:
+        """Rust port of the bundled-script matcher when UTILS_RUST_JS_DETECTION is on (default off)."""
+        if rust_js_detection.enabled():
+            try:
+                files = rust_js_detection.bundled(self.response.css("script::attr(src)").getall())
+            except RuntimeError as exc:
+                logger.warning("[JS_DETECTION] Rust bundled unavailable, using Python: %s", exc)
+            else:
+                return {"detected": len(files) > 0, "files": files[:3]}
+        return self._detect_bundled_app_py()
+
+    def _detect_bundled_app_py(self) -> dict[str, Any]:
         script_srcs = self.response.css("script::attr(src)").getall()
 
         bundled_files = []
@@ -206,6 +230,17 @@ class JSDetector:
         return {"detected": detected, "files": bundled_files[:3]}
 
     def _detect_state_objects(self) -> dict[str, Any]:
+        """Rust port of the state-object matcher when UTILS_RUST_JS_DETECTION is on (default off)."""
+        if rust_js_detection.enabled():
+            try:
+                objects = rust_js_detection.state_objects(self.markup)
+            except RuntimeError as exc:
+                logger.warning("[JS_DETECTION] Rust state_objects unavailable, using Python: %s", exc)
+            else:
+                return {"detected": len(objects) > 0, "objects": objects}
+        return self._detect_state_objects_py()
+
+    def _detect_state_objects_py(self) -> dict[str, Any]:
         found_objects = []
 
         for pattern in self.STATE_OBJECT_PATTERNS:
@@ -220,6 +255,17 @@ class JSDetector:
         }
 
     def _detect_async_loading(self) -> dict[str, Any]:
+        """Rust port of the async-indicator count when UTILS_RUST_JS_DETECTION is on (default off)."""
+        if rust_js_detection.enabled():
+            try:
+                count = rust_js_detection.async_count(self.markup)
+            except RuntimeError as exc:
+                logger.warning("[JS_DETECTION] Rust async_count unavailable, using Python: %s", exc)
+            else:
+                return {"heavy": count >= 2, "count": count}
+        return self._detect_async_loading_py()
+
+    def _detect_async_loading_py(self) -> dict[str, Any]:
         count = 0
 
         for indicator in self.ASYNC_INDICATORS:

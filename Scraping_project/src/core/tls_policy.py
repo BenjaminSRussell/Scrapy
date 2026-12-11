@@ -22,6 +22,8 @@ import logging
 import os
 from collections.abc import Mapping
 
+from src.core import rust_tls_policy
+
 logger = logging.getLogger(__name__)
 
 INSECURE_ENV = "SCRAPY_TLS_INSECURE"
@@ -40,6 +42,18 @@ except Exception:  # prometheus_client missing or already registered
 
 
 def tls_insecure_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """True only when SCRAPY_TLS_INSECURE is exactly "1". Rust port when UTILS_RUST_TLS_POLICY is on (default off)."""
+    if rust_tls_policy.enabled():
+        value = (os.environ if env is None else env).get(INSECURE_ENV, "")
+        if isinstance(value, str):
+            try:
+                return rust_tls_policy.insecure_enabled(value)
+            except RuntimeError as exc:
+                logger.warning("[TLS_POLICY] Rust insecure_enabled unavailable, using Python: %s", exc)
+    return _tls_insecure_enabled_py(env)
+
+
+def _tls_insecure_enabled_py(env: Mapping[str, str] | None = None) -> bool:
     return (os.environ if env is None else env).get(INSECURE_ENV, "") == "1"
 
 

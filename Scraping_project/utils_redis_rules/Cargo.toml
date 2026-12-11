@@ -1,0 +1,16 @@
+[package]
+name = "utils_redis_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the pure rules in src/utils/redis.py: site id check, seen-set key, circuit-breaker keys, shed-or-block choice."
+
+[dependencies]
+serde_json = "1.0"
+sha2 = "0.10"
+
+[[bin]]
+name = "utils_redis_rules"
+path = "src/bin/utils_redis_rules.rs"
+
+[workspace]

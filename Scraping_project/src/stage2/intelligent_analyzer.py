@@ -10,6 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from src.core.config import stage2_quality_thresholds
+from src.stage2 import rust_events, rust_people
 from src.stage2 import rust_analysis
 from src.stage2.people_directory import extract_people
 from src.utils.delta import get_delta
@@ -60,7 +61,22 @@ def events_json_field(html: str) -> str | None:
     """
     if not _event_extract_enabled():
         return None
+    if rust_events.enabled():
+        try:
+            return rust_events.events_json(html)
+        except RuntimeError as exc:
+            logger.warning("stage2 rust events unavailable, using Python: %s", exc)
     return json.dumps(extract_event_stubs(html), separators=(",", ":"), ensure_ascii=False)
+
+
+def people_records(html: str, url: str) -> list[dict[str, Any]]:
+    """``people`` field records. Rust only when STAGE2_RUST_PEOPLE is on; Python otherwise."""
+    if rust_people.enabled():
+        try:
+            return json.loads(rust_people.people_json(html, url))
+        except RuntimeError as exc:
+            logger.warning("stage2 rust people unavailable, using Python: %s", exc)
+    return [person.to_record() for person in extract_people(html, url, enabled=True)]
 
 
 def extract_event_stubs(html: str) -> list[dict[str, str]]:
@@ -712,7 +728,7 @@ class IntelligentAnalyzer:
             record["events"] = events
         # Off by default. The key stays absent so existing analysis rows are unchanged (#642).
         if get_bool("PEOPLE_DIRECTORY_PARSE_ENABLED", False):
-            record["people"] = [person.to_record() for person in extract_people(html, url, enabled=True)]
+            record["people"] = people_records(html, url)
         return record
 
     def _analyze_pdf(self, url: str, pdf_content: bytes, is_heavy: bool) -> dict[str, Any]:

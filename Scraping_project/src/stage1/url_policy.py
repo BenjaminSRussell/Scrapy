@@ -32,6 +32,8 @@ from fnmatch import fnmatch
 from typing import Any, Callable
 from urllib.parse import urlparse
 
+from src.stage1 import rust_url_policy
+
 logger = logging.getLogger(__name__)
 
 BLOCK_KEY = "url_policy:block"
@@ -101,7 +103,7 @@ def _path_prefix(path: str, rule: str) -> bool:
     return path.startswith(base)
 
 
-def rule_matches(rule: str, url: str) -> bool:
+def _rule_matches_py(rule: str, url: str) -> bool:
     """True when ``rule`` covers ``url``. See the module docstring for shapes."""
     rule = (rule or "").strip()
     url = (url or "").strip()
@@ -131,9 +133,19 @@ def rule_matches(rule: str, url: str) -> bool:
     return _host_matches(host, rule)
 
 
+def rule_matches(rule: str, url: str) -> bool:
+    """True when ``rule`` covers ``url``. Rust port when STAGE1_RUST_URL_POLICY is on (default off)."""
+    if rust_url_policy.enabled():
+        try:
+            return rust_url_policy.rule_matches(rule, url)
+        except RuntimeError as exc:
+            logger.warning("[URL_POLICY] Rust rule_matches unavailable, using Python: %s", exc)
+    return _rule_matches_py(rule, url)
+
+
 def _first_match(rules: tuple[str, ...] | frozenset[str], url: str) -> str:
     for rule in rules:
-        if rule_matches(rule, url):
+        if _rule_matches_py(rule, url):
             return rule
     return ""
 
@@ -145,7 +157,7 @@ class PolicyDecision:
     rule: str = ""
 
 
-def decide(
+def _decide_py(
     url: str,
     *,
     yaml_allow: tuple[str, ...],
@@ -164,6 +176,30 @@ def decide(
     if allowed:
         return PolicyDecision(True, "allow", allowed)
     return PolicyDecision(False, "not_allowlisted", "")
+
+
+def decide(
+    url: str,
+    *,
+    yaml_allow: tuple[str, ...],
+    yaml_block: tuple[str, ...],
+    redis_allow: frozenset[str],
+    redis_block: frozenset[str],
+) -> PolicyDecision:
+    """Block wins. Rust port when STAGE1_RUST_URL_POLICY is on (default off)."""
+    if rust_url_policy.enabled():
+        try:
+            out = rust_url_policy.decide(
+                url,
+                yaml_allow=list(yaml_allow),
+                yaml_block=list(yaml_block),
+                redis_allow=sorted(redis_allow),
+                redis_block=sorted(redis_block),
+            )
+            return PolicyDecision(bool(out["allowed"]), str(out["reason"]), str(out["rule"]))
+        except RuntimeError as exc:
+            logger.warning("[URL_POLICY] Rust decide unavailable, using Python: %s", exc)
+    return _decide_py(url, yaml_allow=yaml_allow, yaml_block=yaml_block, redis_allow=redis_allow, redis_block=redis_block)
 
 
 class UrlPolicy:

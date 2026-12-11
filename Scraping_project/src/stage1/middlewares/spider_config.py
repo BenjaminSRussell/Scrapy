@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from src.core.config import Config
+from src.utils import rust_spider_delays
 from src.stage1.middlewares.fetch_policy_middleware import as_bool
 
 logger = logging.getLogger(__name__)
@@ -14,8 +15,35 @@ logger = logging.getLogger(__name__)
 MIN_AUTOTHROTTLE_MAX_DELAY = 30.0
 
 
+def _plain_number_or_none(value: Any) -> bool:
+    return value is None or (isinstance(value, (int, float)) and not isinstance(value, bool))
+
+
+def _warn_below_floor(value: Any) -> None:
+    logger.warning(
+        f"autothrottle_max_delay={value} is below the {MIN_AUTOTHROTTLE_MAX_DELAY:g}s politeness floor; "
+        f"using {MIN_AUTOTHROTTLE_MAX_DELAY:g}s (#194)"
+    )
+
+
 def polite_autothrottle_max_delay(value: Any) -> float:
-    """Configured AUTOTHROTTLE_MAX_DELAY, raised to the 30s floor (#194)."""
+    """Configured AUTOTHROTTLE_MAX_DELAY, raised to the 30s floor (#194).
+
+    Rust port when UTILS_RUST_SPIDER_DELAYS is on (default off); numbers and None only.
+    """
+    if rust_spider_delays.enabled() and _plain_number_or_none(value):
+        try:
+            out = rust_spider_delays.autothrottle_max_delay(value)
+            if out.get("ok"):
+                if value is not None and float(value) < MIN_AUTOTHROTTLE_MAX_DELAY:
+                    _warn_below_floor(value)
+                return rust_spider_delays.to_float(out["value"])
+        except RuntimeError as exc:
+            logger.warning("[SPIDER_CONFIG] Rust autothrottle delay unavailable, using Python: %s", exc)
+    return _polite_autothrottle_max_delay_py(value)
+
+
+def _polite_autothrottle_max_delay_py(value: Any) -> float:
     try:
         delay = float(value)
     except (TypeError, ValueError):
@@ -30,6 +58,21 @@ def polite_autothrottle_max_delay(value: Any) -> float:
 
 
 def polite_target_concurrency(value: Any, per_domain: Any) -> float:
+    """AUTOTHROTTLE_TARGET_CONCURRENCY, never above the per-domain cap (#194).
+
+    Rust port when UTILS_RUST_SPIDER_DELAYS is on (default off); numbers and None only.
+    """
+    if rust_spider_delays.enabled() and _plain_number_or_none(value) and _plain_number_or_none(per_domain):
+        try:
+            out = rust_spider_delays.target_concurrency(value, per_domain)
+            if out.get("ok"):
+                return rust_spider_delays.to_float(out["value"])
+        except RuntimeError as exc:
+            logger.warning("[SPIDER_CONFIG] Rust target concurrency unavailable, using Python: %s", exc)
+    return _polite_target_concurrency_py(value, per_domain)
+
+
+def _polite_target_concurrency_py(value: Any, per_domain: Any) -> float:
     """AUTOTHROTTLE_TARGET_CONCURRENCY, never above the per-domain cap (#194).
 
     AutoThrottle's target is the average number of parallel requests *per

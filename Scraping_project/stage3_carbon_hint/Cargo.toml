@@ -1,0 +1,15 @@
+[package]
+name = "stage3_carbon_hint"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the carbon hint document helpers in src/stage3/carbon_hint.py (#769): _enabled_scalar, carbon_hint_enabled(document) and delay_window_minutes(document)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage3_carbon_hint"
+path = "src/bin/stage3_carbon_hint.rs"
+
+[workspace]

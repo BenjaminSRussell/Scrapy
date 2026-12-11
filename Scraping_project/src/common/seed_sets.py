@@ -8,15 +8,19 @@ The registry is a JSON file, separate from the per-URL ``SeedRegistry``.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from src.common import rust_seed_name
 from src.core.timeutil import utc_now_iso
 from src.utils.validation import url_rejection_reason
 
 RAW_SEED_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -34,6 +38,22 @@ class SeedSet:
 
 
 def _validate_name(name: str) -> str:
+    """Stripped seed set name, or ValueError. Rust port of the name check when UTILS_RUST_SEED_NAME is on."""
+    if rust_seed_name.enabled() and (name is None or isinstance(name, str)):
+        try:
+            out = rust_seed_name.validate_name(name)
+        except RuntimeError as exc:
+            logger.warning("[SEED_SETS] Rust validate_name unavailable, using Python: %s", exc)
+        else:
+            if out.get("ok"):
+                return str(out["value"])
+            raise ValueError(
+                f"invalid seed set name {out['value']!r}: use 1-64 letters, digits, '_', '.', or '-'"
+            )
+    return _validate_name_py(name)
+
+
+def _validate_name_py(name: str) -> str:
     name = (name or "").strip()
     if not _NAME_RE.fullmatch(name):
         raise ValueError(f"invalid seed set name {name!r}: use 1-64 letters, digits, '_', '.', or '-'")

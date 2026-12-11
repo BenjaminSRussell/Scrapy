@@ -1,0 +1,16 @@
+[package]
+name = "stage1_keys"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust ports of the key helpers in src/stage1/discovery_dedup.py (url_hash, site_key, seen_claim_key, mutex_key)."
+
+[dependencies]
+serde_json = "1.0"
+sha2 = "0.10"
+
+[[bin]]
+name = "stage1_keys"
+path = "src/bin/stage1_keys.rs"
+
+[workspace]

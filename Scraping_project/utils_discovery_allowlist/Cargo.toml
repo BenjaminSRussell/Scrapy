@@ -1,0 +1,15 @@
+[package]
+name = "utils_discovery_allowlist"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of normalize_domains and host_in_domains in src/utils/discovery_allowlist.py (#940)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_discovery_allowlist"
+path = "src/bin/utils_discovery_allowlist.rs"
+
+[workspace]

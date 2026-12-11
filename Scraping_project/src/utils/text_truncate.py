@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from src.utils import rust_stage3_text
+
 ELLIPSIS = "…"
 _SENTENCE_END = re.compile(r"[.!?…。！？][\"'”’)\]]*(?=\s|$)")
 _ABBREVIATIONS = frozenset({
@@ -59,6 +61,15 @@ def safe_cut(text: str, index: int) -> int:
 
 def truncate_text(text: str | None, limit: int, *, ellipsis: str = ELLIPSIS, min_ratio: float = 0.5) -> str:
     text = "" if text is None else str(text)
+    if rust_stage3_text.enabled() and isinstance(limit, int) and not isinstance(limit, bool):
+        try:
+            resp = rust_stage3_text.call(
+                "truncate", {"text": text, "limit": limit, "ellipsis": ellipsis, "min_ratio": min_ratio}
+            )
+            if resp["ok"]:
+                return str(resp["value"])
+        except RuntimeError:
+            pass  # Rust unavailable: fall through to the Python implementation
     if limit <= 0:
         return ""
     if len(text) <= limit:

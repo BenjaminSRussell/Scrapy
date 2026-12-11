@@ -22,8 +22,11 @@ import argparse
 import logging
 import os
 import sys
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Protocol
+
+from src.utils import rust_kafka_topic_name, rust_kafka_topic_plan
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +54,67 @@ class TopicSpec:
 
 
 def topic_name(cfg: Any, logical: str) -> str:
-    """Kafka topic name for a logical topic, from ``kafka.topics``."""
+    """Kafka topic name for a logical topic, from ``kafka.topics``. Rust port when UTILS_RUST_KAFKA_TOPIC_NAME is on."""
     value = cfg.get(f"kafka.topics.{logical}") if cfg is not None else None
+    if rust_kafka_topic_name.enabled() and (value is None or isinstance(value, str)):
+        try:
+            return rust_kafka_topic_name.topic_name(value, logical)
+        except RuntimeError as exc:
+            logger.warning("[KAFKA_TOPICS] Rust topic_name unavailable, using Python: %s", exc)
+    return _topic_name_py(value, logical)
+
+
+def _topic_name_py(value: Any, logical: str) -> str:
     return str(value or DEFAULT_TOPIC_NAMES[logical])
 
 
+class TopicAdmin(Protocol):
+    """The part of ``confluent_kafka.AdminClient`` that ``ensure_topics`` uses (the I/O boundary)."""
+
+    def list_topics(self, timeout: float) -> Any: ...
+
+    def create_topics(self, new_topics: list[Any], operation_timeout: float) -> Mapping[str, Any]: ...
+
+
 def topic_plan(cfg: Any) -> list[TopicSpec]:
-    """One spec per ``kafka.topics`` entry, with ``kafka.topic_settings`` applied."""
+    """One spec per ``kafka.topics`` entry, with ``kafka.topic_settings`` applied.
+
+    Rust spec assembly when UTILS_RUST_KAFKA_TOPIC_PLAN is on (default off). Python still does the
+    config reads and the ``int``/``str`` coercions, so bad settings raise here as before.
+    """
+    if rust_kafka_topic_plan.enabled():
+        entries = plan_entries(cfg)
+        try:
+            return [
+                TopicSpec(logical=s["logical"], name=s["name"], partitions=s["partitions"],
+                          replication_factor=s["replication_factor"], config=dict(s["config"]))
+                for s in rust_kafka_topic_plan.plan(entries)
+            ]
+        except RuntimeError as exc:
+            logger.warning("[KAFKA_TOPICS] Rust topic_plan unavailable, using Python: %s", exc)
+    return _topic_plan_py(cfg)
+
+
+def plan_entries(cfg: Any) -> list[dict[str, Any]]:
+    """Merged ``kafka.topics`` with each entry's settings coerced, in the order ``topic_plan`` uses."""
+    topics: dict[str, Any] = dict(DEFAULT_TOPIC_NAMES)
+    topics.update(cfg.get("kafka.topics") or {})
+    settings: Mapping[str, Any] = cfg.get("kafka.topic_settings") or {}
+    entries = []
+    for logical, name in topics.items():
+        s = dict(settings.get(logical) or {})
+        entries.append({
+            "logical": logical,
+            "name": str(name),
+            "partitions": int(s.get("partitions", -1)),
+            "replication_factor": int(s.get("replication_factor", -1)),
+            "retention_ms": str(int(s["retention_ms"])) if s.get("retention_ms") is not None else None,
+            "cleanup_policy": str(s["cleanup_policy"]) if s.get("cleanup_policy") else None,
+        })
+    return entries
+
+
+def _topic_plan_py(cfg: Any) -> list[TopicSpec]:
     topics: dict[str, Any] = dict(DEFAULT_TOPIC_NAMES)
     topics.update(cfg.get("kafka.topics") or {})
     settings: Mapping[str, Any] = cfg.get("kafka.topic_settings") or {}
@@ -79,6 +136,20 @@ def topic_plan(cfg: Any) -> list[TopicSpec]:
     return specs
 
 
+def _assemble_py(entries: list[dict[str, Any]]) -> list[TopicSpec]:
+    """Python version of the Rust assembly step: same TopicSpecs as ``_topic_plan_py`` for these entries."""
+    specs = []
+    for e in entries:
+        conf: dict[str, str] = {}
+        if e["retention_ms"] is not None:
+            conf["retention.ms"] = e["retention_ms"]
+        if e["cleanup_policy"] is not None:
+            conf["cleanup.policy"] = e["cleanup_policy"]
+        specs.append(TopicSpec(logical=e["logical"], name=e["name"], partitions=e["partitions"],
+                               replication_factor=e["replication_factor"], config=conf))
+    return specs
+
+
 def admin_config_from_env() -> dict[str, str]:
     """AdminClient settings from the same env vars the producers use."""
     conf = {"bootstrap.servers": os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")}
@@ -91,13 +162,20 @@ def admin_config_from_env() -> dict[str, str]:
     return conf
 
 
-def ensure_topics(admin: Any, specs: list[TopicSpec], timeout: float = 30.0) -> dict[str, str]:
+def ensure_topics(
+    admin: TopicAdmin,
+    specs: list[TopicSpec],
+    timeout: float = 30.0,
+    new_topic: Callable[..., Any] | None = None,
+) -> dict[str, str]:
     """Create the topics in ``specs`` that do not exist yet.
 
     Returns ``{topic: "exists" | "created" | "error: ..."}``. Existing topics
-    are never altered.
+    are never altered. ``new_topic`` defaults to ``confluent_kafka.admin.NewTopic``;
+    tests pass a fake.
     """
-    from confluent_kafka.admin import NewTopic
+    if new_topic is None:
+        from confluent_kafka.admin import NewTopic as new_topic
 
     existing = set(admin.list_topics(timeout=timeout).topics)
     result = {s.name: "exists" for s in specs if s.name in existing}
@@ -105,8 +183,8 @@ def ensure_topics(admin: Any, specs: list[TopicSpec], timeout: float = 30.0) -> 
     if not missing:
         return result
     futures = admin.create_topics(
-        [NewTopic(s.name, num_partitions=s.partitions, replication_factor=s.replication_factor,
-                  config=s.config) for s in missing],
+        [new_topic(s.name, num_partitions=s.partitions, replication_factor=s.replication_factor,
+                   config=s.config) for s in missing],
         operation_timeout=timeout,
     )
     for name, fut in futures.items():

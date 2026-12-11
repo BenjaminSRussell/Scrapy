@@ -1,0 +1,441 @@
+{"args":{"text":"carbon_scheduling:\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  enabled: false  # off\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"carbon_scheduling:\n  enabled: yes\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"carbon_scheduling:\n  enabled:   True   \n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"True"}
+{"args":{"text":"carbon_scheduling:\n  enabled: true false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n    enabled: 'true'\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"'true'"}
+{"args":{"text":"carbon_scheduling:\r\n  enabled: true\r\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  # enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  other: 1\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling: {enabled: true}\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  carbon_scheduling:\n    enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n    enabled: true\n  later: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n    enabled: on\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"on"}
+{"args":{"text":"carbon_scheduling:\n  enabled: tru\u00e9\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"tru\u00e9"}
+{"args":{"text":"carbon_scheduling:\n  enabled:\u00a0true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  enabled: true\u2028x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\f\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  enabled:true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  enabled: \"yes # quoted\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"\"yes"}
+{"args":{"text":"carbon_scheduling:\n  enabled: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"null"}
+{"args":{"text":""},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  enabled: true\u001f\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"carbon_scheduling:\n  enabled: true\n  enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"enabled: true\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\ncarbon_scheduling:\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"# comment\n  enabled: yes # c\n    other: y\ncarbon_scheduling:\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n  enabled: yes # c\nother: x\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  delay_window_minutes: 30\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\n  enabled:\n  delay_window_minutes: 30\n  enabled: yes # c\n  enabled:\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n  enabled: true\nenabled: true\nenabled: true\n\tenabled: true\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\ncarbon_scheduling:\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n    enabled: false\n\tenabled: true\n    enabled: false\n     enabled: 1\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n  delay_window_minutes: 30\n  enabled: yes # c\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n# comment\n    enabled: false\n  enabled: yes # c\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\n  delay_window_minutes: 30\n  enabled: \"true\"\n  enabled: yes # c\n  enabled: yes # c\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n# comment\n  enabled: yes # c\n  enabled: true\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n# comment\n\ncarbon_scheduling:\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\ncarbon_scheduling: null\n  enabled: yes # c\n  delay_window_minutes: 30\n  enabled: TRUE\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  enabled: true\n# comment\n\tenabled: true\n  enabled: true\nenabled: true\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n  enabled:\n     enabled: 1\n  delay_window_minutes: 30\n     enabled: 1\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  delay_window_minutes: 30\n  enabled: true\n     enabled: 1\n    other: y\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\nother: x\n  enabled: yes # c\ncarbon_scheduling:\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n    other: y\n\n# comment\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n# comment\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n# comment\n    enabled: false\n  enabled: \"true\"\n  delay_window_minutes: 30\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\ncarbon_scheduling: null\n    enabled: false\n  delay_window_minutes: 30\ncarbon_scheduling: null\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"  enabled: TRUE\n  enabled: \"true\"\n     enabled: 1\nenabled: true\nenabled: true\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n    enabled: false\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  enabled: yes # c\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n     enabled: 1\nenabled: true\n     enabled: 1\n    other: y\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n  enabled:\n\n  enabled:\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n  enabled:\n  enabled: true\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\ncarbon_scheduling: null\n\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n  delay_window_minutes: 30\n    enabled: false\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n    enabled: false\n\tenabled: true\n    enabled: false\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n    other: y\n  enabled: yes # c\n# comment\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n    other: y\nother: x\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled: true\n\n  enabled: TRUE\n\tenabled: true\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n  enabled: \"true\"\n    enabled: false\n  enabled:\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"\"true\""}
+{"args":{"text":"\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n  delay_window_minutes: 30\n  enabled: yes # c\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\ncarbon_scheduling:\n  delay_window_minutes: 30\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"  enabled: \"true\"\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n# comment\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\nother: x\n\tenabled: true\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n    enabled: false\n    enabled: false\n    other: y\n# comment\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n    other: y\n     enabled: 1\n    other: y\n  delay_window_minutes: 30\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n    enabled: false\n\tenabled: true\n  delay_window_minutes: 30\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n# comment\n  enabled:\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled:\n    enabled: false\n    enabled: false\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\nenabled: true\n# comment\n    other: y\n  enabled:\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  enabled: true\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"  enabled: yes # c\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n    enabled: false\n     enabled: 1\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  delay_window_minutes: 30\n  enabled: true\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  delay_window_minutes: 30\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\ncarbon_scheduling: null\n  enabled: yes # c\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"enabled: true\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n\ncarbon_scheduling: null\n\tenabled: true\nother: x\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n     enabled: 1\ncarbon_scheduling: null\n\n  delay_window_minutes: 30\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"1"}
+{"args":{"text":"carbon_scheduling: null\n  enabled:\n    other: y\n  enabled:\n    other: y\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n# comment\n\nother: x\nother: x\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\ncarbon_scheduling: null\nenabled: true\nother: x\n  enabled: yes # c\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n  enabled: true\n  enabled: yes # c\n     enabled: 1\ncarbon_scheduling: null\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"    other: y\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n  enabled: true\n\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n# comment\n\tenabled: true\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  enabled: yes # c\n# comment\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n    enabled: false\n  enabled: yes # c\n  enabled: TRUE\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n    other: y\n     enabled: 1\n  enabled: TRUE\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n  enabled: TRUE\nother: x\n    other: y\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n\n     enabled: 1\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n  enabled: TRUE\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n    enabled: false\ncarbon_scheduling:\n  enabled: true\n  enabled: TRUE\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"true"}
+{"args":{"text":"     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n    other: y\n\n  enabled: TRUE\n\tenabled: true\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"    enabled: false\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n    other: y\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\n     enabled: 1\n  delay_window_minutes: 30\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n\tenabled: true\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n\tenabled: true\nother: x\nother: x\ncarbon_scheduling: null\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n  enabled: true\n  enabled: TRUE\nenabled: true\n\tenabled: true\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\n# comment\n\tenabled: true\nother: x\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n    enabled: false\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\n\tenabled: true\n    other: y\n  enabled: TRUE\n  enabled: true\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  enabled: yes # c\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\nother: x\n\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n  delay_window_minutes: 30\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\ncarbon_scheduling:\n  delay_window_minutes: 30\ncarbon_scheduling:\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n    other: y\n  enabled:\n\n  delay_window_minutes: 30\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\ncarbon_scheduling: null\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\n\tenabled: true\nenabled: true\n# comment\n  enabled: true\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n    enabled: false\n     enabled: 1\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n  delay_window_minutes: 30\nenabled: true\ncarbon_scheduling: null\n  enabled: \"true\"\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"\"true\""}
+{"args":{"text":"  delay_window_minutes: 30\n     enabled: 1\n  enabled:\ncarbon_scheduling: null\n  enabled: TRUE\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"  enabled: yes # c\ncarbon_scheduling:\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n     enabled: 1\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled:\nother: x\n# comment\nother: x\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n  enabled: TRUE\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\n  enabled: TRUE\n  enabled: TRUE\ncarbon_scheduling: null\n    enabled: false\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"other: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\ncarbon_scheduling:\n    enabled: false\n# comment\n     enabled: 1\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"carbon_scheduling: null\n    other: y\n  enabled: TRUE\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"  enabled: true\n  delay_window_minutes: 30\n    enabled: false\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n  enabled: TRUE\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n# comment\n  enabled:\n# comment\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\ncarbon_scheduling:\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\nenabled: true\n    other: y\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n\tenabled: true\n\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n  enabled: true\n  enabled: \"true\"\n  enabled: yes # c\ncarbon_scheduling: null\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  enabled: yes # c\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\nother: x\nother: x\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\ncarbon_scheduling: null\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"\"true\""}
+{"args":{"text":"enabled: true\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  enabled: yes # c\n     enabled: 1\ncarbon_scheduling: null\n\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  enabled:\n\n  enabled: TRUE\n  enabled: true\n    other: y\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n  enabled: \"true\"\n  enabled:\n  enabled: true\n  enabled: yes # c\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n\tenabled: true\n    enabled: false\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n\tenabled: true\n  enabled: TRUE\n\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\n# comment\n  enabled: true\nenabled: true\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"# comment\n\n  enabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\nother: x\n\tenabled: true\n  enabled: \"true\"\n  enabled: TRUE\nenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\ncarbon_scheduling: null\n    enabled: false\n  enabled: true\nenabled: true\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"false"}
+{"args":{"text":"  enabled:\n\tenabled: true\n# comment\n  enabled:\ncarbon_scheduling: null\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"TRUE"}
+{"args":{"text":"other: x\n  enabled: TRUE\n# comment\n\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: yes # c\n  enabled: TRUE\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\n  delay_window_minutes: 30\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n\n\tenabled: true\n\n    other: y\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: true\ncarbon_scheduling:\ncarbon_scheduling:\n  enabled: true\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\nenabled: true\n  enabled: \"true\"\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"     enabled: 1\nenabled: true\n  enabled: \"true\"\n# comment\nother: x\n  delay_window_minutes: 30\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\ncarbon_scheduling:\nother: x\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\nother: x\n  enabled:\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n    other: y\ncarbon_scheduling:\n  delay_window_minutes: 30\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n  delay_window_minutes: 30\n  enabled: \"true\"\n  enabled:\n  enabled:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling:\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  enabled: yes # c\n\nenabled: true\n  enabled: yes # c\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"\tenabled: true\n\tenabled: true\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"enabled: true\n  enabled: \"true\"\n    enabled: false\nother: x\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"other: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: \"true\"\ncarbon_scheduling: null\n  enabled:\nother: x\n  enabled: TRUE\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"carbon_scheduling: null\ncarbon_scheduling: null\n    enabled: false\n\tenabled: true\n# comment\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    enabled: false\ncarbon_scheduling: null\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled: TRUE\ncarbon_scheduling:\n  enabled: yes # c\n\n     enabled: 1\n     enabled: 1\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":"yes"}
+{"args":{"text":"  enabled:\n    enabled: false\n\tenabled: true\n  enabled:\n    enabled: false\n\tenabled: true\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"    other: y\n# comment\nother: x\n  enabled: true\ncarbon_scheduling:\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"text":"  enabled:\n# comment\nother: x\n"},"op":"enabled_scalar"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":null}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":null}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":[]}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":[]}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":"enabled"}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":"enabled"}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"other":{"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"other":{"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":true}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":true}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":true}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":false}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":false}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":1}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":1}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":0}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":0}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"true"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"true"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"yes"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"yes"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":null}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":null}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"on"}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":"on"}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":[]}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":[]}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":0,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":0}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":15,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":15}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":-1,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":true,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":false,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":5.0,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":"30","enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":1099511627776,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":1099511627776}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":{}}}},"op":"carbon_hint_enabled"}	{"error":null,"ok":true,"value":false}
+{"args":{"document":{"carbon_scheduling":{"delay_window_minutes":null,"enabled":{}}}},"op":"delay_window_minutes"}	{"error":null,"ok":true,"value":null}

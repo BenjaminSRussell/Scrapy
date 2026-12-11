@@ -8,6 +8,7 @@ from scrapy.http import Response
 
 from src.stage1.processors.url_extractor import URLExtractor
 from src.common.url_value_assessor import URLValueAssessor
+from src.utils import rust_url_processor
 
 logger = logging.getLogger(__name__)
 
@@ -179,30 +180,44 @@ class URLProcessor:
     # ============================================================================
 
     def should_follow_url(self, url: str) -> bool:
+        """Rust path check when UTILS_RUST_URL_PROCESSOR is on (default off)."""
         try:
             parsed = urlparse(url)
-
-            path_lower = parsed.path.lower()
-            for ext in self.IGNORED_EXTENSIONS:
-                if path_lower.endswith(ext):
-                    return False
-
-            # NOTE: Stage 1 should capture EVERYTHING, Stage 2 will validate
-            exclusion_patterns = [
-                r"/wp-login\.php$",
-                r"/checkout$",
-            ]
-
-            for pattern in exclusion_patterns:
-                if re.search(pattern, path_lower):
-                    return False
-
-            return True
+            if rust_url_processor.enabled():
+                try:
+                    return rust_url_processor.should_follow_path(parsed.path)
+                except RuntimeError as exc:
+                    logger.warning("[URL_PROCESSOR] Rust should_follow_path unavailable, using Python: %s", exc)
+            return self._should_follow_path_py(parsed.path)
 
         except Exception:
             return False
 
+    def _should_follow_path_py(self, path: str) -> bool:
+        path_lower = path.lower()
+        for ext in self.IGNORED_EXTENSIONS:
+            if path_lower.endswith(ext):
+                return False
+
+        # NOTE: Stage 1 should capture EVERYTHING, Stage 2 will validate
+        exclusion_patterns = [
+            r"/wp-login\.php$",
+            r"/checkout$",
+        ]
+
+        for pattern in exclusion_patterns:
+            if re.search(pattern, path_lower):
+                return False
+
+        return True
+
     def is_document_url(self, url: str) -> bool:
+        """Rust port when UTILS_RUST_URL_PROCESSOR is on (default off)."""
+        if rust_url_processor.enabled():
+            try:
+                return rust_url_processor.is_document_url(url)
+            except RuntimeError as exc:
+                logger.warning("[URL_PROCESSOR] Rust is_document_url unavailable, using Python: %s", exc)
         url_lower = url.lower()
         return any(url_lower.endswith(ext) for ext in self.DOCUMENT_EXTENSIONS)
 
@@ -253,6 +268,12 @@ class URLProcessor:
             assessment = self.assessor.assess_url(url, depth=depth, js_confidence=js_confidence)
             value_score = assessment.value_score
 
+        # Priority arithmetic: Rust port when UTILS_RUST_URL_PROCESSOR is on (default off).
+        if rust_url_processor.enabled():
+            try:
+                return rust_url_processor.priority(value_score, depth, js_confidence)
+            except RuntimeError as exc:
+                logger.warning("[URL_PROCESSOR] Rust priority unavailable, using Python: %s", exc)
         priority = value_score
 
         depth_penalty = min(depth * 5, 30)

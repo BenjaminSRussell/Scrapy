@@ -61,8 +61,8 @@ impl Mt19937 {
     }
 
     fn next_u64(&mut self) -> u64 {
-        let hi = self.next_u32() as u64;
-        let lo = self.next_u32() as u64;
+        let hi = u64::from(self.next_u32());
+        let lo = u64::from(self.next_u32());
         (hi << 32) | lo
     }
 
@@ -81,7 +81,7 @@ impl Mt19937 {
         mask |= mask >> 32;
         if rng <= 0xFFFF_FFFF {
             loop {
-                let v = (self.next_u32() as u64) & mask;
+                let v = u64::from(self.next_u32()) & mask;
                 if v <= rng {
                     return low + v;
                 }
@@ -97,6 +97,7 @@ impl Mt19937 {
 }
 
 /// `(a, b)` permutation parameters, in datasketch order.
+#[must_use]
 pub fn permutations(num_perm: usize, seed: u32) -> Vec<(u64, u64)> {
     let mut gen = Mt19937::new(seed);
     (0..num_perm)
@@ -108,9 +109,10 @@ pub fn permutations(num_perm: usize, seed: u32) -> Vec<(u64, u64)> {
         .collect()
 }
 
+#[must_use]
 pub fn sha1_hash32(data: &[u8]) -> u64 {
     let d = Sha1::digest(data);
-    u32::from_le_bytes([d[0], d[1], d[2], d[3]]) as u64
+    u64::from(u32::from_le_bytes([d[0], d[1], d[2], d[3]]))
 }
 
 pub struct MinHash {
@@ -119,6 +121,7 @@ pub struct MinHash {
 }
 
 impl MinHash {
+    #[must_use]
     pub fn new(num_perm: usize, seed: u32) -> Self {
         MinHash {
             perms: permutations(num_perm, seed),
@@ -136,6 +139,7 @@ impl MinHash {
         }
     }
 
+    #[must_use]
     pub fn jaccard(&self, other: &MinHash) -> f64 {
         let eq = self
             .hashvalues
@@ -147,10 +151,11 @@ impl MinHash {
     }
 
     /// Redis payload format used by `stage3_worker._encode_hashvalues`.
+    #[must_use]
     pub fn encode(&self) -> String {
         self.hashvalues
             .iter()
-            .map(|v| v.to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>()
             .join(",")
     }
@@ -161,6 +166,7 @@ impl MinHash {
 /// Python `str.lower().split()` splits on Unicode whitespace; `char::is_whitespace`
 /// plus the ASCII separators 0x1c-0x1f (which Python also treats as whitespace)
 /// matches it. Lowercasing uses Rust's Unicode `to_lowercase`.
+#[must_use]
 pub fn minhash_for_text(text: &str, num_perm: usize) -> MinHash {
     let lowered = text.to_lowercase();
     let mut m = MinHash::new(num_perm, DEFAULT_SEED);

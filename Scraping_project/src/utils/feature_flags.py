@@ -21,6 +21,8 @@ import os
 from collections.abc import Mapping
 from typing import Any
 
+from src.utils import rust_feature_flags
+
 logger = logging.getLogger(__name__)
 
 TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
@@ -52,6 +54,29 @@ def _raw(name: str, env: Mapping[str, str] | None, use_config: bool) -> Any:
 
 
 def parse_bool(value: Any, default: bool) -> bool:
+    """Strict truthiness: known words only, else ``default``. Rust port when UTILS_RUST_FEATURE_FLAGS is on."""
+    if rust_feature_flags.enabled():
+        try:
+            result = rust_feature_flags.parse_bool(value, default)
+        except RuntimeError as exc:
+            logger.warning("[FEATURE_FLAGS] Rust parse_bool unavailable, using Python: %s", exc)
+        else:
+            _warn_if_unrecognised(value, default)
+            return result
+    return _parse_bool_py(value, default)
+
+
+def _warn_if_unrecognised(value: Any, default: bool) -> None:
+    """Keep the warning the Python body logs, so the Rust path is log-identical."""
+    if isinstance(value, (bool, int)):
+        return
+    text = str(value).strip().lower()
+    if text in TRUE_VALUES or text in FALSE_VALUES or not text:
+        return
+    logger.warning("Unrecognised boolean flag value %r; using default %s", value, default)
+
+
+def _parse_bool_py(value: Any, default: bool) -> bool:
     """Strict truthiness: known words only, else ``default``."""
     if isinstance(value, bool):
         return value

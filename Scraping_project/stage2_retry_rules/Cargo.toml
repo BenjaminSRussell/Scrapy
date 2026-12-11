@@ -1,0 +1,15 @@
+[package]
+name = "stage2_retry_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of _parse_retry_after, the error-message classification and the 4xx code rule of _is_terminal_error in src/stage2/stage2_worker.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage2_retry_rules"
+path = "src/bin/stage2_retry_rules.rs"
+
+[workspace]

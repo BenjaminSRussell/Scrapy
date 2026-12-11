@@ -35,16 +35,21 @@ keep the label sets in ``STATSD_FAMILIES`` and do not gain the base set.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import socket
 from typing import Any
+
+from src.utils import rust_metric_labels
 
 # Same pattern resolve_site_id uses (#191 / #192). Not imported from redis at
 # module level so a metrics helper does not pull the Redis client in first.
 _SITE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _STAGE_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 REJECTED = "rejected"
+
+logger = logging.getLogger(__name__)
 
 BASE_LABELS = ("stage", "worker_id", "domain")
 _IDENTITY = ("stage", "worker_id", "domain", "site_id")
@@ -120,6 +125,16 @@ SHARED_STATSD_FAMILIES = ("urls.processed.total", "urls.discovered.total")
 
 
 def bounded_site_token(value: str | None) -> str:
+    """Site-id pattern, or ``rejected``. Rust port when UTILS_RUST_METRIC_LABELS is on (default off)."""
+    if rust_metric_labels.enabled():
+        try:
+            return rust_metric_labels.bounded_site_token(value)
+        except RuntimeError as exc:
+            logger.warning("[METRIC_LABELS] Rust bounded_site_token unavailable, using Python: %s", exc)
+    return _bounded_site_token_py(value)
+
+
+def _bounded_site_token_py(value: str | None) -> str:
     """Site-id pattern, or ``rejected``. Does not drop the series."""
     text = str(value or "").strip()
     if _SITE_RE.fullmatch(text) is None:
@@ -128,6 +143,16 @@ def bounded_site_token(value: str | None) -> str:
 
 
 def bound_stage(value: str | None, default: str = "unknown") -> str:
+    """Short stage token. Rust port when UTILS_RUST_METRIC_LABELS is on (default off)."""
+    if rust_metric_labels.enabled():
+        try:
+            return rust_metric_labels.bound_stage(value, default)
+        except RuntimeError as exc:
+            logger.warning("[METRIC_LABELS] Rust bound_stage unavailable, using Python: %s", exc)
+    return _bound_stage_py(value, default=default)
+
+
+def _bound_stage_py(value: str | None, default: str = "unknown") -> str:
     """Short stage token. Empty uses ``default``. Anything else is ``rejected``."""
     text = str(value or "").strip().lower()
     if not text:

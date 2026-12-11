@@ -8,9 +8,14 @@ rustmapper handoff.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from typing import Any
 from urllib.parse import urlparse
+
+from src.utils import rust_discovery_allowlist
+
+logger = logging.getLogger(__name__)
 
 try:
     from prometheus_client import Counter
@@ -34,6 +39,16 @@ def record_cross_domain_drop(amount: int = 1) -> None:
 
 
 def normalize_domains(domains: Iterable[str] | str | None) -> tuple[str, ...]:
+    """Lowercase, strip, drop leading dots and ``*.``, de-duplicate. Rust port when UTILS_RUST_DISCOVERY_ALLOWLIST is on."""
+    if rust_discovery_allowlist.enabled() and (domains is None or isinstance(domains, (str, list, tuple))):
+        try:
+            return tuple(rust_discovery_allowlist.normalize_domains(domains))
+        except RuntimeError as exc:
+            logger.warning("[DISCOVERY_ALLOWLIST] Rust normalize_domains unavailable, using Python: %s", exc)
+    return _normalize_domains_py(domains)
+
+
+def _normalize_domains_py(domains: Iterable[str] | str | None) -> tuple[str, ...]:
     if not domains:
         return ()
     if isinstance(domains, str):
@@ -49,6 +64,17 @@ def normalize_domains(domains: Iterable[str] | str | None) -> tuple[str, ...]:
 
 
 def host_in_domains(host: str, domains: Iterable[str]) -> bool:
+    """Exact-or-subdomain host match. Rust port when UTILS_RUST_DISCOVERY_ALLOWLIST is on."""
+    if rust_discovery_allowlist.enabled():
+        domains = list(domains)
+        try:
+            return rust_discovery_allowlist.host_in_domains(host, domains)
+        except RuntimeError as exc:
+            logger.warning("[DISCOVERY_ALLOWLIST] Rust host_in_domains unavailable, using Python: %s", exc)
+    return _host_in_domains_py(host, domains)
+
+
+def _host_in_domains_py(host: str, domains: Iterable[str]) -> bool:
     """Exact-or-subdomain host match (``www.uconn.edu`` yes, ``uconn.edu.evil.com`` no)."""
     host = (host or "").strip().lower().rstrip(".")
     return bool(host) and any(host == domain or host.endswith("." + domain) for domain in domains)

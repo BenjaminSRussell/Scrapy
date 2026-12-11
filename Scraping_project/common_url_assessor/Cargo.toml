@@ -1,0 +1,16 @@
+[package]
+name = "common_url_assessor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the pure decisions in src/common/url_value_assessor.py (host suffix, domain base score, JS requirement, spider choice)."
+
+[dependencies]
+serde_json = "1.0"
+regex = "1"
+
+[[bin]]
+name = "common_url_assessor"
+path = "src/bin/common_url_assessor.rs"
+
+[workspace]

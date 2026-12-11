@@ -5,6 +5,7 @@ Centralizes all Redis operations to eliminate duplicate code across the pipeline
 Replaces src/common/redis_manager.py with a simpler, more consistent API.
 """
 
+from src.utils import rust_redis_rules
 from src.utils.url_canon import canonical_or_raw
 from typing import Any, Callable, Optional, Set, List, cast
 import hashlib
@@ -84,6 +85,34 @@ value wins over all three.
 """
 
 
+def _site_id_ok_py(candidate: str) -> bool:
+    return _SITE_ID_RE.fullmatch(candidate) is not None
+
+
+def _site_id_ok(candidate: str) -> bool:
+    """Site-id pattern check (Rust behind UTILS_RUST_REDIS_RULES, default off; non-ASCII stays Python)."""
+    if rust_redis_rules.enabled() and candidate.isascii():
+        ok = rust_redis_rules.site_id_ok(candidate)
+        if ok is not None:
+            return ok
+    return _site_id_ok_py(candidate)
+
+
+def _shed_or_block_py(shed_mode: bool, low_priority: bool, exhausted: bool) -> str:
+    if shed_mode and low_priority:
+        return "shed"
+    if exhausted:
+        return "shed"
+    return "block"
+
+
+def _shed_or_block(shed_mode: bool, low_priority: bool, exhausted: bool) -> str:
+    """Shed-or-block choice once over the watermark (Rust behind UTILS_RUST_REDIS_RULES)."""
+    if rust_redis_rules.enabled():
+        return rust_redis_rules.shed_or_block(shed_mode, low_priority, exhausted)
+    return _shed_or_block_py(shed_mode, low_priority, exhausted)
+
+
 def resolve_site_id(site_id: Optional[str] = None) -> str:
     """Explicit id, else SITE_ID, else TENANT_ID, else REDIS_SITE_ID, else ``default``."""
     if site_id is not None and str(site_id).strip():
@@ -97,7 +126,7 @@ def resolve_site_id(site_id: Optional[str] = None) -> str:
                 break
         if not candidate:
             candidate = DEFAULT_SITE_ID
-    if _SITE_ID_RE.fullmatch(candidate) is None:
+    if not _site_id_ok(candidate):
         raise ValueError(
             f"site/tenant id {candidate!r} must match [A-Za-z0-9][A-Za-z0-9._-]{{0,127}} "
             "(no colon or whitespace). Seen-set keys are site:{id}:{prefix}:urls (#191)."
@@ -131,6 +160,12 @@ def seen_set_key(key_prefix: str = "seen", site_id: Optional[str] = None) -> str
     prefix = key_prefix.strip() if isinstance(key_prefix, str) else ""
     if not prefix:
         prefix = "seen"
+    if rust_redis_rules.enabled() and site.isascii() and prefix.isascii():
+        key, err = rust_redis_rules.seen_set_key(site, prefix)
+        if err == "bad_prefix":
+            raise ValueError("key_prefix must not contain control characters")
+        if key is not None:
+            return key
     if any(ch in prefix for ch in _BAD_PREFIX_CHARS):
         raise ValueError("key_prefix must not contain control characters")
     return f"site:{site}:{prefix}:urls"
@@ -357,12 +392,7 @@ def admit_enqueue(
         first = not pressured
         state = _pressure_state.setdefault(queue, {"exhausted": False})
         low_priority = priority is None or int(priority) < int(cfg["shed_below"])
-        if cfg["mode"] == "shed" and low_priority:
-            decision = "shed"
-        elif state["exhausted"]:
-            decision = "shed"
-        else:
-            decision = "block"
+        decision = _shed_or_block(cfg["mode"] == "shed", low_priority, bool(state["exhausted"]))
     if first:
         logger.warning(
             "Redis queue %s depth %s is over the high watermark %s (low=%s, mode=%s); applying backpressure",
@@ -435,6 +465,8 @@ def _shared_circuit_keys(name: str, host: str) -> tuple[str, str]:
     A digest keeps stage2 names and IPv6 hosts (both contain colons) from
     colliding. The state JSON carries the labels the exporter emits.
     """
+    if rust_redis_rules.enabled():
+        return rust_redis_rules.circuit_keys(name, host)
     digest = hashlib.sha256(f"{name}\0{host}".encode("utf-8")).hexdigest()
     return f"cbstate:{digest}", f"cbfail:{digest}"
 

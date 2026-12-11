@@ -20,6 +20,7 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import fromstring as safe_fromstring
 
 from src.stage1.discovery_handoff import DiscoveryHandoff, ingest_handoff_via_seed_manager
+from src.utils import rust_feed_links
 from src.utils.ssrf import ssrf_block_reason
 from src.utils.validation import url_rejection_reason
 
@@ -30,6 +31,7 @@ DEFAULT_MAX_ITEMS = 2000
 DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 _REDIRECTS = {301, 302, 303, 307, 308}
 _SKIP_ATOM_RELS = {"self", "enclosure", "replies", "via", "edit", "edit-media"}
+_SKIP_HREF_PREFIXES = ("#", "javascript:", "mailto:", "data:")
 _HEADERS = {
     "User-Agent": "FeedParser/1.0 (compatible; web crawler)",
     "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
@@ -190,7 +192,18 @@ def _local(tag: object) -> str:
 
 
 def _kind(root: ET.Element) -> str:
-    name = _local(root.tag).lower()
+    """Rust port when UTILS_RUST_FEED_LINKS is on (default off)."""
+    name = _local(root.tag)
+    if rust_feed_links.enabled():
+        try:
+            return rust_feed_links.kind(name)
+        except RuntimeError as exc:
+            logger.warning("[FEED_PARSER] Rust kind unavailable, using Python: %s", exc)
+    return _kind_name_py(name)
+
+
+def _kind_name_py(name: str) -> str:
+    name = name.lower()
     if name == "feed":
         return "atom"
     if name in {"rss", "rdf", "channel"}:
@@ -208,9 +221,16 @@ def _child_text(parent: ET.Element, name: str) -> str | None:
     return None
 
 
-def _absolute(base: str, href: str) -> str | None:
+def _prepare_href_py(href: str) -> str | None:
     href = href.strip()
-    if not href or href.startswith(("#", "javascript:", "mailto:", "data:")):
+    if not href or href.startswith(_SKIP_HREF_PREFIXES):
+        return None
+    return href
+
+
+def _absolute(base: str, href: str) -> str | None:
+    href = _prepare_href_py(href)
+    if href is None:
         return None
     absolute = urljoin(base, href) if base else href
     if url_rejection_reason(absolute):
@@ -218,42 +238,83 @@ def _absolute(base: str, href: str) -> str | None:
     return absolute
 
 
-def _rss_links(root: ET.Element, feed_url: str) -> list[str]:
+def _resolve_links(feed_url: str, chosen: list[str | None]) -> list[str]:
     found: list[str] = []
-    for item in root.iter():
-        if _local(item.tag) != "item":
+    for href in chosen:
+        if href is None:
             continue
-        link = _child_text(item, "link")
-        if link:
-            absolute = _absolute(feed_url, link)
-            if absolute:
-                found.append(absolute)
-            continue
-        for child in list(item):
-            if _local(child.tag) != "guid":
-                continue
-            permalink = (child.get("isPermaLink") or "true").strip().lower()
-            text = (child.text or "").strip()
-            if permalink == "false" or not text:
-                continue
-            absolute = _absolute(feed_url, text)
-            if absolute:
-                found.append(absolute)
-            break
+        absolute = _absolute(feed_url, href)
+        if absolute:
+            found.append(absolute)
     return found
 
 
-def _atom_links(root: ET.Element, feed_url: str) -> list[str]:
-    found: list[str] = []
+def _rss_items(root: ET.Element) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for item in root.iter():
+        if _local(item.tag) != "item":
+            continue
+        guids = [
+            [child.get("isPermaLink"), (child.text or "").strip()]
+            for child in list(item)
+            if _local(child.tag) == "guid"
+        ]
+        items.append({"link": _child_text(item, "link"), "guids": guids})
+    return items
+
+
+def _rss_choose_py(items: list[dict[str, Any]]) -> list[str | None]:
+    chosen_all: list[str | None] = []
+    for item in items:
+        chosen: str | None = None
+        if item["link"]:
+            chosen = item["link"]
+        else:
+            for attr, text in item["guids"]:
+                permalink = (attr or "true").strip().lower()
+                if permalink == "false" or not text:
+                    continue
+                chosen = text
+                break
+        chosen_all.append(_prepare_href_py(chosen) if chosen is not None else None)
+    return chosen_all
+
+
+def _rss_links(root: ET.Element, feed_url: str) -> list[str]:
+    """Rust choice when UTILS_RUST_FEED_LINKS is on (default off); urljoin stays in Python."""
+    items = _rss_items(root)
+    if rust_feed_links.enabled():
+        try:
+            return _resolve_links(feed_url, rust_feed_links.rss_choose(items))
+        except RuntimeError as exc:
+            logger.warning("[FEED_PARSER] Rust rss_choose unavailable, using Python: %s", exc)
+    return _resolve_links(feed_url, _rss_choose_py(items))
+
+
+def _atom_entries(root: ET.Element) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
     for entry in root.iter():
         if _local(entry.tag) != "entry":
             continue
+        links = [
+            {
+                "rel": child.get("rel"),
+                "href": (child.get("href") or "").strip() or (child.text or "").strip(),
+            }
+            for child in list(entry)
+            if _local(child.tag) == "link"
+        ]
+        entries.append({"links": links, "id": _child_text(entry, "id")})
+    return entries
+
+
+def _atom_choose_py(entries: list[dict[str, Any]]) -> list[str | None]:
+    chosen_all: list[str | None] = []
+    for entry in entries:
         chosen: str | None = None
-        for child in list(entry):
-            if _local(child.tag) != "link":
-                continue
-            rel = (child.get("rel") or "alternate").strip().lower()
-            href = (child.get("href") or "").strip() or (child.text or "").strip()
+        for link in entry["links"]:
+            rel = (link["rel"] or "alternate").strip().lower()
+            href = link["href"]
             if not href or rel in _SKIP_ATOM_RELS:
                 continue
             if rel == "alternate":
@@ -262,18 +323,35 @@ def _atom_links(root: ET.Element, feed_url: str) -> list[str]:
             if chosen is None:
                 chosen = href
         if chosen is None:
-            entry_id = _child_text(entry, "id")
+            entry_id = entry["id"]
             if entry_id and entry_id.startswith(("http://", "https://")):
                 chosen = entry_id
-        if not chosen:
-            continue
-        absolute = _absolute(feed_url, chosen)
-        if absolute:
-            found.append(absolute)
-    return found
+        chosen_all.append(_prepare_href_py(chosen) if chosen else None)
+    return chosen_all
+
+
+def _atom_links(root: ET.Element, feed_url: str) -> list[str]:
+    """Rust choice when UTILS_RUST_FEED_LINKS is on (default off); urljoin stays in Python."""
+    entries = _atom_entries(root)
+    if rust_feed_links.enabled():
+        try:
+            return _resolve_links(feed_url, rust_feed_links.atom_choose(entries))
+        except RuntimeError as exc:
+            logger.warning("[FEED_PARSER] Rust atom_choose unavailable, using Python: %s", exc)
+    return _resolve_links(feed_url, _atom_choose_py(entries))
 
 
 def _unique(urls: list[str], limit: int) -> list[str]:
+    """Rust port when UTILS_RUST_FEED_LINKS is on (default off)."""
+    if rust_feed_links.enabled():
+        try:
+            return rust_feed_links.unique(urls, limit)
+        except RuntimeError as exc:
+            logger.warning("[FEED_PARSER] Rust unique unavailable, using Python: %s", exc)
+    return _unique_py(urls, limit)
+
+
+def _unique_py(urls: list[str], limit: int) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
     for url in urls:

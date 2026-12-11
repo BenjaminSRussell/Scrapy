@@ -1,0 +1,60 @@
+{"args":{"url":"https://a.edu/x","url_hash":null},"op":"claim_token"}	{"error":null,"ok":true,"value":"https://a.edu/x"}
+{"args":{"url":"https://a.edu/x","url_hash":""},"op":"claim_token"}	{"error":null,"ok":true,"value":"https://a.edu/x"}
+{"args":{"url":"https://a.edu/x","url_hash":"   "},"op":"claim_token"}	{"error":null,"ok":true,"value":"https://a.edu/x"}
+{"args":{"url":"https://a.edu/x","url_hash":"abc"},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"https://a.edu/x","url_hash":" abc "},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"https://a.edu/x","url_hash":"\tab\n"},"op":"claim_token"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url":"https://a.edu/x","url_hash":"a\u001cb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u001cb"}
+{"args":{"url":"https://a.edu/x","url_hash":"\u001c"},"op":"claim_token"}	{"error":null,"ok":true,"value":"https://a.edu/x"}
+{"args":{"url":"https://a.edu/x","url_hash":"\u001c\u001d"},"op":"claim_token"}	{"error":null,"ok":true,"value":"https://a.edu/x"}
+{"args":{"url":"https://a.edu/x","url_hash":"\u00e91"},"op":"claim_token"}	{"error":"declined","ok":true,"value":null}
+{"args":{"url":"https://a.edu/x","url_hash":"a\u000bb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u000bb"}
+{"args":{"url":"https://a.edu/x","url_hash":"0123456789abcdef"},"op":"claim_token"}	{"error":null,"ok":true,"value":"0123456789abcdef"}
+{"args":{"url":"","url_hash":null},"op":"claim_token"}	{"error":null,"ok":true,"value":""}
+{"args":{"url":"","url_hash":""},"op":"claim_token"}	{"error":null,"ok":true,"value":""}
+{"args":{"url":"","url_hash":"   "},"op":"claim_token"}	{"error":null,"ok":true,"value":""}
+{"args":{"url":"","url_hash":"abc"},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"","url_hash":" abc "},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"","url_hash":"\tab\n"},"op":"claim_token"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url":"","url_hash":"a\u001cb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u001cb"}
+{"args":{"url":"","url_hash":"\u001c"},"op":"claim_token"}	{"error":null,"ok":true,"value":""}
+{"args":{"url":"","url_hash":"\u001c\u001d"},"op":"claim_token"}	{"error":null,"ok":true,"value":""}
+{"args":{"url":"","url_hash":"\u00e91"},"op":"claim_token"}	{"error":"declined","ok":true,"value":null}
+{"args":{"url":"","url_hash":"a\u000bb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u000bb"}
+{"args":{"url":"","url_hash":"0123456789abcdef"},"op":"claim_token"}	{"error":null,"ok":true,"value":"0123456789abcdef"}
+{"args":{"url":"x y","url_hash":null},"op":"claim_token"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"url":"x y","url_hash":""},"op":"claim_token"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"url":"x y","url_hash":"   "},"op":"claim_token"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"url":"x y","url_hash":"abc"},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"x y","url_hash":" abc "},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"x y","url_hash":"\tab\n"},"op":"claim_token"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url":"x y","url_hash":"a\u001cb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u001cb"}
+{"args":{"url":"x y","url_hash":"\u001c"},"op":"claim_token"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"url":"x y","url_hash":"\u001c\u001d"},"op":"claim_token"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"url":"x y","url_hash":"\u00e91"},"op":"claim_token"}	{"error":"declined","ok":true,"value":null}
+{"args":{"url":"x y","url_hash":"a\u000bb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u000bb"}
+{"args":{"url":"x y","url_hash":"0123456789abcdef"},"op":"claim_token"}	{"error":null,"ok":true,"value":"0123456789abcdef"}
+{"args":{"url":"\u00e9/p","url_hash":null},"op":"claim_token"}	{"error":null,"ok":true,"value":"\u00e9/p"}
+{"args":{"url":"\u00e9/p","url_hash":""},"op":"claim_token"}	{"error":null,"ok":true,"value":"\u00e9/p"}
+{"args":{"url":"\u00e9/p","url_hash":"   "},"op":"claim_token"}	{"error":null,"ok":true,"value":"\u00e9/p"}
+{"args":{"url":"\u00e9/p","url_hash":"abc"},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"\u00e9/p","url_hash":" abc "},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"\u00e9/p","url_hash":"\tab\n"},"op":"claim_token"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url":"\u00e9/p","url_hash":"a\u001cb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u001cb"}
+{"args":{"url":"\u00e9/p","url_hash":"\u001c"},"op":"claim_token"}	{"error":null,"ok":true,"value":"\u00e9/p"}
+{"args":{"url":"\u00e9/p","url_hash":"\u001c\u001d"},"op":"claim_token"}	{"error":null,"ok":true,"value":"\u00e9/p"}
+{"args":{"url":"\u00e9/p","url_hash":"\u00e91"},"op":"claim_token"}	{"error":"declined","ok":true,"value":null}
+{"args":{"url":"\u00e9/p","url_hash":"a\u000bb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u000bb"}
+{"args":{"url":"\u00e9/p","url_hash":"0123456789abcdef"},"op":"claim_token"}	{"error":null,"ok":true,"value":"0123456789abcdef"}
+{"args":{"url":"  spaced  ","url_hash":null},"op":"claim_token"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"url":"  spaced  ","url_hash":""},"op":"claim_token"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"url":"  spaced  ","url_hash":"   "},"op":"claim_token"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"url":"  spaced  ","url_hash":"abc"},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"  spaced  ","url_hash":" abc "},"op":"claim_token"}	{"error":null,"ok":true,"value":"abc"}
+{"args":{"url":"  spaced  ","url_hash":"\tab\n"},"op":"claim_token"}	{"error":null,"ok":true,"value":"ab"}
+{"args":{"url":"  spaced  ","url_hash":"a\u001cb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u001cb"}
+{"args":{"url":"  spaced  ","url_hash":"\u001c"},"op":"claim_token"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"url":"  spaced  ","url_hash":"\u001c\u001d"},"op":"claim_token"}	{"error":null,"ok":true,"value":"  spaced  "}
+{"args":{"url":"  spaced  ","url_hash":"\u00e91"},"op":"claim_token"}	{"error":"declined","ok":true,"value":null}
+{"args":{"url":"  spaced  ","url_hash":"a\u000bb"},"op":"claim_token"}	{"error":null,"ok":true,"value":"a\u000bb"}
+{"args":{"url":"  spaced  ","url_hash":"0123456789abcdef"},"op":"claim_token"}	{"error":null,"ok":true,"value":"0123456789abcdef"}

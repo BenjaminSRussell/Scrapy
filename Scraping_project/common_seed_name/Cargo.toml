@@ -1,0 +1,15 @@
+[package]
+name = "common_seed_name"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the pure name check in _validate_name (src/common/seed_sets.py)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "common_seed_name"
+path = "src/bin/common_seed_name.rs"
+
+[workspace]

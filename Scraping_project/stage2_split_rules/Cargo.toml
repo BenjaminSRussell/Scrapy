@@ -1,0 +1,15 @@
+[package]
+name = "stage2_split_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the partition step of split_stage2_results (src/stage2/stage2_worker.py): accepted vs quarantined row indices."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage2_split_rules"
+path = "src/bin/stage2_split_rules.rs"
+
+[workspace]

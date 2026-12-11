@@ -1,7 +1,7 @@
 //! Deterministic core of Stage 4 entity summarization, ported from
 //! `src/stage4/entity_summarization.py`.
 //!
-//! * `merge_keep`: `merge_facts` keeps the first copy of each (fact_text, source_url) pair.
+//! * `merge_keep`: `merge_facts` keeps the first copy of each (`fact_text`, `source_url`) pair.
 //!   Returns the kept indices into `prior + new`.
 //! * `cluster_signature`: `cluster_signature` JSON, byte-identical to Python
 //!   `json.dumps(groups, ensure_ascii=False, separators=(",", ":"))`.
@@ -13,10 +13,11 @@
 
 use std::collections::HashSet;
 
-/// (fact_text, source_url) with Python's `str(x or "")` already applied by the caller.
+/// (`fact_text`, `source_url`) with Python's `str(x or "")` already applied by the caller.
 pub type FactKey = (String, String);
 
 /// Indices (into `prior + new`) of facts kept by `merge_facts`, in order.
+#[must_use]
 pub fn merge_keep(prior: &[FactKey], new: &[FactKey]) -> Vec<usize> {
     let mut seen: HashSet<&FactKey> = HashSet::new();
     let mut kept = Vec::new();
@@ -45,7 +46,7 @@ pub fn cluster_signature(
             let f = facts.get(i).ok_or(SignatureError::IndexOutOfRange(i))?;
             members.push([f.0.as_str(), f.1.as_str()]);
         }
-        members.sort();
+        members.sort_unstable();
         groups.push(members);
     }
     groups.sort();
@@ -53,7 +54,8 @@ pub fn cluster_signature(
 }
 
 /// `_create_citations`: for each fact (by index) with source refs, a 1-based citation number.
-/// Returns (citation_number, fact_index) pairs.
+/// Returns (`citation_number`, `fact_index`) pairs.
+#[must_use]
 pub fn citation_map(has_refs: &[bool]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut num = 1;
@@ -67,6 +69,7 @@ pub fn citation_map(has_refs: &[bool]) -> Vec<(usize, usize)> {
 }
 
 /// `_embed_citations`: append " [n] [m]..." when there are citations, else return the summary.
+#[must_use]
 pub fn embed_citations(summary: &str, numbers: &[usize]) -> String {
     if numbers.is_empty() {
         return summary.to_string();
@@ -99,6 +102,7 @@ impl SummaryModel for FixedModel {
 }
 
 /// Python: `". ".join(input_text.split(".")[:3]) + "."`
+#[must_use]
 pub fn fallback_summary(input_text: &str) -> String {
     let parts: Vec<&str> = input_text.split('.').take(3).collect();
     format!("{}.", parts.join(". "))
@@ -158,7 +162,7 @@ mod tests {
             citation_map(&[false, true, true, false, true]),
             vec![(1, 1), (2, 2), (3, 4)]
         );
-        assert!(citation_map(&[false]).is_empty());
+        assert_eq!(citation_map(&[false]), [] as [(usize, usize); 0]);
     }
 
     #[test]

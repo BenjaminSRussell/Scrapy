@@ -12,9 +12,14 @@ the last hyphen segment (``scrapy-ingestor-123`` -> ``scrapy-ingestor``).
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 from typing import Any
+
+from src.utils import rust_consumer_client_id
+
+logger = logging.getLogger(__name__)
 
 ROLES = ("ingest", "dq", "replay")
 
@@ -91,6 +96,22 @@ def group_for_role(
 
 
 def client_id_for_group(group_id: str, instance: str | None = None) -> str:
+    """``client.id`` for ``group_id``. Rust port when UTILS_RUST_CONSUMER_CLIENT_ID is on (default off)."""
+    if rust_consumer_client_id.enabled() and isinstance(group_id, str):
+        suffix = str(os.getpid()) if instance is None else instance
+        if isinstance(suffix, str):
+            try:
+                out = rust_consumer_client_id.client_id(group_id, suffix)
+            except RuntimeError as exc:
+                logger.warning("[CONSUMER_GROUPS] Rust client_id unavailable, using Python: %s", exc)
+            else:
+                if out.get("ok"):
+                    return str(out["value"])
+                raise SharedConsumerGroupError(str(out.get("error")))
+    return _client_id_for_group_py(group_id, instance)
+
+
+def _client_id_for_group_py(group_id: str, instance: str | None = None) -> str:
     """``client.id`` whose lag ``group`` label equals ``group_id``.
 
     The suffix is one hyphen-free segment (the process id by default). A hyphen

@@ -1,0 +1,15 @@
+[package]
+name = "stage4_entity_config"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of config_from_mapping and its validation in src/stage4/entity_config.py (#483). YAML loading stays in Python."
+
+[dependencies]
+serde_json = { version = "1.0", features = ["preserve_order"] }
+
+[[bin]]
+name = "stage4_entity_config"
+path = "src/bin/stage4_entity_config.rs"
+
+[workspace]

@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 from typing import Any, TypeGuard
 
+from src.common import rust_handoff_contracts
+
 # Bump only when the fields below change in a way Stage 4 cannot read.
 SCHEMA_VERSION = 1
 
@@ -78,6 +80,19 @@ def serialize_handoff(source_url: str, source_url_hash: str, chunks: list[dict[s
 
 def validate_handoff(payload: Any) -> dict[str, Any]:
     """Return a copy of a valid handoff. Check ``schema_version`` first."""
+    if rust_handoff_contracts.chunk_enabled():
+        try:
+            resp = rust_handoff_contracts.call("validate", {"payload": payload})
+        except RuntimeError:
+            resp = None  # Rust unavailable: fall through to the Python validator
+        if resp is not None:
+            if not resp["ok"]:
+                raise ChunkHandoffError(resp["error"])
+            return resp["value"]
+    return _validate_handoff_py(payload)
+
+
+def _validate_handoff_py(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ChunkHandoffError("handoff must be a JSON object")
     _require_version(payload.get("schema_version"))

@@ -107,7 +107,7 @@ fn cargo_emits_reject_fixture() {
 #[test]
 fn incompatible_field_fails() {
     let rows = lines("incompatible.jsonl");
-    assert!(!rows.is_empty());
+    assert_ne!(rows, [] as [std::string::String; 0]);
     for line in rows {
         let parsed = serde_json::from_str::<RustmapperJsonlRecord>(&line);
         assert!(parsed.is_err(), "incompatible field was accepted: {line}");

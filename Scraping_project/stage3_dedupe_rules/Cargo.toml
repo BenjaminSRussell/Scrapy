@@ -1,0 +1,15 @@
+[package]
+name = "stage3_dedupe_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the branch table of Stage 3 _deduplicate_documents (src/stage3/stage3_worker.py): keep and mark-seen."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage3_dedupe_rules"
+path = "src/bin/stage3_dedupe_rules.rs"
+
+[workspace]

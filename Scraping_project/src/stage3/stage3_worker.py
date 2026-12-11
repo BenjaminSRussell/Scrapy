@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 
 from datasketch import MinHash, MinHashLSH
 
@@ -14,7 +14,7 @@ from src.core.constants import (
 )
 from src.core.contracts import STAGE2_STAGE3, record_rejects, split_valid
 from src.otel_tracing import ensure_crawl_job_id, init_tracing, start_span
-from src.stage3 import rust_lsh, rust_minhash
+from src.stage3 import rust_dedupe_rules, rust_lsh, rust_minhash, rust_quality_select
 from src.stage3.quantized_model import (
     VARIANT_FULL,
     VARIANT_QUANTIZED,
@@ -158,6 +158,36 @@ def _fingerprint_redis_client() -> Any:
     return client
 
 
+class FingerprintRedis(Protocol):
+    """The Redis calls the fingerprint hash needs. The real client satisfies it; tests pass a dict-backed fake."""
+
+    def hgetall(self, name: str) -> Any: ...
+
+    def hset(self, name: str, mapping: dict[str, str]) -> Any: ...
+
+
+def _dedupe_step_py(has_text: bool, seen: bool, similar: bool | None, added: bool | None) -> tuple[bool, bool]:
+    """Branch table of the dedup loop: ``(keep, mark_seen)``.
+
+    No text: skipped silently, not marked. Already seen in this batch: skipped, not re-marked. Near match: skipped
+    and marked. Otherwise the store's add decides: a refused add (duplicate key) is a skip; accepted is kept.
+    """
+    if not has_text:
+        return False, False
+    if seen:
+        return False, False
+    if similar:
+        return False, True
+    return bool(added), True
+
+
+def dedupe_step(has_text: bool, seen: bool, similar: bool | None, added: bool | None) -> tuple[bool, bool]:
+    """Dedup branch table (Rust behind STAGE3_RUST_DEDUPE_RULES, default off)."""
+    if rust_dedupe_rules.enabled():
+        return rust_dedupe_rules.dedupe_step(has_text, seen, similar, added)
+    return _dedupe_step_py(has_text, seen, similar, added)
+
+
 class FingerprintStore:
     """MinHash LSH plus an optional Redis hash (#222).
 
@@ -166,7 +196,7 @@ class FingerprintStore:
     new process.
     """
 
-    def __init__(self, threshold: float, redis_client: Any = None) -> None:
+    def __init__(self, threshold: float, redis_client: FingerprintRedis | None = None) -> None:
         self._threshold = threshold
         # STAGE3_RUST_LSH=1 keeps the index in Rust (default off). Any Rust failure
         # rebuilds the datasketch index from self._hashes and carries on.
@@ -312,7 +342,7 @@ class Stage3Worker:
         written = 0
         logger.info(f"Stage 3 Worker starting with {self.max_concurrent} concurrent workers")
 
-        all_docs = self.delta.read("stage2_page_analysis")
+        all_docs = read_stage2_rows(self.delta)
 
         if not all_docs:
             logger.warning("No documents found in stage2_page_analysis")
@@ -416,24 +446,27 @@ class Stage3Worker:
         for doc in documents:
             url_hash = doc.get("url_hash")
             text = doc.get("text_content", "")
+            has_text = bool(text)
+            seen = url_hash in seen_similar
 
-            if not text:
-                continue
-            if url_hash in seen_similar:
-                skipped += 1
-                continue
+            similar: bool | None = None
+            added: bool | None = None
+            if has_text and not seen:
+                minhash = _minhash_for_text(text)
+                # First copy wins. The store already holds fingerprints from earlier
+                # batches and, when Redis is up, from previous processes (#222).
+                similar = store.is_similar(minhash)
+                if not similar:
+                    added = store.add(url_hash, minhash)
 
-            minhash = _minhash_for_text(text)
-            # First copy wins. The store already holds fingerprints from earlier
-            # batches and, when Redis is up, from previous processes (#222).
-            if store.is_similar(minhash) or not store.add(url_hash, minhash):
-                logger.debug(f"Skipping duplicate: {doc.get('url', '')[:80]}")
+            keep, mark = dedupe_step(has_text, seen, similar, added)
+            if mark:
                 seen_similar.add(url_hash)
+            if keep:
+                unique_docs.append(doc)
+            elif has_text:
+                logger.debug(f"Skipping duplicate: {doc.get('url', '')[:80]}")
                 skipped += 1
-                continue
-
-            seen_similar.add(url_hash)
-            unique_docs.append(doc)
 
         _note_deduplicated(skipped)
         logger.info(f"Deduplication: {len(unique_docs)} unique out of {len(documents)}")
@@ -505,10 +538,29 @@ class Stage3Worker:
 
         return facts if facts else [s.strip() for s in sentences[:3] if s.strip()]
 
-def select_quality_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Stage 2 rows Stage 3 will summarize.
+STAGE2_TABLE = "stage2_page_analysis"
 
-    A missing ``is_low_quality`` counts as low quality, so legacy rows from
+
+class Stage2Reader(Protocol):
+    """The Delta read the worker needs. ``get_delta()`` satisfies it; tests pass a fake."""
+
+    def read(self, table: str) -> list[dict[str, Any]]: ...
+
+
+def read_stage2_rows(reader: Stage2Reader) -> list[dict[str, Any]]:
+    return reader.read(STAGE2_TABLE)
+
+
+def select_quality_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Stage 2 rows Stage 3 will summarize (Rust keep rule behind STAGE3_RUST_QUALITY_SELECT, default off)."""
+    if not rust_quality_select.enabled():
+        return select_quality_documents_py(documents)
+    flags = rust_quality_select.keep_flags([rust_quality_select.quality_row(doc) for doc in documents])
+    return [doc for doc, keep in zip(documents, flags, strict=True) if keep]
+
+
+def select_quality_documents_py(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Original body. A missing ``is_low_quality`` counts as low quality, so legacy rows from
     before that flag are not summarized. Massive docs are Stage 4's input.
     """
     return [

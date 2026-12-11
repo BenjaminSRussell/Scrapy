@@ -1,0 +1,15 @@
+[package]
+name = "stage2_queue_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the branch table of plan_queue_updates (src/stage2/stage2_worker.py): skip, complete, fail, retry."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage2_queue_rules"
+path = "src/bin/stage2_queue_rules.rs"
+
+[workspace]

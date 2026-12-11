@@ -17,6 +17,8 @@ from enum import Enum
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
+from src.stage1 import rust_dedup_keys
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,13 +29,33 @@ class DiscoveryDedupMode(str, Enum):
     MUTEX = "mutex"
 
 
+def _rust(op: str, args: dict[str, Any]) -> Any:
+    """Rust answer when STAGE1_RUST_DEDUP_KEYS is on. Raises ValueError on a Rust error,
+    returns the sentinel None when Rust is off or unavailable (the caller uses Python)."""
+    if not rust_dedup_keys.enabled():
+        return None
+    try:
+        resp = rust_dedup_keys.call(op, args)
+    except RuntimeError:
+        return None
+    if not resp["ok"]:
+        raise ValueError(resp["error"])
+    return resp["value"]
+
+
 def url_hash(url: str) -> str:
     """Stable short hash used in Redis claim keys (matches SeedManager default)."""
+    rust = _rust("url_hash", {"url": url})
+    if rust is not None:
+        return rust
     return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
 
 
 def site_key(url_or_host: str) -> str:
     """Normalize a URL or bare host into a site identifier."""
+    rust = _rust("site_key", {"url_or_host": url_or_host})
+    if rust is not None:
+        return rust
     parsed = urlparse(url_or_host if "://" in url_or_host else f"https://{url_or_host}")
     host = (parsed.netloc or parsed.path or url_or_host).lower().strip()
     if host.startswith("www."):
@@ -43,6 +65,9 @@ def site_key(url_or_host: str) -> str:
 
 def seen_claim_key(site: str, hashed: str, job_id: str | None = None) -> str:
     """Build Redis key ``seen:{site}:{url_hash}`` (optionally job-scoped)."""
+    rust = _rust("seen_claim_key", {"site": site, "hashed": hashed, "job_id": job_id})
+    if rust is not None:
+        return rust
     site_norm = site_key(site)
     if job_id:
         return f"seen:{job_id}:{site_norm}:{hashed}"
@@ -51,6 +76,9 @@ def seen_claim_key(site: str, hashed: str, job_id: str | None = None) -> str:
 
 def mutex_key(site: str, job_id: str) -> str:
     """Build per-job discovery mutex key."""
+    rust = _rust("mutex_key", {"site": site, "job_id": job_id})
+    if rust is not None:
+        return rust
     return f"discovery_mutex:{job_id}:{site_key(site)}"
 
 

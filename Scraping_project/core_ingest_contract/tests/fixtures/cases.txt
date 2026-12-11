@@ -1,0 +1,18 @@
+{"args":{"record":{}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url","scraped_at_utc","spider_name"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":"u"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":[]}
+{"args":{"record":{"extra":5,"scraped_at_utc":"t","spider_name":"s","title":"","url":"u"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":[]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":""}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":"   "}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":null,"spider_name":"s","url":"u"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["scraped_at_utc"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":1}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":["u"]}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":true}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":"\u00a0"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":"\u001c"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":"\tu\n"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":[]}
+{"args":{"record":{"scraped_at_utc":"t","url":"u"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["spider_name"]}
+{"args":{"record":{"spider_name":"s","url":"u"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["scraped_at_utc"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"","spider_name":"  ","url":{}}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url","scraped_at_utc","spider_name"]}
+{"args":{"record":{"scraped_at_utc":"t","spider_name":"s","url":0.0}},"op":"missing_fields"}	{"error":null,"ok":true,"value":["url"]}
+{"args":{"record":{"scraped_at_utc":"2026-01-01T00:00:00","spider_name":"Scout","url":"http://x"}},"op":"missing_fields"}	{"error":null,"ok":true,"value":[]}

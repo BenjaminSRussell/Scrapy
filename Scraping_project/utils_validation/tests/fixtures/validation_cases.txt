@@ -1,0 +1,155 @@
+{"args":{"max_length":null,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":0,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":5,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":7,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":100,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":-3,"text":""},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":0,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":5,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":7,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":100,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":-3,"text":"   "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"Hello World"}
+{"args":{"max_length":0,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"H"}
+{"args":{"max_length":5,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"Hello"}
+{"args":{"max_length":7,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"Hello W"}
+{"args":{"max_length":100,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"Hello World"}
+{"args":{"max_length":-3,"text":"  Hello   World  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":0,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"max_length":5,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":7,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":100,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":-3,"text":"a\tb\nc"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":0,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"max_length":5,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":7,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":100,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":-3,"text":"a\u00a0\u00a0b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":0,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"max_length":5,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":7,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":100,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b"}
+{"args":{"max_length":-3,"text":"a\u2028b"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"max_length":0,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x"}
+{"args":{"max_length":5,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"max_length":7,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"max_length":100,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x y"}
+{"args":{"max_length":-3,"text":"x\u001cy"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"hi"}
+{"args":{"max_length":0,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"h"}
+{"args":{"max_length":5,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"hi"}
+{"args":{"max_length":7,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"hi"}
+{"args":{"max_length":100,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"hi"}
+{"args":{"max_length":-3,"text":"\u3000hi\u3000"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"caf\u00e9 na\u00efve"}
+{"args":{"max_length":0,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"c"}
+{"args":{"max_length":5,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"caf\u00e9"}
+{"args":{"max_length":7,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"caf\u00e9 na"}
+{"args":{"max_length":100,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"caf\u00e9 na\u00efve"}
+{"args":{"max_length":-3,"text":"caf\u00e9  na\u00efve"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u5317\u4eac \u65e5\u672c"}
+{"args":{"max_length":0,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u5317"}
+{"args":{"max_length":5,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u5317\u4eac \u65e5\u672c"}
+{"args":{"max_length":7,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u5317\u4eac \u65e5\u672c"}
+{"args":{"max_length":100,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u5317\u4eac \u65e5\u672c"}
+{"args":{"max_length":-3,"text":"\u5317\u4eac  \u65e5\u672c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c d"}
+{"args":{"max_length":0,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"max_length":5,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":7,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c d"}
+{"args":{"max_length":100,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c d"}
+{"args":{"max_length":-3,"text":"a\u000bb\fc\rd"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"longer text here with words"}
+{"args":{"max_length":0,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"l"}
+{"args":{"max_length":5,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"longe"}
+{"args":{"max_length":7,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"longer"}
+{"args":{"max_length":100,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"longer text here with words"}
+{"args":{"max_length":-3,"text":"longer text here with words"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"trail"}
+{"args":{"max_length":0,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"t"}
+{"args":{"max_length":5,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"trail"}
+{"args":{"max_length":7,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"trail"}
+{"args":{"max_length":100,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"trail"}
+{"args":{"max_length":-3,"text":"trail  "},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"max_length":0,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"x"}
+{"args":{"max_length":5,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"xxxxx"}
+{"args":{"max_length":7,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"xxxxxxx"}
+{"args":{"max_length":100,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"args":{"max_length":-3,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":0,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":5,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":7,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":100,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":-3,"text":null},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":0,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":5,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":7,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":100,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":-3,"text":5},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u200bzero"}
+{"args":{"max_length":0,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u200b"}
+{"args":{"max_length":5,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u200bzero"}
+{"args":{"max_length":7,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u200bzero"}
+{"args":{"max_length":100,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"\u200bzero"}
+{"args":{"max_length":-3,"text":"\u200bzero"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":null,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":0,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"max_length":1,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a"}
+{"args":{"max_length":5,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":7,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":100,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":"a b c"}
+{"args":{"max_length":-3,"text":"a\u001fb c"},"op":"sanitize_text"}	{"error":null,"ok":true,"value":""}
+{"args":{"filename":""},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"."},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":".."},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"a"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"a.txt"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"a-b_c.d"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"a/b"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"a\\b"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"x..y"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"a b"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"abc\n"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"\n"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"a\n\n"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"\u00e9.txt"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"file.tar.gz"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"-"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"_"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"..."},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"a\u0000"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"name\t"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"\u00fc"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":null},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":5},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":".hidden"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}
+{"args":{"filename":"a\n."},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":false}
+{"args":{"filename":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"},"op":"is_safe_filename"}	{"error":null,"ok":true,"value":true}

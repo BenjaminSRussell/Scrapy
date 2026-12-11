@@ -1,0 +1,15 @@
+[package]
+name = "utils_org_id"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of resolve_org_id in src/utils/org_catalog.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_org_id"
+path = "src/bin/utils_org_id.rs"
+
+[workspace]

@@ -1,0 +1,15 @@
+[package]
+name = "utils_kafka_consumer_lag"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of records_lag in src/utils/kafka_consumer_lag.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_kafka_consumer_lag"
+path = "src/bin/utils_kafka_consumer_lag.rs"
+
+[workspace]

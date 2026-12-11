@@ -25,6 +25,7 @@ from pydantic import (
 )
 
 from src.core.crawl_profile import PROFILE_ID_RE, PROFILE_ID_RULE, CrawlProfileQuotas
+from src.utils import rust_validation
 from src.utils.kafka_consumer_groups import require_distinct_groups
 
 logger = logging.getLogger(__name__)
@@ -119,6 +120,16 @@ def is_uconn_domain(url: str) -> bool:
 
 
 def sanitize_text(text: str, max_length: Optional[int] = None) -> str:
+    """Sanitize text input. Rust port when UTILS_RUST_VALIDATION is on (default off); see _sanitize_text_py."""
+    if rust_validation.enabled():
+        try:
+            return rust_validation.sanitize_text(text, max_length)
+        except RuntimeError as exc:
+            logger.warning("[VALIDATION] Rust sanitize_text unavailable, using Python: %s", exc)
+    return _sanitize_text_py(text, max_length)
+
+
+def _sanitize_text_py(text: str, max_length: Optional[int] = None) -> str:
     """
     Sanitize text input.
 
@@ -172,6 +183,16 @@ def validate_stage_data(data: dict, required_fields: list) -> bool:
 
 
 def is_safe_filename(filename: str) -> bool:
+    """Check if filename is safe. Rust port when UTILS_RUST_VALIDATION is on (default off); see _is_safe_filename_py."""
+    if rust_validation.enabled():
+        try:
+            return rust_validation.is_safe_filename(filename)
+        except RuntimeError as exc:
+            logger.warning("[VALIDATION] Rust is_safe_filename unavailable, using Python: %s", exc)
+    return _is_safe_filename_py(filename)
+
+
+def _is_safe_filename_py(filename: str) -> bool:
     """
     Check if filename is safe (no path traversal, etc).
 

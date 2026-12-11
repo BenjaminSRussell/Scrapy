@@ -1,0 +1,453 @@
+{"args":{"stat":"1 (python) S 0 1 1 0 -1 4194560"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"1 (python) S 0 1 1 0 -1 4194560"},"op":"ppid"}	{"error":null,"ok":true,"value":0}
+{"args":{"stat":"1 (python) Z 0 1 1"},"op":"state"}	{"error":null,"ok":true,"value":"Z"}
+{"args":{"stat":"1 (python) Z 0 1 1"},"op":"ppid"}	{"error":null,"ok":true,"value":0}
+{"args":{"stat":"42 (a (b) c) R 7 42 42"},"op":"state"}	{"error":null,"ok":true,"value":"R"}
+{"args":{"stat":"42 (a (b) c) R 7 42 42"},"op":"ppid"}	{"error":null,"ok":true,"value":7}
+{"args":{"stat":"42 (x)  X   9"},"op":"state"}	{"error":null,"ok":true,"value":"X"}
+{"args":{"stat":"42 (x)  X   9"},"op":"ppid"}	{"error":null,"ok":true,"value":9}
+{"args":{"stat":"1 (sh) D"},"op":"state"}	{"error":null,"ok":true,"value":"D"}
+{"args":{"stat":"1 (sh) D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5 (name with spaces) S -3 5"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"5 (name with spaces) S -3 5"},"op":"ppid"}	{"error":null,"ok":true,"value":-3}
+{"args":{"stat":"7 (only) S"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"7 (only) S"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8 (none)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8 (none)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9 (no paren"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9 (no paren"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"10 (bad) S notnum"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"10 (bad) S notnum"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"11 (plus) S +12 0"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"11 (plus) S +12 0"},"op":"ppid"}	{"error":null,"ok":true,"value":12}
+{"args":{"stat":"12 (neg) T -1 0"},"op":"state"}	{"error":null,"ok":true,"value":"T"}
+{"args":{"stat":"12 (neg) T -1 0"},"op":"ppid"}	{"error":null,"ok":true,"value":-1}
+{"args":{"stat":"13 () S 0"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"13 () S 0"},"op":"ppid"}	{"error":null,"ok":true,"value":0}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(x) S 4"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"(x) S 4"},"op":"ppid"}	{"error":null,"ok":true,"value":4}
+{"args":{"stat":"14 (t) S  15  "},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"14 (t) S  15  "},"op":"ppid"}	{"error":null,"ok":true,"value":15}
+{"args":{"stat":"15 (ws)\tS\t16"},"op":"state"}	{"error":null,"ok":true,"value":"S"}
+{"args":{"stat":"15 (ws)\tS\t16"},"op":"ppid"}	{"error":null,"ok":true,"value":16}
+{"args":{"stat":"344+"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"344+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"99202-T +4"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"99202-T +4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D+70\t6)R4667)-+-Z"},"op":"state"}	{"error":null,"ok":true,"value":"-+-Z"}
+{"args":{"stat":"D+70\t6)R4667)-+-Z"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z8)4+8-9+8+1\t+3-3T53"},"op":"state"}	{"error":null,"ok":true,"value":"4+8-9+8+1"}
+{"args":{"stat":"Z8)4+8-9+8+1\t+3-3T53"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(3\tX0)\t"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(3\tX0)\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")\t252X\tZ\t++50 Z )-42"},"op":"state"}	{"error":null,"ok":true,"value":"-42"}
+{"args":{"stat":")\t252X\tZ\t++50 Z )-42"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"TD7T+\t 2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"TD7T+\t 2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t2)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t2)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"44-)3Z1S-"},"op":"state"}	{"error":null,"ok":true,"value":"3Z1S-"}
+{"args":{"stat":"44-)3Z1S-"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5 DD41++54D1+)4-56D8X "},"op":"state"}	{"error":null,"ok":true,"value":"4-56D8X"}
+{"args":{"stat":"5 DD41++54D1+)4-56D8X "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T(0-8(R4+)ST11 51+37\t"},"op":"state"}	{"error":null,"ok":true,"value":"ST11"}
+{"args":{"stat":"T(0-8(R4+)ST11 51+37\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DX8Z)Z)5)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DX8Z)Z)5)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1Z70-2-6T40RX(7( 53X"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1Z70-2-6T40RX(7( 53X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1\t(88  8 2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1\t(88  8 2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")1124 +32"},"op":"state"}	{"error":null,"ok":true,"value":"1124"}
+{"args":{"stat":")1124 +32"},"op":"ppid"}	{"error":null,"ok":true,"value":32}
+{"args":{"stat":"S3R2)T+RD -S9\tZ333(9"},"op":"state"}	{"error":null,"ok":true,"value":"T+RD"}
+{"args":{"stat":"S3R2)T+RD -S9\tZ333(9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+491R"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+491R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" ZT3Z7)1DS200D673 7 "},"op":"state"}	{"error":null,"ok":true,"value":"1DS200D673"}
+{"args":{"stat":" ZT3Z7)1DS200D673 7 "},"op":"ppid"}	{"error":null,"ok":true,"value":7}
+{"args":{"stat":"0-SDXR8+D(87R6"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"0-SDXR8+D(87R6"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1ZR R(3R"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1ZR R(3R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"37"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"37"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"++) D"},"op":"state"}	{"error":null,"ok":true,"value":"D"}
+{"args":{"stat":"++) D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8252R-0TD74 -T337600Z17"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8252R-0TD74 -T337600Z17"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6Z1T6\t)+1+(S5+-X1X-R92"},"op":"state"}	{"error":null,"ok":true,"value":"+1+(S5+-X1X-R92"}
+{"args":{"stat":"6Z1T6\t)+1+(S5+-X1X-R92"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t-\t26+(-"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t-\t26+(-"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"64+1Z4"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"64+1Z4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4)3T- )1X-0)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4)3T- )1X-0)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"S4X++99(SDT D- Z)X6\t59"},"op":"state"}	{"error":null,"ok":true,"value":"X6"}
+{"args":{"stat":"S4X++99(SDT D- Z)X6\t59"},"op":"ppid"}	{"error":null,"ok":true,"value":59}
+{"args":{"stat":"9(\t6227"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9(\t6227"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"97255)2-9X"},"op":"state"}	{"error":null,"ok":true,"value":"2-9X"}
+{"args":{"stat":"97255)2-9X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tZD7)RD"},"op":"state"}	{"error":null,"ok":true,"value":"RD"}
+{"args":{"stat":"\tZD7)RD"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"2\t5)9"},"op":"state"}	{"error":null,"ok":true,"value":"9"}
+{"args":{"stat":"2\t5)9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9(4D"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9(4D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8ZT6X+ 82D)+"},"op":"state"}	{"error":null,"ok":true,"value":"+"}
+{"args":{"stat":"8ZT6X+ 82D)+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"22(3R6S0"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"22(3R6S0"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"S3+ 7DX8580T17545)T62"},"op":"state"}	{"error":null,"ok":true,"value":"T62"}
+{"args":{"stat":"S3+ 7DX8580T17545)T62"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+3R5)10 ))50X(R"},"op":"state"}	{"error":null,"ok":true,"value":"50X(R"}
+{"args":{"stat":"+3R5)10 ))50X(R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RD406T3T9"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RD406T3T9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+4(--R567XX0XZRX()T9R8X7"},"op":"state"}	{"error":null,"ok":true,"value":"T9R8X7"}
+{"args":{"stat":"+4(--R567XX0XZRX()T9R8X7"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"734R(D-1"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"734R(D-1"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(-+T+X66-6"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(-+T+X66-6"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DRR+364X+3314ZTR467)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DRR+364X+3314ZTR467)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(1(75)SSD9 5\tX"},"op":"state"}	{"error":null,"ok":true,"value":"SSD9"}
+{"args":{"stat":"(1(75)SSD9 5\tX"},"op":"ppid"}	{"error":null,"ok":true,"value":5}
+{"args":{"stat":"Z\t5\t4 \t4XT"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z\t5\t4 \t4XT"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"724S DS7ZTS\t6D8+S6\t7 )9D"},"op":"state"}	{"error":null,"ok":true,"value":"9D"}
+{"args":{"stat":"724S DS7ZTS\t6D8+S6\t7 )9D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z18RS)0Z+)2"},"op":"state"}	{"error":null,"ok":true,"value":"2"}
+{"args":{"stat":"Z18RS)0Z+)2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1S-T43ZR7(DDS5672"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1S-T43ZR7(DDS5672"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+02XZ9\t-67\t5S(Z)99D"},"op":"state"}	{"error":null,"ok":true,"value":"99D"}
+{"args":{"stat":"+02XZ9\t-67\t5S(Z)99D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" 584)9+75+66R 29+X-"},"op":"state"}	{"error":null,"ok":true,"value":"9+75+66R"}
+{"args":{"stat":" 584)9+75+66R 29+X-"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DD\t1S3"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DD\t1S3"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"57T\tT2 5-T6611 6T+-22\tZ5"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"57T\tT2 5-T6611 6T+-22\tZ5"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7ST1S(54\tT45S2(R6(85)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7ST1S(54\tT45S2(R6(85)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DS0)0647-8"},"op":"state"}	{"error":null,"ok":true,"value":"0647-8"}
+{"args":{"stat":"DS0)0647-8"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":") (ZR3ZDD53"},"op":"state"}	{"error":null,"ok":true,"value":"(ZR3ZDD53"}
+{"args":{"stat":") (ZR3ZDD53"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" \t+1S29R9+\t2Z\t9\t4"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" \t+1S29R9+\t2Z\t9\t4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-D3R+9)+)+Z8"},"op":"state"}	{"error":null,"ok":true,"value":"+Z8"}
+{"args":{"stat":"-D3R+9)+)+Z8"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"S+\t58\t40678+9"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"S+\t58\t40678+9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DT1Z9\t)8+6 "},"op":"state"}	{"error":null,"ok":true,"value":"8+6"}
+{"args":{"stat":"DT1Z9\t)8+6 "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"2(4XS6"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"2(4XS6"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X 9+T2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X 9+T2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SR2Z36\t40\t2 TZ"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SR2Z36\t40\t2 TZ"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SR+X7"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SR+X7"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RZX1+)2-  1-SS"},"op":"state"}	{"error":null,"ok":true,"value":"2-"}
+{"args":{"stat":"RZX1+)2-  1-SS"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-)6-5 "},"op":"state"}	{"error":null,"ok":true,"value":"6-5"}
+{"args":{"stat":"-)6-5 "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" 48300ZX"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" 48300ZX"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+37-6R"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+37-6R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"--5TD("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"--5TD("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")19T"},"op":"state"}	{"error":null,"ok":true,"value":"19T"}
+{"args":{"stat":")19T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RX47"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RX47"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7Z3X"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7Z3X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"66)93R963 0904ZT+-R(9\t8("},"op":"state"}	{"error":null,"ok":true,"value":"93R963"}
+{"args":{"stat":"66)93R963 0904ZT+-R(9\t8("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T171\t\t79814Z R"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T171\t\t79814Z R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X2-D+"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X2-D+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t+5"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t+5"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"()-1 1XD306S65"},"op":"state"}	{"error":null,"ok":true,"value":"-1"}
+{"args":{"stat":"()-1 1XD306S65"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tS0DD9( -"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tS0DD9( -"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(1\tR659S3+X)RT\t213S"},"op":"state"}	{"error":null,"ok":true,"value":"RT"}
+{"args":{"stat":"(1\tR659S3+X)RT\t213S"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t85 8RSX6S (Z0S0R(T4-S08"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t85 8RSX6S (Z0S0R(T4-S08"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D)X\tX81)D"},"op":"state"}	{"error":null,"ok":true,"value":"D"}
+{"args":{"stat":"D)X\tX81)D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(5(7D10D"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(5(7D10D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D34 93"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D34 93"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tZ39 6)R\t"},"op":"state"}	{"error":null,"ok":true,"value":"R"}
+{"args":{"stat":"\tZ39 6)R\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"068)3\tX68RX"},"op":"state"}	{"error":null,"ok":true,"value":"3"}
+{"args":{"stat":"068)3\tX68RX"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"70)R-7)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"70)R-7)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+\t8850TXX"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+\t8850TXX"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")4(3"},"op":"state"}	{"error":null,"ok":true,"value":"4(3"}
+{"args":{"stat":")4(3"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"955 "},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"955 "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3926Z0\t6T9DR8D-6SX"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3926Z0\t6T9DR8D-6SX"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"TRRD25T 62R\tS0-4("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"TRRD25T 62R\tS0-4("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z825825X7 61098"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z825825X7 61098"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T65X(+867T"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T65X(+867T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"XZ(1-91R (5448T"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"XZ(1-91R (5448T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")58-3T+-0+R(-9 X401R9Z4"},"op":"state"}	{"error":null,"ok":true,"value":"58-3T+-0+R(-9"}
+{"args":{"stat":")58-3T+-0+R(-9 X401R9Z4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+3 21"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+3 21"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5Z-4+-4X-3\t\t("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5Z-4+-4X-3\t\t("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"64 (Z9T5049ZD065S"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"64 (Z9T5049ZD065S"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4)-69D+692206D"},"op":"state"}	{"error":null,"ok":true,"value":"-69D+692206D"}
+{"args":{"stat":"4)-69D+692206D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"D("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4939X\t(-Z\t-)(9)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4939X\t(-Z\t-)(9)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-4S59\t"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-4S59\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t0T19(5R6T\t"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t0T19(5R6T\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-6R8  072"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-6R8  072"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T505- +594("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"T505- +594("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4299+1X827TXZRD1+57014-("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"4299+1X827TXZRD1+57014-("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-40X8+DS4(Z38S37-39"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-40X8+DS4(Z38S37-39"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t8RT 4R2Z410"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9\t8RT 4R2Z410"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RX6\t-7\t7SR-9"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RX6\t-7\t7SR-9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")\t+X77ZTD247+"},"op":"state"}	{"error":null,"ok":true,"value":"+X77ZTD247+"}
+{"args":{"stat":")\t+X77ZTD247+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(DR"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(DR"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+88R584+Z)D7XS)93T82- )"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+88R584+Z)D7XS)93T82- )"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X4D74  XD+  Z(56Z"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X4D74  XD+  Z(56Z"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RXZ393 4-50Z1X4D1 85Z"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"RXZ393 4-50Z1X4D1 85Z"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3+7-S 387Z7++57"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3+7-S 387Z7++57"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8 Z13  2)(16+208Z8))S+6("},"op":"state"}	{"error":null,"ok":true,"value":"S+6("}
+{"args":{"stat":"8 Z13  2)(16+208Z8))S+6("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"27\t4SXSRT36XR0)X"},"op":"state"}	{"error":null,"ok":true,"value":"X"}
+{"args":{"stat":"27\t4SXSRT36XR0)X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DXS-\t4X7X"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DXS-\t4X7X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"S -743X7\t)ZRZST052 3"},"op":"state"}	{"error":null,"ok":true,"value":"ZRZST052"}
+{"args":{"stat":"S -743X7\t)ZRZST052 3"},"op":"ppid"}	{"error":null,"ok":true,"value":3}
+{"args":{"stat":" 93+ +)-+Z1ZR3R"},"op":"state"}	{"error":null,"ok":true,"value":"-+Z1ZR3R"}
+{"args":{"stat":" 93+ +)-+Z1ZR3R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X8-61D55X7301D"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X8-61D55X7301D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"R 91)D-) 2-6\tRS "},"op":"state"}	{"error":null,"ok":true,"value":"2-6"}
+{"args":{"stat":"R 91)D-) 2-6\tRS "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t-5163D0D3T(D08"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t-5163D0D3T(D08"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1X8)(3D516X62D34)4D-041"},"op":"state"}	{"error":null,"ok":true,"value":"4D-041"}
+{"args":{"stat":"1X8)(3D516X62D34)4D-041"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(41X0) 4Z 23(\t"},"op":"state"}	{"error":null,"ok":true,"value":"4Z"}
+{"args":{"stat":"(41X0) 4Z 23(\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6ST67-R+T+) R5(86"},"op":"state"}	{"error":null,"ok":true,"value":"R5(86"}
+{"args":{"stat":"6ST67-R+T+) R5(86"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6R81"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6R81"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X-- \t5 4T839(0"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X-- \t5 4T839(0"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DR) 5+(44"},"op":"state"}	{"error":null,"ok":true,"value":"5+(44"}
+{"args":{"stat":"DR) 5+(44"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t3)(228Z1(6Z"},"op":"state"}	{"error":null,"ok":true,"value":"(228Z1(6Z"}
+{"args":{"stat":"\t3)(228Z1(6Z"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DR\t8-88 (D45"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DR\t8-88 (D45"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3299\t+72X7ZZ095"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3299\t+72X7ZZ095"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"27+X2-D601TDR\tT0+19+20)-"},"op":"state"}	{"error":null,"ok":true,"value":"-"}
+{"args":{"stat":"27+X2-D601TDR\tT0+19+20)-"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"2XT6"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"2XT6"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1DTS576 R  \tZ"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"1DTS576 R  \tZ"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" "},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6567Z26X+S(S0X2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6567Z26X+S(S0X2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8XD991)X5"},"op":"state"}	{"error":null,"ok":true,"value":"X5"}
+{"args":{"stat":"8XD991)X5"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"  89R4+9\t-404)R\t"},"op":"state"}	{"error":null,"ok":true,"value":"R"}
+{"args":{"stat":"  89R4+9\t-404)R\t"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7++ 094 \t4X-)T2(9T(+"},"op":"state"}	{"error":null,"ok":true,"value":"T2(9T(+"}
+{"args":{"stat":"7++ 094 \t4X-)T2(9T(+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t135R0D044)3 -2-(\t3ZSZZ4"},"op":"state"}	{"error":null,"ok":true,"value":"3"}
+{"args":{"stat":"\t135R0D044)3 -2-(\t3ZSZZ4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(998SD)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(998SD)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")S0-D-88+"},"op":"state"}	{"error":null,"ok":true,"value":"S0-D-88+"}
+{"args":{"stat":")S0-D-88+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+41\t76+ R(4 ZRDD-T8"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+41\t76+ R(4 ZRDD-T8"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X20D2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X20D2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"08TSZ1D"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"08TSZ1D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"09"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"09"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-T+73 5TR0S14X7)\tTXX7S0"},"op":"state"}	{"error":null,"ok":true,"value":"TXX7S0"}
+{"args":{"stat":"-T+73 5TR0S14X7)\tTXX7S0"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9DD262(540(9X3ZZ)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"9DD262(540(9X3ZZ)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"++TX2+D"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"++TX2+D"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-D)S9\t(879829X()"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-D)S9\t(879829X()"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"90S"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"90S"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7\t-7(90-6 5S6DS71Z0"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"7\t-7(90-6 5S6DS71Z0"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"6\t2Z85D2RX1)7+T"},"op":"state"}	{"error":null,"ok":true,"value":"7+T"}
+{"args":{"stat":"6\t2Z85D2RX1)7+T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t-+S5051()XS864447S8"},"op":"state"}	{"error":null,"ok":true,"value":"XS864447S8"}
+{"args":{"stat":"\t-+S5051()XS864447S8"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(\tS87583TZZ3+842)+X"},"op":"state"}	{"error":null,"ok":true,"value":"+X"}
+{"args":{"stat":"(\tS87583TZZ3+842)+X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"14-T43-31329)RT6 -"},"op":"state"}	{"error":null,"ok":true,"value":"RT6"}
+{"args":{"stat":"14-T43-31329)RT6 -"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8192XT9"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8192XT9"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"63-9X\tD("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"63-9X\tD("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"21(1(\tZR\t-9\t-)(\t(7 T)R"},"op":"state"}	{"error":null,"ok":true,"value":"R"}
+{"args":{"stat":"21(1(\tZR\t-9\t-)(\t(7 T)R"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"--+9TS6 ))2-22D82)"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"--+9TS6 ))2-22D82)"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" 6T+RX9 +151"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":" 6T+RX9 +151"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3 ()D\t+65"},"op":"state"}	{"error":null,"ok":true,"value":"D"}
+{"args":{"stat":"3 ()D\t+65"},"op":"ppid"}	{"error":null,"ok":true,"value":65}
+{"args":{"stat":"062"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"062"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z+5\t73XRDS(T0 "},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z+5\t73XRDS(T0 "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X9Z0S-XZ144-X"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"X9Z0S-XZ144-X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5+X((R2D2R+-4-+0(+R-7 X"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"5+X((R2D2R+-4-+0(+R-7 X"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":")5\t1S2S94)TX"},"op":"state"}	{"error":null,"ok":true,"value":"TX"}
+{"args":{"stat":")5\t1S2S94)TX"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SXD36"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"SXD36"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"207\t(S)T"},"op":"state"}	{"error":null,"ok":true,"value":"T"}
+{"args":{"stat":"207\t(S)T"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"DX950)7)2\t-TZ2119("},"op":"state"}	{"error":null,"ok":true,"value":"2"}
+{"args":{"stat":"DX950)7)2\t-TZ2119("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8T6XR1+TZ8897"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"8T6XR1+TZ8897"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"162"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"162"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tT5+T6R 0"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\tT5+T6R 0"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"\t)R)77)-4"},"op":"state"}	{"error":null,"ok":true,"value":"-4"}
+{"args":{"stat":"\t)R)77)-4"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"-3(26-0257S)R(037"},"op":"state"}	{"error":null,"ok":true,"value":"R(037"}
+{"args":{"stat":"-3(26-0257S)R(037"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3+"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"3+"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":""},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"58(S\t2"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"58(S\t2"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+\t++420-Z4R 6(140DS97"},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"+\t++420-Z4R 6(140DS97"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(TD74S "},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(TD74S "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"(-)5(( "},"op":"state"}	{"error":null,"ok":true,"value":"5(("}
+{"args":{"stat":"(-)5(( "},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"61 (TD--56+)4(-X7"},"op":"state"}	{"error":null,"ok":true,"value":"4(-X7"}
+{"args":{"stat":"61 (TD--56+)4(-X7"},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z9-Z("},"op":"state"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"stat":"Z9-Z("},"op":"ppid"}	{"error":"invalid","ok":false,"value":null}
+{"args":{"value":""},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[]}
+{"args":{"value":" "},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[]}
+{"args":{"value":"a:1"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:1","a","1"]]}
+{"args":{"value":"a:1,b:2"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:1","a","1"],["b:2","b","2"]]}
+{"args":{"value":"  h:80  ,, x:"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["h:80","h","80"],["x:","x",""]]}
+{"args":{"value":"noport"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["noport","","noport"]]}
+{"args":{"value":":5"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[[":5","","5"]]}
+{"args":{"value":"a:b:9"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:b:9","a:b","9"]]}
+{"args":{"value":"[::1]:80"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["[::1]:80","[::1]","80"]]}
+{"args":{"value":" a:1 "},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:1","a","1"]]}
+{"args":{"value":"a: 1"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a: 1","a"," 1"]]}
+{"args":{"value":"h:"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["h:","h",""]]}
+{"args":{"value":"x.y:443 , z.w:8080,"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["x.y:443","x.y","443"],["z.w:8080","z.w","8080"]]}
+{"args":{"value":","},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[]}
+{"args":{"value":" , "},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[]}
+{"args":{"value":"a:1,a:1"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:1","a","1"],["a:1","a","1"]]}
+{"args":{"value":"a:b"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["a:b","a","b"]]}
+{"args":{"value":"::"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["::",":",""]]}
+{"args":{"value":"host:12:34"},"op":"tcp_deps"}	{"error":null,"ok":true,"value":[["host:12:34","host:12","34"]]}

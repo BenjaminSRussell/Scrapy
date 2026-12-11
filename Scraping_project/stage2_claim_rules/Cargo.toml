@@ -1,0 +1,15 @@
+[package]
+name = "stage2_claim_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the claim token choice in stage2_claim_key (src/stage2/stage2_worker.py)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage2_claim_rules"
+path = "src/bin/stage2_claim_rules.rs"
+
+[workspace]

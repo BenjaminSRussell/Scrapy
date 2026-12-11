@@ -1,0 +1,15 @@
+[package]
+name = "stage1_url_processor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the pure decisions in src/stage1/processors (see lib.rs)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "stage1_url_processor"
+path = "src/bin/stage1_url_processor.rs"
+
+[workspace]

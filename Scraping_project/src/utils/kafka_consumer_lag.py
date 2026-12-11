@@ -20,7 +20,12 @@ production can pass a real consumer. This module does not poll or commit.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+from src.utils import rust_kafka_consumer_lag
+
+logger = logging.getLogger(__name__)
 
 METRIC_NAME = "pipeline_kafka_consumer_lag"
 LABELS = ("topic", "partition", "group")
@@ -43,6 +48,17 @@ except Exception:  # prometheus_client missing or the series is already register
 
 
 def records_lag(log_end: int, committed: int | None, log_start: int = 0) -> int:
+    """Non-negative lag for one partition. Rust port when UTILS_RUST_KAFKA_CONSUMER_LAG is on (default off)."""
+    plain = all(v is None or (isinstance(v, int) and not isinstance(v, bool)) for v in (log_end, committed, log_start))
+    if plain and rust_kafka_consumer_lag.enabled():
+        try:
+            return rust_kafka_consumer_lag.records_lag(log_end, committed, log_start)
+        except RuntimeError as exc:
+            logger.warning("[KAFKA_LAG] Rust records_lag unavailable, using Python: %s", exc)
+    return _records_lag_py(log_end, committed, log_start)
+
+
+def _records_lag_py(log_end: int, committed: int | None, log_start: int = 0) -> int:
     """Non-negative lag for one partition.
 
     ``committed`` is the next offset the group will read, or a negative

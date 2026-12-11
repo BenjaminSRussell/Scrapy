@@ -43,7 +43,7 @@ def _no_env(monkeypatch):
 def test_shipped_example_loads_without_edits():
     assert EXAMPLE_PATH.is_file()
     cfg = load_entity_config(EXAMPLE_PATH)
-    raw = yaml.safe_load(EXAMPLE_PATH.read_text())["entity_summarization"]
+    raw = yaml.safe_load(EXAMPLE_PATH.read_text(encoding="utf-8"))["entity_summarization"]
     assert cfg.as_dict() == {**EntitySummarizationConfig().as_dict(), **raw}  # every example key honoured
 
 
@@ -163,5 +163,5 @@ def test_storage_writes_to_configured_table():
 def test_examples_use_the_loader():
     root = Path(__file__).resolve().parents[3]
     for rel in ("examples/stage4/entity_worker_example.py", "examples/entity_summarization_demo.py"):
-        text = (root / rel).read_text()
+        text = (root / rel).read_text(encoding="utf-8")
         assert "from_config(" in text, rel

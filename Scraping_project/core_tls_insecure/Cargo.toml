@@ -1,0 +1,15 @@
+[package]
+name = "core_tls_insecure"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the TLS insecure-flag decision in src/core/tls_policy.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "core_tls_insecure"
+path = "src/bin/core_tls_insecure.rs"
+
+[workspace]

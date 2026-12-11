@@ -19,6 +19,7 @@ from src.core.constants import TABLE_STAGE2_ERRORS
 from src.core.url_record_envelope import UrlRecordEnvelopeError, validate_url_record_envelope
 from src.stage1.middlewares.proxy_rotation_middleware import PROXY_FAILURE_STATUSES
 from src.core.contracts import STAGE1_STAGE2, STAGE2_STAGE3, STAGE2_STAGE4, record_rejects, split_valid, stamp
+from src.stage2 import rust_body_rules, rust_claim_rules, rust_jitter_rules, rust_queue_rules, rust_retry_rules, rust_split_rules
 from src.utils.delta import get_delta
 from src.utils.http_identity import EgressProxies, HttpPolicy, NoHealthyProxy
 from src.utils.robots_gate import RobotsGate
@@ -211,7 +212,22 @@ DEFAULT_STAGE4_PDF_MAX_BYTES = 50 * 1024 * 1024  # matches src/stage4/pdf_sandbo
 
 
 def _decode_body(body: bytes, charset: str | None) -> str:
-    """Bytes -> text: declared charset, else UTF-8, else cp1252 (never raises)."""
+    """Bytes -> text: declared charset, else UTF-8, else cp1252 (never raises).
+
+    Rust behind STAGE2_RUST_BODY_RULES (default off) for bytes with no charset or a utf-8 one. Other charsets
+    stay in Python, where the codec lookup decides.
+    """
+    if (
+        rust_body_rules.enabled()
+        and isinstance(body, bytes)
+        and (not charset or (isinstance(charset, str) and charset.lower() in {"utf-8", "utf8"}))
+    ):
+        return rust_body_rules.decode(body)
+    return _decode_body_py(body, charset)
+
+
+def _decode_body_py(body: bytes, charset: str | None) -> str:
+    """Python reference for _decode_body."""
     for encoding in (charset, "utf-8"):
         if not encoding:
             continue
@@ -235,12 +251,25 @@ def ensure_url_hash(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
-def split_stage2_results(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split a batch into (accepted analysis rows, quarantined error rows) (#331)."""
+def split_stage2_results_py(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split a batch into (accepted analysis rows, quarantined error rows) (#331). Python reference."""
     rows = [r for r in results if isinstance(r, dict)]
     accepted = [r for r in rows if not r.get("has_error")]
     quarantined = [r for r in rows if r.get("has_error")]
     return accepted, quarantined
+
+
+def split_stage2_results(results: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split a batch into (accepted analysis rows, quarantined error rows) (#331).
+
+    Rust behind STAGE2_RUST_SPLIT_RULES (default off): Python keeps the dict filter and the has_error truthiness,
+    Rust does the partition of the indices.
+    """
+    if not rust_split_rules.enabled():
+        return split_stage2_results_py(results)
+    rows = [r for r in results if isinstance(r, dict)]
+    accepted, quarantined = rust_split_rules.partition([bool(r.get("has_error")) for r in rows])
+    return [rows[i] for i in accepted], [rows[i] for i in quarantined]
 
 
 DEFAULT_STAGE2_MAX_RETRIES = 3
@@ -267,7 +296,7 @@ def _env_number(name: str, default: float, minimum: float, cast: Any = float) ->
         return cast(default)
 
 
-def _parse_retry_after(value: str | None) -> float | None:
+def _parse_retry_after_py(value: str | None) -> float | None:
     """Seconds from a numeric Retry-After header; HTTP-date forms are ignored."""
     if not value:
         return None
@@ -275,6 +304,44 @@ def _parse_retry_after(value: str | None) -> float | None:
         return max(0.0, float(value.strip()))
     except ValueError:
         return None
+
+
+def _parse_retry_after(value: str | None) -> float | None:
+    """Retry-After seconds (Rust behind STAGE2_RUST_RETRY_RULES, default off; declined inputs stay Python)."""
+    if rust_retry_rules.enabled() and (value is None or isinstance(value, str)):
+        handled, seconds = rust_retry_rules.parse_retry_after(value)
+        if handled:
+            return seconds
+    return _parse_retry_after_py(value)
+
+
+def _classify_error_py(exact: Any, text: str, soft_prefix: str) -> str:
+    """Message class for _is_terminal_error: terminal, soft (retry after backoff) or other."""
+    if exact in ("invalid_url", "robots_disallowed"):  # robots: a refusal, not a failure (#1629)
+        return "terminal"
+    if text.startswith("ssrf_blocked:"):
+        return "terminal"  # policy refusal (#682): retrying cannot make it safe
+    if text.startswith(soft_prefix):
+        return "soft"  # soft ban/captcha (#582): retry after backoff, up to max_retries
+    return "other"
+
+
+def _classify_error(exact: str | None, text: str, soft_prefix: str) -> str:
+    if rust_retry_rules.enabled():
+        return rust_retry_rules.classify_error(exact, text, soft_prefix)
+    return _classify_error_py(exact, text, soft_prefix)
+
+
+def _code_terminal_py(code: int) -> bool:
+    return 400 <= code < 500 and code not in (408, 429)
+
+
+def _code_terminal(code: int) -> bool:
+    if rust_retry_rules.enabled():
+        out = rust_retry_rules.code_terminal(code)
+        if out is not None:
+            return out
+    return _code_terminal_py(code)
 
 
 class TransientHTTPError(Exception):
@@ -304,14 +371,14 @@ def _accept_queue_envelope(row: dict[str, Any]) -> bool:
 
 def _is_terminal_error(row: dict[str, Any]) -> bool:
     """Errors that retrying cannot fix: bad URLs and 4xx other than 408/429."""
-    if row.get("error_message") in ("invalid_url", "robots_disallowed"):  # robots: a refusal, not a failure (#1629)
+    raw = row.get("error_message")
+    kind = _classify_error(raw if isinstance(raw, str) else None, str(raw or ""), SOFT_BAN_PREFIX)
+    if kind == "terminal":
         return True
-    if str(row.get("error_message") or "").startswith("ssrf_blocked:"):
-        return True  # policy refusal (#682): retrying cannot make it safe
-    if str(row.get("error_message") or "").startswith(SOFT_BAN_PREFIX):
-        return False  # soft ban/captcha (#582): retry after backoff, up to max_retries
+    if kind == "soft":
+        return False
     code = int(row.get("error_code") or 0)
-    return 400 <= code < 500 and code not in (408, 429)
+    return _code_terminal(code)
 
 
 def plan_queue_updates(
@@ -331,19 +398,44 @@ def plan_queue_updates(
     retrying: list[dict[str, Any]] = []
     for row in valid_results:
         url = row.get("url")
-        if not url:
+        has_error = bool(row.get("has_error"))
+        over = False
+        terminal: bool | None = None
+        if url and has_error:
+            attempts = prior_failures.get(url, 0) + 1
+            prior_failures[url] = attempts
+            row["_retry_count"] = attempts
+            over = attempts >= max_retries
+            # Lazy: _is_terminal_error can raise on a bad error_code, and the original never reached it at the limit.
+            terminal = None if over else _is_terminal_error(row)
+        step = _queue_step(bool(url), has_error, over, terminal)
+        if step == "skip":
             continue
-        if not row.get("has_error"):
+        if step == "complete":
             completed.append(url)
-            continue
-        attempts = prior_failures.get(url, 0) + 1
-        prior_failures[url] = attempts
-        row["_retry_count"] = attempts
-        if attempts >= max_retries or _is_terminal_error(row):
+        elif step == "fail":
             failed.append(url)
         else:
             retrying.append(row)
     return completed, failed, retrying
+
+
+def _queue_step_py(has_url: bool, has_error: bool, over_max: bool, terminal: bool | None) -> str:
+    """Branch table of plan_queue_updates: skip (no url), complete, fail (limit or terminal), retry."""
+    if not has_url:
+        return "skip"
+    if not has_error:
+        return "complete"
+    if over_max:
+        return "fail"
+    return "fail" if terminal else "retry"
+
+
+def _queue_step(has_url: bool, has_error: bool, over_max: bool, terminal: bool | None) -> str:
+    """Queue transition for one row (Rust behind STAGE2_RUST_QUEUE_RULES, default off)."""
+    if rust_queue_rules.enabled():
+        return rust_queue_rules.queue_step(has_url, has_error, over_max, terminal)
+    return _queue_step_py(has_url, has_error, over_max, terminal)
 
 
 # Not None. None means run_stage2_worker opened Redis and failed. REDIS_HOST
@@ -1596,19 +1688,43 @@ def stage2_claim_lease_seconds(config: Any = None) -> int:
     return int(raw)
 
 
-def jittered_idle_seconds(base: float, jitter: float) -> float:
-    """Uniform sleep in ``[base - jitter, base + jitter]``, never below 0."""
-    base = float(base)
-    jitter = float(jitter)
+def _jittered_idle_with_draw(base: float, jitter: float, draw: float) -> float:
+    """The jitter formula given the uniform ``draw`` in [0, 1) (shared with the Rust port)."""
     if jitter <= 0:
         return max(0.0, base)
-    return max(0.0, base - jitter + random.random() * (jitter * 2.0))
+    return max(0.0, base - jitter + draw * (jitter * 2.0))
+
+
+def jittered_idle_seconds(base: float, jitter: float) -> float:
+    """Uniform sleep in ``[base - jitter, base + jitter]``, never below 0.
+
+    Rust behind STAGE2_RUST_JITTER_RULES (default off). The draw is taken here, and only when the jitter is not
+    ``<= 0``, so the random stream is the same with the flag on or off.
+    """
+    base = float(base)
+    jitter = float(jitter)
+    draw = 0.0 if jitter <= 0 else random.random()
+    if rust_jitter_rules.enabled():
+        return rust_jitter_rules.jittered(base, jitter, draw)
+    return _jittered_idle_with_draw(base, jitter, draw)
+
+
+def _claim_token_py(url: str, url_hash: str | None = "") -> str:
+    return url_hash.strip() if isinstance(url_hash, str) and url_hash.strip() else url
+
+
+def _claim_token(url: str, url_hash: str | None = "") -> str:
+    """Stripped url_hash, else the URL (Rust behind STAGE2_RUST_CLAIM_RULES, default off; non-ASCII stays Python)."""
+    if rust_claim_rules.enabled() and isinstance(url, str) and (url_hash is None or isinstance(url_hash, str)):
+        token = rust_claim_rules.claim_token(url, url_hash)
+        if token is not None:
+            return token
+    return _claim_token_py(url, url_hash)
 
 
 def stage2_claim_key(url: str, url_hash: str = "") -> str:
     """Lease key for one pending URL. Not a seen-set and not ``cbstate:`` / ``cbfail:``."""
-    token = url_hash.strip() if isinstance(url_hash, str) and url_hash.strip() else url
-    return f"{STAGE2_CLAIM_PREFIX}{token}"
+    return f"{STAGE2_CLAIM_PREFIX}{_claim_token(url, url_hash)}"
 
 
 def _lease_claim(client: Any, key: str, owner: str, ttl: int) -> bool:

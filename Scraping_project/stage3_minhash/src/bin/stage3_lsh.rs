@@ -77,7 +77,7 @@ fn main() {
                 None => serde_json::json!({"error": "not open"}),
             },
         };
-        let _ = writeln!(out, "{}", reply);
+        let _ = writeln!(out, "{reply}");
         let _ = out.flush();
     }
 }

@@ -1,0 +1,15 @@
+[package]
+name = "utils_probe_parse"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of the /proc stat field parsing and HEALTHCHECK_TCP splitting in src/utils/probe.py."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_probe_parse"
+path = "src/bin/utils_probe_parse.rs"
+
+[workspace]

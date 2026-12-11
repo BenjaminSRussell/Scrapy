@@ -1,0 +1,15 @@
+[package]
+name = "utils_kafka_topic_name"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rust port of topic_name in src/utils/kafka_topics.py (configured name or default)."
+
+[dependencies]
+serde_json = "1.0"
+
+[[bin]]
+name = "utils_kafka_topic_name"
+path = "src/bin/utils_kafka_topic_name.rs"
+
+[workspace]
