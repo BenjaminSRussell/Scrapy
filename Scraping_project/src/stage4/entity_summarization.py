@@ -6,7 +6,9 @@ from datetime import datetime
 from typing import Any
 
 import numpy as np
+
 from src.core.timeutil import utc_now, utc_now_iso
+from src.stage4 import rust_entity
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,15 @@ def decode_facts_json(raw: Any) -> list[dict[str, Any]]:
 
 def merge_facts(prior: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Append facts, keeping the first copy of each (text, source) pair."""
+    if rust_entity.enabled():
+        try:
+            return rust_entity.merge_keep(prior, new)
+        except RuntimeError as exc:
+            logger.warning("Stage 4 Rust merge failed, using Python: %s", exc)
+    return _merge_facts_python(prior, new)
+
+
+def _merge_facts_python(prior: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
     seen: set[tuple[str, str]] = set()
     merged: list[dict[str, Any]] = []
     for fact in prior + new:
@@ -82,6 +93,15 @@ def merge_facts(prior: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[
 
 def cluster_signature(facts: list[dict[str, Any]], clusters: list[list[int]]) -> str:
     """Membership of each semantic cluster. Unchanged means the summary input is the same."""
+    if rust_entity.enabled():
+        try:
+            return rust_entity.cluster_signature(facts, clusters)
+        except RuntimeError as exc:
+            logger.warning("Stage 4 Rust signature failed, using Python: %s", exc)
+    return _cluster_signature_python(facts, clusters)
+
+
+def _cluster_signature_python(facts: list[dict[str, Any]], clusters: list[list[int]]) -> str:
     groups: list[list[list[str]]] = []
     for indices in clusters:
         members = sorted(
@@ -477,6 +497,11 @@ class AbstractiveSummarizer:
         }
 
     def _create_citations(self, facts: list[dict[str, Any]]) -> dict[int, list[dict[str, Any]]]:
+        if rust_entity.enabled():
+            try:
+                return {num: facts[index].get("source_references", []) for num, index in rust_entity.citation_pairs(facts)}
+            except RuntimeError as exc:
+                logger.warning("Stage 4 Rust citations failed, using Python: %s", exc)
         citations = {}
         citation_num = 1
 
@@ -491,6 +516,11 @@ class AbstractiveSummarizer:
     def _embed_citations(self, summary_text: str, citations: dict[int, list[dict[str, Any]]]) -> str:
         if not citations:
             return summary_text
+        if rust_entity.enabled():
+            try:
+                return rust_entity.embed(summary_text, sorted(k for k, refs in citations.items() if refs))
+            except RuntimeError as exc:
+                logger.warning("Stage 4 Rust citation embed failed, using Python: %s", exc)
 
         citation_markers = []
         for num in sorted(citations.keys()):
