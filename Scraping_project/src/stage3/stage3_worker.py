@@ -14,6 +14,7 @@ from src.core.constants import (
 )
 from src.core.contracts import STAGE2_STAGE3, record_rejects, split_valid
 from src.otel_tracing import ensure_crawl_job_id, init_tracing, start_span
+from src.stage3 import rust_minhash
 from src.stage3.quantized_model import (
     VARIANT_FULL,
     VARIANT_QUANTIZED,
@@ -78,6 +79,9 @@ def _note_deduplicated(count: int) -> None:
 
 
 def _minhash_for_text(text: str) -> MinHash:
+    rust_values = rust_minhash.hashvalues(text, _NUM_PERM)
+    if rust_values is not None:
+        return MinHash(num_perm=_NUM_PERM, hashvalues=rust_values, scheme="legacy")
     sketch = MinHash(num_perm=_NUM_PERM, scheme="legacy")
     for word in text.lower().split()[:1000]:
         sketch.update(word.encode("utf-8"))
