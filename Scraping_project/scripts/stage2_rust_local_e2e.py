@@ -20,6 +20,10 @@ PAGES = {
     "/": f"<html><head><title>Home</title></head><body><nav><a href='/n.pdf'>n</a></nav><p>{BODY}</p><a href='/guide.PDF'>guide</a><a href='/b'>b</a></body></html>",
     "/b": f"<html><body><header>skip</header><h1>B</h1><p>{BODY} caf&eacute;</p><a href='x.pdf?dl=1'>x</a></body></html>",
     "/short": "<p>tiny page</p>",
+    "/paper": "<html><head><meta name='citation_title' content=' A Paper &amp; More '>"
+    "<meta name='citation_author' content='Ada Lovelace'><meta name='citation_author' content='Alan Turing'>"
+    "<meta name='citation_publication_date' content='2021/03/04'><meta property='citation_journal_title' content='J Test'>"
+    f"</head><body><p>{BODY} See doi:10.1234/paper.2021.5). Also 10.5555/x.</p></body></html>",
 }
 
 
@@ -52,11 +56,13 @@ def crawl(base: str, rust: bool) -> dict:
     from src.stage2.intelligent_analyzer import IntelligentAnalyzer
 
     os.environ["STAGE2_RUST_ANALYSIS"] = "1" if rust else "0"
+    os.environ["STAGE2_RUST_CITATIONS"] = "1" if rust else "0"
     rust_analysis._disabled = False
     a = IntelligentAnalyzer(client=httpx.Client(timeout=5), delta=NullDelta())
     out = {p: a.analyze(base + p) for p in PAGES}
     if rust:
         assert rust_analysis._proc is not None, "Rust backend not used"
+        assert not rust_analysis._disabled, "Rust backend disabled mid-run"
     return out
 
 
@@ -72,8 +78,9 @@ def main() -> int:
         if a != b:
             print("MISMATCH", p, {k: (a[k], b.get(k)) for k in a if a[k] != b.get(k)})
             return 1
-        print(p, "words", a["word_count"], "pdf", a["pdf_links"], "q", a["quality_score"])
-    print(f"OK: {len(PAGES)} pages crawled, Python and Rust records identical")
+        print(p, "words", a["word_count"], "pdf", a["pdf_links"], "q", a["quality_score"], "citations", len(a["citations"]))
+    assert py["/paper"]["citations"], "citation fixture produced no rows"
+    print(f"OK: {len(PAGES)} pages crawled, Python and Rust records identical (metrics + citations)")
     return 0
 
 

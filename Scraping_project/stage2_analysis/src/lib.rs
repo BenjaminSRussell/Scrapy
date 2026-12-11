@@ -8,12 +8,14 @@ use ego_tree::NodeRef;
 use scraper::{Html, Node};
 use serde::Serialize;
 
+pub mod citations;
+
 const SKIPPED: [&str; 7] = [
     "script", "style", "nav", "header", "footer", "aside", "iframe",
 ];
 
 /// Python `str.isspace` / regex `\s` for str.
-fn is_py_space(c: char) -> bool {
+pub(crate) fn is_py_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
