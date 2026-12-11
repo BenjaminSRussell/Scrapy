@@ -103,6 +103,30 @@ def _path_prefix(path: str, rule: str) -> bool:
     return path.startswith(base)
 
 
+class _Lenient:
+    """The parts of a URL the rule matcher uses, without urlparse's bracketed-host check."""
+
+    def __init__(self, scheme: str, netloc: str, path: str, query: str):
+        self.scheme, self.netloc, self.path, self.query = scheme, netloc, path, query
+
+
+def _parse_lenient(url: str):
+    """urlparse, except that a malformed bracketed host ('http://[x]/a') is split by hand, as the Rust port does.
+    urlparse raises on it, which would fail the caller; the rules still apply to the host text."""
+    try:
+        return urlparse(url)
+    except ValueError:
+        scheme, sep, rest = url.partition("://")
+        if not sep:
+            scheme, rest = "", url
+        end = min((i for i in (rest.find(c) for c in "/?#") if i != -1), default=len(rest))
+        netloc = rest[:end]
+        remainder = rest[end:]
+        path = remainder.split("?", 1)[0].split("#", 1)[0]
+        query = remainder.split("?", 1)[1].split("#", 1)[0] if "?" in remainder else ""
+        return _Lenient(scheme, netloc, path, query)
+
+
 def _rule_matches_py(rule: str, url: str) -> bool:
     """True when ``rule`` covers ``url``. See the module docstring for shapes."""
     rule = (rule or "").strip()
@@ -111,13 +135,13 @@ def _rule_matches_py(rule: str, url: str) -> bool:
         return False
     if url == rule:
         return True
-    parsed = urlparse(url)
+    parsed = _parse_lenient(url)
     path = parsed.path or "/"
     host = _netloc_host(parsed.netloc)
     if "*" in rule:
         return fnmatch(url, rule) or fnmatch(path, rule) or fnmatch(host, rule.lower())
     if "://" in rule:
-        wanted = urlparse(rule)
+        wanted = _parse_lenient(rule)
         if (parsed.scheme or "").lower() != (wanted.scheme or "").lower():
             return False
         if _netloc_host(parsed.netloc) != _netloc_host(wanted.netloc):
@@ -166,7 +190,8 @@ def _decide_py(
     redis_block: frozenset[str],
 ) -> PolicyDecision:
     """Block wins. Empty combined allow list means allowlist is off."""
-    blocked = _first_match(yaml_block, url) or _first_match(redis_block, url)
+    # Redis sets are unordered: iterate them sorted so the reported rule does not depend on the hash seed.
+    blocked = _first_match(yaml_block, url) or _first_match(tuple(sorted(redis_block)), url)
     if blocked:
         return PolicyDecision(False, "block", blocked)
     allow_rules = tuple(yaml_allow) + tuple(sorted(redis_allow))

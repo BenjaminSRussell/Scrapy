@@ -17,6 +17,7 @@ ENOSPC is raised against. A volume that cannot be stat'ed is treated as short.
 from __future__ import annotations
 
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -43,11 +44,17 @@ def check_volume(
 ) -> VolumeStatus:
     """Free space and inodes on the volume holding ``path``, against the watermarks."""
     try:
-        st = os.statvfs(_existing_ancestor(path))
+        if hasattr(os, "statvfs"):
+            st = os.statvfs(_existing_ancestor(path))
+            free = 100.0 * st.f_bavail / st.f_blocks if st.f_blocks else 100.0
+            inodes = 100.0 * st.f_favail / st.f_files if st.f_files else 100.0
+        else:
+            # Windows has no statvfs (and no inode counts): byte usage only, inodes are not limited there.
+            usage = shutil.disk_usage(_existing_ancestor(path))
+            free = 100.0 * usage.free / usage.total if usage.total else 100.0
+            inodes = 100.0
     except OSError as e:
         return VolumeStatus(0.0, 0.0, f"cannot stat volume for {path}: {e}")
-    free = 100.0 * st.f_bavail / st.f_blocks if st.f_blocks else 100.0
-    inodes = 100.0 * st.f_favail / st.f_files if st.f_files else 100.0
     shortfall = None
     if free < min_free_percent:
         shortfall = f"free space {free:.1f}% below watermark {min_free_percent:g}%"

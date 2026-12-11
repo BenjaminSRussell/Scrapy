@@ -1,4 +1,5 @@
 import base64
+import functools
 import binascii
 import json
 import logging
@@ -140,17 +141,37 @@ def _trim_regex_match_py(matched: str) -> str | None:
     return url
 
 
+# The Rust bridge starts one process per call (about 5 ms on Windows). These helpers are pure functions of
+# their arguments, and a page repeats the same hosts and hrefs, so memoising them keeps a link-heavy page from
+# spending minutes in process start-up (a 20,000-link page timed out the crawl with the flag on).
+@functools.lru_cache(maxsize=65536)
+def _rust_trim_match(matched: str):
+    return rust_url_extractor.trim_match(matched)
+
+
+@functools.lru_cache(maxsize=65536)
+def _rust_is_skipped_href(url: str):
+    return rust_url_extractor.is_skipped_href(url)
+
+
+@functools.lru_cache(maxsize=65536)
+def _rust_is_valid_components(scheme: str, netloc: str, allowed_domains: tuple):
+    return rust_url_extractor.is_valid_components(scheme, netloc, list(allowed_domains))
+
+
 def _trim_regex_match(matched: str) -> str | None:
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return rust_url_extractor.trim_match(matched)
+            return _rust_trim_match(matched)
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust trim_match unavailable, using Python: %s", exc)
     return _trim_regex_match_py(matched)
 
 
 def _is_skipped_href_py(url: str) -> bool:
+    # Strip first, as the Rust port does (and the golden contract: scripts/stage1_url_extractor_golden.py).
+    url = url.strip()
     return not url or url == "#" or url.startswith(_SKIPPED_HREF_SCHEMES)
 
 
@@ -158,10 +179,21 @@ def _is_skipped_href(url: str) -> bool:
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return rust_url_extractor.is_skipped_href(url)
+            return _rust_is_skipped_href(url)
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust is_skipped_href unavailable, using Python: %s", exc)
     return _is_skipped_href_py(url)
+
+
+def _host_of_netloc(netloc: str) -> str:
+    """Host part of a netloc: no userinfo, no port, no IPv6 brackets. Case is kept (as the Rust port does)."""
+    after_user = netloc.rpartition("@")[2]
+    if after_user.startswith("["):
+        return after_user[1:].partition("]")[0]
+    host, sep, port = after_user.rpartition(":")
+    if sep and port.isdigit() and port.isascii():
+        return host
+    return after_user
 
 
 def _is_valid_components_py(scheme: str, netloc: str, allowed_domains: list[str]) -> bool:
@@ -170,7 +202,10 @@ def _is_valid_components_py(scheme: str, netloc: str, allowed_domains: list[str]
     if scheme not in ["http", "https"]:
         return False
     if allowed_domains:
-        domain_matched = any(netloc == domain or netloc.endswith("." + domain) for domain in allowed_domains)
+        # Compare the host only: 'uconn.edu:8443' is uconn.edu. The port used to stay in the netloc,
+        # so every link on a non-default port was dropped when the allowlist was set.
+        host = _host_of_netloc(netloc)
+        domain_matched = any(host == domain or host.endswith("." + domain) for domain in allowed_domains)
         if not domain_matched:
             return False
     if not allowed_domains:
@@ -183,7 +218,7 @@ def _is_valid_components(scheme: str, netloc: str, allowed_domains: list[str]) -
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return rust_url_extractor.is_valid_components(scheme, netloc, allowed_domains)
+            return _rust_is_valid_components(scheme, netloc, tuple(allowed_domains))
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust is_valid_components unavailable, using Python: %s", exc)
     return _is_valid_components_py(scheme, netloc, allowed_domains)

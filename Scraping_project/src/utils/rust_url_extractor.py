@@ -10,8 +10,9 @@ from __future__ import annotations
 import json
 import os
 import struct
-import subprocess
 from pathlib import Path
+
+from src.utils import rust_line_process as line_process
 from typing import Any
 
 _TRUE = {"1", "true", "yes", "on"}
@@ -45,15 +46,13 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     except (TypeError, ValueError) as exc:
         raise RuntimeError(f"{CRATE} request not JSON: {exc}") from exc
     try:
-        proc = subprocess.run([str(binary)], input=(request + "\n").encode("utf-8"), capture_output=True, timeout=120)
-    except (OSError, subprocess.SubprocessError) as exc:
+        reply = line_process.request(binary, request)
+    except OSError as exc:
         raise RuntimeError(f"{CRATE} failed: {exc}") from exc
-    if proc.returncode != 0:
-        raise RuntimeError(f"{CRATE} exit {proc.returncode}")
-    lines = proc.stdout.decode("utf-8").splitlines()
-    if len(lines) != 1:
-        raise RuntimeError(f"{CRATE} returned the wrong number of rows")
-    return json.loads(lines[0])
+    try:
+        return json.loads(reply)
+    except ValueError as exc:
+        raise RuntimeError(f"{CRATE} sent a malformed reply: {exc}") from exc
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:

@@ -21,7 +21,7 @@ def _volume(monkeypatch, *, free_blocks, blocks=1000, free_inodes=1000, inodes=1
         f_bavail=free_blocks, f_blocks=blocks, f_frsize=4096,
         f_favail=free_inodes, f_files=inodes,
     )
-    monkeypatch.setattr(disk_guard.os, "statvfs", lambda _path: stat)
+    monkeypatch.setattr(disk_guard.os, "statvfs", lambda _path: stat, raising=False)
 
 
 def test_healthy_volume_has_no_shortfall(tmp_path, monkeypatch):
@@ -53,7 +53,7 @@ def test_unreadable_volume_fails_closed(tmp_path, monkeypatch):
     def boom(_path):
         raise OSError(5, "I/O error")
 
-    monkeypatch.setattr(disk_guard.os, "statvfs", boom)
+    monkeypatch.setattr(disk_guard.os, "statvfs", boom, raising=False)
     status = disk_guard.check_volume(tmp_path, 5, 5)
     assert status.shortfall and "cannot stat volume" in status.shortfall
 
@@ -61,7 +61,7 @@ def test_unreadable_volume_fails_closed(tmp_path, monkeypatch):
 def test_missing_path_is_checked_at_nearest_existing_parent(tmp_path, monkeypatch):
     seen = []
     stat = SimpleNamespace(f_bavail=500, f_blocks=1000, f_frsize=1, f_favail=500, f_files=1000)
-    monkeypatch.setattr(disk_guard.os, "statvfs", lambda p: seen.append(p) or stat)
+    monkeypatch.setattr(disk_guard.os, "statvfs", lambda p: seen.append(p) or stat, raising=False)
     disk_guard.check_volume(tmp_path / "not" / "yet" / "created", 5, 5)
     assert seen == [tmp_path]
 

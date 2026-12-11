@@ -21,12 +21,14 @@ fn netloc_and_path(url: &str) -> (String, String) {
         .filter(|c| !matches!(c, '\t' | '\r' | '\n'))
         .collect();
     let mut rest = cleaned.as_str();
+    let mut scheme = String::new();
     if let Some(i) = rest.find(':') {
         let prefix = &rest[..i];
         let valid = i > 0
             && prefix.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
             && prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
         if valid {
+            scheme = prefix.to_ascii_lowercase();
             rest = &rest[i + 1..];
         }
     }
@@ -42,7 +44,28 @@ fn netloc_and_path(url: &str) -> (String, String) {
     if let Some(i) = rest.find('?') {
         rest = &rest[..i];
     }
+    // urlparse splits ';params' off the path for these schemes (Python's uses_params list)
+    if USES_PARAMS.contains(&scheme.as_str()) {
+        let cut = match rest.rfind('/') {
+            Some(slash) => rest[slash..].find(';').map(|i| slash + i),
+            None => rest.find(';'),
+        };
+        if let Some(i) = cut {
+            rest = &rest[..i];
+        }
+    }
     (netloc, rest.to_string())
+}
+
+/// Schemes for which Python's urlparse splits ';params' from the path (urllib.parse.uses_params).
+const USES_PARAMS: &[&str] = &["", "ftp", "hdl", "prospero", "http", "imap", "https", "shttp", "rtsp", "rtspu", "sip", "sips", "mms", "sftp", "tel"];
+
+/// Python's ipaddress rule for an IPv6 literal: an optional zone after the first '%', non-empty, with no '%'.
+fn is_ipv6_literal(s: &str) -> bool {
+    match s.split_once('%') {
+        None => s.parse::<std::net::Ipv6Addr>().is_ok(),
+        Some((addr, zone)) => !zone.is_empty() && !zone.contains('%') && addr.parse::<std::net::Ipv6Addr>().is_ok(),
+    }
 }
 
 /// `site_key(url_or_host)`: lowercased netloc (or path, or the input), `www.` dropped.
@@ -60,7 +83,7 @@ pub fn site_key(url_or_host: &str) -> Result<String, String> {
     // urlsplit: the text between the first '[' and the next ']' must be an IP address (no IPvFuture)
     if let Some(after_open) = netloc.split_once('[').map(|(_, rest)| rest) {
         let bracketed = after_open.split(']').next().unwrap_or("");
-        let ok = bracketed.parse::<std::net::Ipv6Addr>().is_ok() || bracketed.parse::<std::net::Ipv4Addr>().is_ok();
+        let ok = is_ipv6_literal(bracketed) || bracketed.parse::<std::net::Ipv4Addr>().is_ok();
         if !ok {
             return Err(format!("'{bracketed}' does not appear to be an IPv4 or IPv6 address"));
         }

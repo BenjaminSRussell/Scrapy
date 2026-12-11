@@ -41,5 +41,5 @@ pub fn priority(value_score: i64, depth: i64, js_confidence: f64) -> i64 {
     if js_confidence > 0.7 {
         p += 10;
     }
-    std::cmp::max(0, std::cmp::min(100, p))
+    p.clamp(0, 100)
 }
