@@ -10,6 +10,8 @@
 
 use sha1::{Digest, Sha1};
 
+pub mod lsh;
+
 pub const MERSENNE_PRIME: u64 = (1 << 61) - 1;
 pub const MAX_HASH: u64 = (1 << 32) - 1;
 pub const DEFAULT_SEED: u32 = 1;

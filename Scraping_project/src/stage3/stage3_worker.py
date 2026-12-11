@@ -14,7 +14,7 @@ from src.core.constants import (
 )
 from src.core.contracts import STAGE2_STAGE3, record_rejects, split_valid
 from src.otel_tracing import ensure_crawl_job_id, init_tracing, start_span
-from src.stage3 import rust_minhash
+from src.stage3 import rust_lsh, rust_minhash
 from src.stage3.quantized_model import (
     VARIANT_FULL,
     VARIANT_QUANTIZED,
@@ -101,6 +101,10 @@ def _minhash_from_payload(payload: Any) -> MinHash:
     return MinHash(num_perm=_NUM_PERM, hashvalues=values, scheme="legacy")
 
 
+def _values(sketch: MinHash) -> list[int]:
+    return [int(v) for v in sketch.hashvalues]
+
+
 def _as_key(value: Any) -> str:
     if isinstance(value, bytes):
         return value.decode("utf-8")
@@ -163,18 +167,64 @@ class FingerprintStore:
     """
 
     def __init__(self, threshold: float, redis_client: Any = None) -> None:
-        self._lsh = MinHashLSH(threshold=threshold, num_perm=_NUM_PERM)
+        self._threshold = threshold
+        # STAGE3_RUST_LSH=1 keeps the index in Rust (default off). Any Rust failure
+        # rebuilds the datasketch index from self._hashes and carries on.
+        self._rust: rust_lsh.RustLshIndex | None = None
+        self._hashes: dict[str, list[int]] = {}
+        self._lsh: MinHashLSH | None = None
+        if rust_lsh.enabled():
+            try:
+                self._rust = rust_lsh.RustLshIndex.open(threshold, _NUM_PERM)
+            except Exception as exc:
+                logger.warning("Stage 3 Rust LSH unavailable, using datasketch: %s", exc)
+        if self._rust is None:
+            self._lsh = MinHashLSH(threshold=threshold, num_perm=_NUM_PERM)
         self._redis = redis_client
         self._load()
 
+    def _fallback(self, reason: Exception) -> None:
+        logger.warning("Stage 3 Rust LSH failed, rebuilding datasketch index: %s", reason)
+        self._rust = None
+        self._lsh = MinHashLSH(threshold=self._threshold, num_perm=_NUM_PERM)
+        for key, values in self._hashes.items():
+            try:
+                self._lsh.insert(key, MinHash(num_perm=_NUM_PERM, hashvalues=values, scheme="legacy"))
+            except ValueError:
+                pass
+
     def is_similar(self, sketch: MinHash) -> bool:
+        if self._rust is not None:
+            try:
+                return self._rust.is_similar(_values(sketch))
+            except Exception as exc:
+                self._fallback(exc)
+        assert self._lsh is not None
         return bool(self._lsh.query(sketch))
 
-    def add(self, key: Any, sketch: MinHash) -> bool:
-        """Insert ``key``. False when that key is already stored."""
+    def _insert(self, key: str, sketch: MinHash) -> bool:
+        """Insert into the LSH only. False when the LSH refuses the key (duplicate or bad length)."""
+        values = _values(sketch)
+        if self._rust is not None:
+            try:
+                added = self._rust.add(key, values)
+            except Exception as exc:
+                self._fallback(exc)
+            else:
+                if added:
+                    self._hashes[key] = values
+                return added
+        assert self._lsh is not None
         try:
             self._lsh.insert(key, sketch)
         except ValueError:
+            return False
+        self._hashes[key] = values
+        return True
+
+    def add(self, key: Any, sketch: MinHash) -> bool:
+        """Insert ``key``. False when that key is already stored."""
+        if not self._insert(key, sketch):
             return False
         self._persist(key, sketch)
         return True
@@ -191,8 +241,11 @@ class FingerprintStore:
         bad = 0
         for key, payload in raw.items():
             try:
-                self._lsh.insert(_as_key(key), _minhash_from_payload(payload))
+                sketch = _minhash_from_payload(payload)
             except (ValueError, TypeError):
+                bad += 1
+                continue
+            if not self._insert(_as_key(key), sketch):
                 bad += 1
         if bad:
             logger.warning("Stage 3 ignored %d unreadable MinHash fingerprints in Redis", bad)
