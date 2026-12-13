@@ -20,6 +20,29 @@ def canon(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"))
 
 
+I64_MAX = 2**63 - 1
+
+# Sums past i64::MAX (review M3): Python ints don't wrap, so these are over the cap.
+OVERFLOW_CASES = [
+    (None, 0, 1000, 5, I64_MAX),
+    (10, 0, 1000, 5, I64_MAX),
+    (None, 0, I64_MAX, I64_MAX, 1),
+    (None, 0, I64_MAX, 0, I64_MAX),
+    (I64_MAX, I64_MAX, None, 0, None),
+]
+
+
+def case(job_cap, active, url_cap, used, urls):
+    req = {"op": "decide", "args": {"job_cap": job_cap, "active": active, "url_cap": url_cap,
+                                     "used": used, "urls": urls}}
+    d = cp._admission_decision_py(job_cap, active, url_cap, used, urls)
+    if d["error"] is None:
+        resp = {"ok": True, "value": {"charged": d["charged"], "holds_slot": d["holds_slot"]}, "error": None}
+    else:
+        resp = {"ok": False, "value": None, "error": d["error"]}
+    return canon(req) + "\t" + canon(resp)
+
+
 def main():
     lines = []
     for job_cap in [None, 0, 1, 3]:
@@ -27,15 +50,8 @@ def main():
             for url_cap in [None, 0, 10]:
                 for used in [0, 5, 10]:
                     for urls in [None, 0, 1, 5, 11]:
-                        req = {"op": "decide", "args": {"job_cap": job_cap, "active": active, "url_cap": url_cap,
-                                                         "used": used, "urls": urls}}
-                        d = cp._admission_decision_py(job_cap, active, url_cap, used, urls)
-                        if d["error"] is None:
-                            resp = {"ok": True, "value": {"charged": d["charged"], "holds_slot": d["holds_slot"]},
-                                    "error": None}
-                        else:
-                            resp = {"ok": False, "value": None, "error": d["error"]}
-                        lines.append(canon(req) + "\t" + canon(resp))
+                        lines.append(case(job_cap, active, url_cap, used, urls))
+    lines.extend(case(*c) for c in OVERFLOW_CASES)
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "cases.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(len(lines), "crawl quota cases")
