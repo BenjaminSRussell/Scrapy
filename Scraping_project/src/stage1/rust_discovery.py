@@ -2,7 +2,8 @@
 
 Enable with ``STAGE1_RUST_DISCOVERY=1``. The binary is ``STAGE1_RUST_DISCOVERY_BIN`` or
 ``stage1_discovery/target/release/stage1_discovery[.exe]``. Output equals
-``discovery_handoff.load_sitemap_jsonl`` (tests/unit/test_stage1_rust_discovery_parity.py).
+``discovery_handoff.read_sitemap_jsonl``: ``(urls, checksum, codes)`` with the same
+per-line error codes and ``PARSE_FAIL`` marker (tests/unit/test_stage1_rust_discovery_parity.py).
 Failure, an unsupported JSON dialect or a missing file returns None so the Python path
 runs (and raises its own errors).
 """
@@ -15,6 +16,8 @@ import os
 import subprocess
 import threading
 from pathlib import Path
+
+from src.stage1.discovery_errors import DiscoveryErrorCode, coerce_error_code
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +52,7 @@ def _disable(reason: str) -> None:
         _proc = None
 
 
-def load_sitemap_jsonl(path: str | Path) -> tuple[list[str], str] | None:
+def load_sitemap_jsonl(path: str | Path) -> tuple[list[str], str, list[DiscoveryErrorCode]] | None:
     global _proc
     if not enabled():
         return None
@@ -67,9 +70,17 @@ def load_sitemap_jsonl(path: str | Path) -> tuple[list[str], str] | None:
             _proc.stdin.write(json.dumps({"path": str(path)}) + "\n")
             _proc.stdin.flush()
             reply = json.loads(_proc.stdout.readline())
-            if "urls" not in reply:
-                return None
-            return [str(u) for u in reply["urls"]], str(reply["checksum"])
+            if "urls" not in reply or "error_codes" not in reply or "garbage" not in reply:
+                return None  # declined, or a stale binary without error codes
+            urls = [str(u) for u in reply["urls"]]
+            codes: list[DiscoveryErrorCode] = []
+            for raw_code in reply["error_codes"]:
+                code = coerce_error_code(raw_code)
+                if code is not None and code is not DiscoveryErrorCode.OK:
+                    codes.append(code)
+            if int(reply["garbage"]) and urls:
+                codes.append(DiscoveryErrorCode.PARSE_FAIL)
+            return urls, str(reply["checksum"]), codes
         except Exception as exc:  # noqa: BLE001 - any failure falls back to Python
             _disable(str(exc))
             return None

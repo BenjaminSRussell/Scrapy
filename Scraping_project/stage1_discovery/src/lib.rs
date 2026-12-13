@@ -10,6 +10,11 @@ use sha2::{Digest, Sha256};
 pub struct Loaded {
     pub urls: Vec<String>,
     pub checksum: String,
+    /// Raw string `error_code` values, in line order, that are not empty.
+    /// Python maps them with `coerce_error_code` (dropping `OK` and unknowns).
+    pub error_codes: Vec<String>,
+    /// Lines starting with `{` that are not a JSON object (Python's `garbage`).
+    pub garbage: usize,
 }
 
 #[derive(Debug, PartialEq)]
@@ -86,6 +91,8 @@ pub fn load_sitemap_jsonl(raw: &[u8]) -> Result<Loaded, Unsupported> {
     let checksum = hex(raw);
     let text = String::from_utf8_lossy(raw);
     let mut urls = Vec::new();
+    let mut error_codes = Vec::new();
+    let mut garbage = 0usize;
     for line in py_splitlines(&text) {
         let line = line.trim_matches(is_py_space);
         if line.is_empty() {
@@ -98,9 +105,20 @@ pub fn load_sitemap_jsonl(raw: &[u8]) -> Result<Loaded, Unsupported> {
                 if l.contains("nan") || l.contains("infinity") || l.contains("\\ud") {
                     return Err(Unsupported("json dialect difference".into()));
                 }
+                garbage += 1;
                 continue;
             };
-            let Some(map) = obj.as_object() else { continue };
+            let Some(map) = obj.as_object() else {
+                garbage += 1;
+                continue;
+            };
+            // Python: `error_code not in (None, "")` then `coerce_error_code(str(..))`.
+            // No non-string value maps to a known code, so only strings are kept.
+            if let Some(Value::String(code)) = map.get("error_code") {
+                if !code.is_empty() {
+                    error_codes.push(code.clone());
+                }
+            }
             let first = match map.get("url") {
                 Some(v) => truthy_string(v)?,
                 None => None,
@@ -119,5 +137,26 @@ pub fn load_sitemap_jsonl(raw: &[u8]) -> Result<Loaded, Unsupported> {
             urls.push(line.to_string());
         }
     }
-    Ok(Loaded { urls, checksum })
+    Ok(Loaded {
+        urls,
+        checksum,
+        error_codes,
+        garbage,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn collects_error_codes_and_garbage() {
+        let raw = b"{\"url\":\"https://a.edu/1\",\"error_code\":\"TIMEOUT\"}\n\
+{\"error_code\":\"\"}\n{\"error_code\":null}\n{\"error_code\":5}\n\
+{\"error_code\":\" ok \"}\n{broken\nhttps://a.edu/2\n";
+        let got = load_sitemap_jsonl(raw).unwrap();
+        assert_eq!(got.urls, ["https://a.edu/1", "https://a.edu/2"]);
+        assert_eq!(got.error_codes, ["TIMEOUT", " ok "]);
+        assert_eq!(got.garbage, 1);
+    }
 }
