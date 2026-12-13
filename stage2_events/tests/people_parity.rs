@@ -6,9 +6,18 @@ const URL: &str = "https://uconn.edu/biology/people";
 
 fn check(stem: &str) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let html = std::fs::read_to_string(root.join(format!("../Scraping_project/tests/fixtures/people_directory/{stem}.html"))).unwrap();
-    let want = std::fs::read_to_string(root.join(format!("tests/people_goldens/{stem}.people.json"))).unwrap();
-    assert_eq!(stage2_events::people::people_json(&html, URL), want, "parity mismatch for {stem}");
+    let html = std::fs::read_to_string(root.join(format!(
+        "../Scraping_project/tests/fixtures/people_directory/{stem}.html"
+    )))
+    .unwrap();
+    let want =
+        std::fs::read_to_string(root.join(format!("tests/people_goldens/{stem}.people.json")))
+            .unwrap();
+    assert_eq!(
+        stage2_events::people::people_json(&html, URL),
+        want,
+        "parity mismatch for {stem}"
+    );
 }
 
 macro_rules! case {

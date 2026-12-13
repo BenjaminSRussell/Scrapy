@@ -51,6 +51,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError(f"{CRATE} returned the wrong number of rows")
     return json.loads(lines[0])
 
+
 def decide(job_cap: int | None, active: int, url_cap: int | None, used: int, urls: int | None) -> dict[str, Any]:
     """Raw response: ``ok`` true with {charged, holds_slot}, or ``ok`` false with an error code."""
     return call("decide", {"job_cap": job_cap, "active": active, "url_cap": url_cap, "used": used, "urls": urls})

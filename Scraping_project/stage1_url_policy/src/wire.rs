@@ -1,9 +1,9 @@
 //! Wire format shared by the `stage1_url_policy` binary and the golden test.
 //! Responses are `{"ok","value","error"}`, canonical: sorted keys, compact, non-ASCII escaped as
 //! lowercase `\uXXXX` (Python `json.dumps(..., sort_keys=True, separators=(",", ":"))`).
-use std::fmt::Write as _;
 use crate::{decide, rule_matches};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -23,8 +23,11 @@ pub fn canonical(v: &Value) -> String {
 }
 
 fn strings(v: &Value) -> Vec<String> {
-    v.as_array()
-        .map_or_default(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+    v.as_array().map_or_default(|a| {
+        a.iter()
+            .filter_map(|x| x.as_str().map(String::from))
+            .collect()
+    })
 }
 
 /// Run one op and return its value, or the error message.
