@@ -180,21 +180,17 @@ pub fn people_json(html: &str, source_url: &str) -> String {
 /// Element descendants in document order, skipping script/style/noscript/template subtrees
 /// (BeautifulSoup decomposes those before the walk).
 fn descendants(el: ElementRef) -> Vec<ElementRef> {
+    // Explicit stack (pre-order), so deeply nested HTML cannot overflow the thread stack.
     let mut out = Vec::new();
-    collect(el, &mut out);
-    out
-}
-
-fn collect<'a>(el: ElementRef<'a>, out: &mut Vec<ElementRef<'a>>) {
-    for child in el.children() {
-        if let Some(ce) = ElementRef::wrap(child) {
-            if is_excluded(ce.value().name()) {
-                continue;
-            }
-            out.push(ce);
-            collect(ce, out);
+    let mut stack: Vec<ElementRef> = el.children().rev().filter_map(ElementRef::wrap).collect();
+    while let Some(ce) = stack.pop() {
+        if is_excluded(ce.value().name()) {
+            continue;
         }
+        out.push(ce);
+        stack.extend(ce.children().rev().filter_map(ElementRef::wrap));
     }
+    out
 }
 
 fn is_excluded(name: &str) -> bool {
@@ -210,7 +206,9 @@ fn get_text(el: ElementRef) -> String {
 }
 
 fn text_parts(el: ElementRef, parts: &mut Vec<String>) {
-    for child in el.children() {
+    // Explicit stack (pre-order), so deeply nested HTML cannot overflow the thread stack.
+    let mut stack: Vec<_> = el.children().rev().collect();
+    while let Some(child) = stack.pop() {
         match child.value() {
             Node::Text(t) => {
                 let s = t.trim();
@@ -221,7 +219,7 @@ fn text_parts(el: ElementRef, parts: &mut Vec<String>) {
             Node::Element(_) => {
                 if let Some(ce) = ElementRef::wrap(child) {
                     if !is_excluded(ce.value().name()) {
-                        text_parts(ce, parts);
+                        stack.extend(ce.children().rev());
                     }
                 }
             }

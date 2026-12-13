@@ -91,27 +91,31 @@ pub fn is_pdf_link(href: &str) -> bool {
     }
 }
 
-fn walk(node: NodeRef<Node>, tokens: &mut Vec<String>, hrefs: &mut Vec<String>) {
-    match node.value() {
-        Node::Element(el) => {
-            if SKIPPED.contains(&el.name()) {
-                return;
-            }
-            if el.name() == "a" {
-                if let Some(h) = el.attr("href") {
-                    hrefs.push(h.to_string());
+/// Document-order walk with an explicit stack, so deeply nested HTML cannot overflow
+/// the thread stack (review M1). Skipped elements drop their whole subtree.
+fn walk(root: NodeRef<Node>, tokens: &mut Vec<String>, hrefs: &mut Vec<String>) {
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        match node.value() {
+            Node::Element(el) => {
+                if SKIPPED.contains(&el.name()) {
+                    continue;
+                }
+                if el.name() == "a" {
+                    if let Some(h) = el.attr("href") {
+                        hrefs.push(h.to_string());
+                    }
                 }
             }
-        }
-        Node::Text(t) => {
-            for w in t.split(is_py_space).filter(|w| !w.is_empty()) {
-                tokens.push(w.to_string());
+            Node::Text(t) => {
+                for w in t.split(is_py_space).filter(|w| !w.is_empty()) {
+                    tokens.push(w.to_string());
+                }
             }
+            _ => {}
         }
-        _ => {}
-    }
-    for child in node.children() {
-        walk(child, tokens, hrefs);
+        // Reverse so the first child is popped (visited) first.
+        stack.extend(node.children().rev());
     }
 }
 
