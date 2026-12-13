@@ -8,7 +8,9 @@ fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else { std::process::exit(2) };
+        let Ok(line) = line else {
+            std::process::exit(2)
+        };
         if line.trim().is_empty() {
             continue;
         }

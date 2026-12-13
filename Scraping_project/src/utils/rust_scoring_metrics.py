@@ -51,7 +51,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError(f"{CRATE} returned the wrong number of rows")
     return json.loads(lines[0])
 
-import struct
+import struct  # noqa: E402
 
 def to_float(hex_bits: str) -> float:
     """Decode a float that crossed the wire as 16 hex digits of its IEEE-754 bit pattern."""

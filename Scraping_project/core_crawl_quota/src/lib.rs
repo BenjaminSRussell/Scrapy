@@ -33,8 +33,15 @@ pub fn decide(
             return Err("urls_over");
         }
     }
-    let charged = if url_cap.is_some() { urls.unwrap_or(0) } else { 0 };
-    Ok(Admission { holds_slot: job_cap.is_some(), charged })
+    let charged = if url_cap.is_some() {
+        urls.unwrap_or(0)
+    } else {
+        0
+    };
+    Ok(Admission {
+        holds_slot: job_cap.is_some(),
+        charged,
+    })
 }
 
 #[cfg(test)]

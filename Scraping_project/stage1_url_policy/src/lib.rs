@@ -31,8 +31,13 @@ pub fn urlparse(url: &str) -> Parsed {
     if let Some(i) = rest.find(':') {
         let prefix = &rest[..i];
         let valid = i > 0
-            && prefix.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
-            && prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+            && prefix
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic())
+            && prefix
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
         if valid {
             scheme = prefix.to_ascii_lowercase();
             rest = &rest[i + 1..];
@@ -53,7 +58,8 @@ pub fn urlparse(url: &str) -> Parsed {
     };
     if USES_PARAMS.contains(&scheme.as_str()) && path.contains(';') {
         let idx = if path.contains('/') {
-            path.rfind('/').and_then(|slash| path[slash..].find(';').map(|i| slash + i))
+            path.rfind('/')
+                .and_then(|slash| path[slash..].find(';').map(|i| slash + i))
         } else {
             path.find(';')
         };
@@ -61,7 +67,12 @@ pub fn urlparse(url: &str) -> Parsed {
             path.truncate(i);
         }
     }
-    Parsed { scheme, netloc, path, query }
+    Parsed {
+        scheme,
+        netloc,
+        path,
+        query,
+    }
 }
 
 /// `_netloc_host`: lowercase, drop userinfo and port, unwrap `[...]`, drop a trailing dot
@@ -89,7 +100,11 @@ pub fn netloc_host(netloc: &str) -> String {
 #[must_use]
 pub fn host_matches(host: &str, rule_host: &str) -> bool {
     let host = netloc_host(host);
-    let rule = rule_host.to_lowercase().trim().trim_matches('.').to_string();
+    let rule = rule_host
+        .to_lowercase()
+        .trim()
+        .trim_matches('.')
+        .to_string();
     if host.is_empty() || rule.is_empty() {
         return false;
     }
@@ -100,11 +115,19 @@ pub fn host_matches(host: &str, rule_host: &str) -> bool {
 #[must_use]
 pub fn path_prefix(path: &str, rule: &str) -> bool {
     let path = if path.is_empty() { "/" } else { path };
-    let rule = if rule.starts_with('/') { rule.to_string() } else { format!("/{rule}") };
+    let rule = if rule.starts_with('/') {
+        rule.to_string()
+    } else {
+        format!("/{rule}")
+    };
     if path == rule || path.trim_end_matches('/') == rule.trim_end_matches('/') {
         return true;
     }
-    let base = if rule.ends_with('/') { rule.clone() } else { format!("{rule}/") };
+    let base = if rule.ends_with('/') {
+        rule.clone()
+    } else {
+        format!("{rule}/")
+    };
     path.starts_with(&base)
 }
 
@@ -245,10 +268,16 @@ pub fn rule_matches(rule: &str, url: &str) -> bool {
         return true;
     }
     let parsed = urlparse(url);
-    let path = if parsed.path.is_empty() { "/".to_string() } else { parsed.path.clone() };
+    let path = if parsed.path.is_empty() {
+        "/".to_string()
+    } else {
+        parsed.path.clone()
+    };
     let host = netloc_host(&parsed.netloc);
     if rule.contains('*') {
-        return fnmatchcase(url, rule) || fnmatchcase(&path, rule) || fnmatchcase(&host, &rule.to_lowercase());
+        return fnmatchcase(url, rule)
+            || fnmatchcase(&path, rule)
+            || fnmatchcase(&host, &rule.to_lowercase());
     }
     if rule.contains("://") {
         let wanted = urlparse(rule);
@@ -261,7 +290,11 @@ pub fn rule_matches(rule: &str, url: &str) -> bool {
         if !wanted.query.is_empty() && parsed.query != wanted.query {
             return false;
         }
-        let want_path = if wanted.path.is_empty() { "/".to_string() } else { wanted.path.clone() };
+        let want_path = if wanted.path.is_empty() {
+            "/".to_string()
+        } else {
+            wanted.path.clone()
+        };
         return path_prefix(&path, &want_path);
     }
     if rule.starts_with('/') {
@@ -276,7 +309,11 @@ pub fn rule_matches(rule: &str, url: &str) -> bool {
 /// `_first_match(rules, url)`: the first matching rule in the given order, or "".
 #[must_use]
 pub fn first_match(rules: &[String], url: &str) -> String {
-    rules.iter().find(|r| rule_matches(r, url)).cloned().unwrap_or_default()
+    rules
+        .iter()
+        .find(|r| rule_matches(r, url))
+        .cloned()
+        .unwrap_or_default()
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -289,26 +326,52 @@ pub struct Decision {
 /// `decide(url, yaml_allow, yaml_block, redis_allow, redis_block)`. Block wins; an empty combined
 /// allow list means the allowlist is off. `redis_allow` is sorted here, as Python does.
 #[must_use]
-pub fn decide(url: &str, yaml_allow: &[String], yaml_block: &[String], redis_allow: &[String], redis_block: &[String]) -> Decision {
+pub fn decide(
+    url: &str,
+    yaml_allow: &[String],
+    yaml_block: &[String],
+    redis_allow: &[String],
+    redis_block: &[String],
+) -> Decision {
     let blocked = {
         let b = first_match(yaml_block, url);
-        if b.is_empty() { first_match(redis_block, url) } else { b }
+        if b.is_empty() {
+            first_match(redis_block, url)
+        } else {
+            b
+        }
     };
     if !blocked.is_empty() {
-        return Decision { allowed: false, reason: "block".into(), rule: blocked };
+        return Decision {
+            allowed: false,
+            reason: "block".into(),
+            rule: blocked,
+        };
     }
     let mut redis_sorted = redis_allow.to_vec();
     redis_sorted.sort();
     let mut allow_rules: Vec<String> = yaml_allow.to_vec();
     allow_rules.extend(redis_sorted);
     if allow_rules.is_empty() {
-        return Decision { allowed: true, reason: "allow".into(), rule: String::new() };
+        return Decision {
+            allowed: true,
+            reason: "allow".into(),
+            rule: String::new(),
+        };
     }
     let allowed = first_match(&allow_rules, url);
     if !allowed.is_empty() {
-        return Decision { allowed: true, reason: "allow".into(), rule: allowed };
+        return Decision {
+            allowed: true,
+            reason: "allow".into(),
+            rule: allowed,
+        };
     }
-    Decision { allowed: false, reason: "not_allowlisted".into(), rule: String::new() }
+    Decision {
+        allowed: false,
+        reason: "not_allowlisted".into(),
+        rule: String::new(),
+    }
 }
 pub mod wire;
 

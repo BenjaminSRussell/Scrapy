@@ -12,9 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.core import crawl_profile as cp
+from src.core import crawl_profile as cp  # noqa: E402  (after sys.path insert)
 
 FIXTURES = ROOT / "core_crawl_quota" / "tests" / "fixtures"
+
 
 def canon(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"))
@@ -33,8 +34,10 @@ OVERFLOW_CASES = [
 
 
 def case(job_cap, active, url_cap, used, urls):
-    req = {"op": "decide", "args": {"job_cap": job_cap, "active": active, "url_cap": url_cap,
-                                     "used": used, "urls": urls}}
+    req = {
+        "op": "decide",
+        "args": {"job_cap": job_cap, "active": active, "url_cap": url_cap, "used": used, "urls": urls},
+    }
     d = cp._admission_decision_py(job_cap, active, url_cap, used, urls)
     if d["error"] is None:
         resp = {"ok": True, "value": {"charged": d["charged"], "holds_slot": d["holds_slot"]}, "error": None}
@@ -59,4 +62,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

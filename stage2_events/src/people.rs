@@ -13,11 +13,11 @@
 
 use regex::Regex;
 use scraper::{ElementRef, Html, Node};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
-use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::canonical_combining_class;
+use unicode_normalization::UnicodeNormalization;
 
 const MAX_CARD_CHARS: usize = 900;
 /// `round(PersonItem.MIN_CONFIDENCE * 100)`
@@ -62,26 +62,111 @@ const VCARD_TITLE_CLASSES: &[&str] = &["title", "role"];
 const EMAIL_CLASSES: &[&str] = &["email", "u-email", "p-email", "person-email"];
 
 const GENERIC_LOCAL: &[&str] = &[
-    "info", "contact", "contacts", "webmaster", "admin", "administrator",
-    "admissions", "office", "help", "support", "noreply", "no-reply",
-    "donotreply", "department", "dept", "faculty", "staff", "directory",
-    "registrar", "hr", "communications", "media", "press", "news",
-    "feedback", "hello", "team", "dean", "deansoffice", "chair",
-    "undergrad", "graduate", "students", "mailbox", "email", "mail",
-    "jobs", "careers", "security", "privacy", "postmaster", "root",
-    "abuse", "marketing", "events", "calendar", "library", "helpdesk",
-    "service", "services", "general", "enquiries", "inquiries",
+    "info",
+    "contact",
+    "contacts",
+    "webmaster",
+    "admin",
+    "administrator",
+    "admissions",
+    "office",
+    "help",
+    "support",
+    "noreply",
+    "no-reply",
+    "donotreply",
+    "department",
+    "dept",
+    "faculty",
+    "staff",
+    "directory",
+    "registrar",
+    "hr",
+    "communications",
+    "media",
+    "press",
+    "news",
+    "feedback",
+    "hello",
+    "team",
+    "dean",
+    "deansoffice",
+    "chair",
+    "undergrad",
+    "graduate",
+    "students",
+    "mailbox",
+    "email",
+    "mail",
+    "jobs",
+    "careers",
+    "security",
+    "privacy",
+    "postmaster",
+    "root",
+    "abuse",
+    "marketing",
+    "events",
+    "calendar",
+    "library",
+    "helpdesk",
+    "service",
+    "services",
+    "general",
+    "enquiries",
+    "inquiries",
 ];
 const NAME_STOP: &[&str] = &[
-    "university", "department", "dept", "office", "college", "school", "faculty",
-    "staff", "directory", "contact", "admissions", "committee", "center", "centre",
-    "institute", "program", "programme", "services", "service", "information",
-    "webmaster", "news", "about", "undergraduate", "graduate", "students", "student",
-    "homepage", "welcome", "research", "professor", "lecturer", "instructor",
+    "university",
+    "department",
+    "dept",
+    "office",
+    "college",
+    "school",
+    "faculty",
+    "staff",
+    "directory",
+    "contact",
+    "admissions",
+    "committee",
+    "center",
+    "centre",
+    "institute",
+    "program",
+    "programme",
+    "services",
+    "service",
+    "information",
+    "webmaster",
+    "news",
+    "about",
+    "undergraduate",
+    "graduate",
+    "students",
+    "student",
+    "homepage",
+    "welcome",
+    "research",
+    "professor",
+    "lecturer",
+    "instructor",
 ];
 const TITLE_BAN: &[&str] = &[
-    "published", "today", "please", "click", "contact", "http", "https", "www",
-    "teaches", "advises", "joined", "welcome", "homepage", "news", "read",
+    "published",
+    "today",
+    "please",
+    "click",
+    "contact",
+    "http",
+    "https",
+    "www",
+    "teaches",
+    "advises",
+    "joined",
+    "welcome",
+    "homepage",
+    "news",
+    "read",
 ];
 
 /// One person, as `PersonItem.to_record()` gives it.
@@ -276,19 +361,26 @@ fn parse_card(card: ElementRef, source_url: &str) -> Option<Person> {
 }
 
 fn name_from_card(card: ElementRef) -> Option<(String, bool)> {
-    let marked: Vec<ElementRef> = innermost(
-        descendants(card).into_iter().filter(is_name_node).collect(),
-    );
+    let marked: Vec<ElementRef> =
+        innermost(descendants(card).into_iter().filter(is_name_node).collect());
     if !marked.is_empty() {
         let names = unique_person_names(&marked);
-        return if names.len() == 1 { Some((names[0].clone(), true)) } else { None };
+        return if names.len() == 1 {
+            Some((names[0].clone(), true))
+        } else {
+            None
+        };
     }
     let headings: Vec<ElementRef> = descendants(card)
         .into_iter()
         .filter(|e| matches!(e.value().name(), "h1" | "h2" | "h3" | "h4"))
         .collect();
     let names = unique_person_names(&innermost(headings));
-    if names.len() == 1 { Some((names[0].clone(), false)) } else { None }
+    if names.len() == 1 {
+        Some((names[0].clone(), false))
+    } else {
+        None
+    }
 }
 
 fn title_from_card(card: ElementRef, vcard_titles: bool) -> Option<(String, bool)> {
@@ -300,14 +392,22 @@ fn title_from_card(card: ElementRef, vcard_titles: bool) -> Option<(String, bool
     );
     if !marked.is_empty() {
         let titles = unique_titles(&marked);
-        return if titles.len() == 1 { Some((titles[0].clone(), true)) } else { None };
+        return if titles.len() == 1 {
+            Some((titles[0].clone(), true))
+        } else {
+            None
+        };
     }
     let candidates: Vec<ElementRef> = descendants(card)
         .into_iter()
         .filter(|e| title_ok(&node_text(e)).is_some())
         .collect();
     let titles = unique_titles(&innermost(candidates));
-    if titles.len() == 1 { Some((titles[0].clone(), false)) } else { None }
+    if titles.len() == 1 {
+        Some((titles[0].clone(), false))
+    } else {
+        None
+    }
 }
 
 fn matched_emails(card: ElementRef, name: &str) -> Vec<String> {
@@ -355,8 +455,15 @@ fn parse_email(raw: &str) -> Option<String> {
     let decoded = unquote(text);
     let head = decoded.split('?').next().unwrap_or("");
     let head = head.split(',').next().unwrap_or("").trim();
-    let head = head.trim_matches(|c| c == '<' || c == '>').trim().to_lowercase();
-    if email_re().is_match(&head) { Some(head) } else { None }
+    let head = head
+        .trim_matches(|c| c == '<' || c == '>')
+        .trim()
+        .to_lowercase();
+    if email_re().is_match(&head) {
+        Some(head)
+    } else {
+        None
+    }
 }
 
 /// `urllib.parse.unquote` (UTF-8, invalid bytes replaced).
@@ -400,7 +507,10 @@ fn email_matches_name(email: &str, name: &str) -> bool {
     }
     let first = tokens[0].as_str();
     let last = tokens[tokens.len() - 1].as_str();
-    let parts: Vec<&str> = folded_local.split(is_sep).filter(|p| !p.is_empty()).collect();
+    let parts: Vec<&str> = folded_local
+        .split(is_sep)
+        .filter(|p| !p.is_empty())
+        .collect();
     if parts.len() >= 2 {
         if !parts.iter().all(|p| p.chars().all(char::is_alphabetic)) {
             return false;
@@ -429,7 +539,7 @@ fn email_matches_name(email: &str, name: &str) -> bool {
         format!("{last}{f0}"),
         format!("{first}{l0}"),
     ];
-    candidates.iter().any(|c| *c == compact)
+    candidates.contains(&compact)
 }
 
 /// Separator class of `re.split(r"[._-]", ...)`.
@@ -488,7 +598,10 @@ fn name_word(token: &str) -> bool {
     if chars.iter().any(|c| c.is_numeric()) {
         return false;
     }
-    if !chars.iter().all(|c| c.is_alphabetic() || "'’-.".contains(*c)) {
+    if !chars
+        .iter()
+        .all(|c| c.is_alphabetic() || "'’-.".contains(*c))
+    {
         return false;
     }
     let letters: Vec<&char> = chars.iter().filter(|c| c.is_alphabetic()).collect();
@@ -505,7 +618,11 @@ fn title_ok(text: &str) -> Option<String> {
         let t = t.trim_matches(|c| c == '.' || c == ',');
         TITLE_BAN.contains(&t)
     });
-    if banned { None } else { Some(cleaned) }
+    if banned {
+        None
+    } else {
+        Some(cleaned)
+    }
 }
 
 fn unique_person_names(nodes: &[ElementRef]) -> Vec<String> {
@@ -568,7 +685,12 @@ fn itemtypes(el: &ElementRef) -> HashSet<String> {
     for part in raw.split_whitespace() {
         let before_hash = part.split('#').next().unwrap_or("");
         let trimmed = before_hash.trim_end_matches('/');
-        let token = trimmed.rsplit('/').next().unwrap_or("").trim().to_lowercase();
+        let token = trimmed
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_lowercase();
         if !token.is_empty() {
             found.insert(token);
         }
@@ -635,7 +757,7 @@ fn innermost(nodes: Vec<ElementRef>) -> Vec<ElementRef> {
 
 /// `_name_tokens`
 fn name_tokens(name: &str) -> Vec<String> {
-    let cleaned = name.replace(|c| c == '\'' || c == '’', "").replace('-', " ");
+    let cleaned = name.replace(['\'', '’'], "").replace('-', " ");
     let mut tokens = Vec::new();
     for raw in cleaned.split_whitespace() {
         let folded = fold(raw);
@@ -649,7 +771,10 @@ fn name_tokens(name: &str) -> Vec<String> {
 
 /// `_fold`: NFKD, drop combining characters, casefold.
 fn fold(text: &str) -> String {
-    let stripped: String = text.nfkd().filter(|c| canonical_combining_class(*c) == 0).collect();
+    let stripped: String = text
+        .nfkd()
+        .filter(|c| canonical_combining_class(*c) == 0)
+        .collect();
     casefold(&stripped)
 }
 

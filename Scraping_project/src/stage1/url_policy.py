@@ -26,10 +26,11 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from fnmatch import fnmatch
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlparse
 
 from src.stage1 import rust_url_policy
@@ -46,7 +47,7 @@ _KINDS = frozenset({"block", "allow"})
 
 
 def _utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _s(value: Any) -> str:
@@ -226,7 +227,9 @@ def decide(
             return PolicyDecision(bool(out["allowed"]), str(out["reason"]), str(out["rule"]))
         except RuntimeError as exc:
             logger.warning("[URL_POLICY] Rust decide unavailable, using Python: %s", exc)
-    return _decide_py(url, yaml_allow=yaml_allow, yaml_block=yaml_block, redis_allow=redis_allow, redis_block=redis_block)
+    return _decide_py(
+        url, yaml_allow=yaml_allow, yaml_block=yaml_block, redis_allow=redis_allow, redis_block=redis_block
+    )
 
 
 class UrlPolicy:
@@ -251,7 +254,9 @@ class UrlPolicy:
         self._loaded_at: float | None = None
 
     @classmethod
-    def from_config(cls, client: Any = None, config: Any = None, clock: Callable[[], float] = time.monotonic) -> UrlPolicy:
+    def from_config(
+        cls, client: Any = None, config: Any = None, clock: Callable[[], float] = time.monotonic
+    ) -> UrlPolicy:
         if config is None:
             from src.core.config import get_config
 
@@ -303,11 +308,7 @@ class UrlPolicy:
         surface the error.
         """
         now = self._clock()
-        if (
-            not force
-            and self._loaded_at is not None
-            and now - self._loaded_at < self.reload_seconds
-        ):
+        if not force and self._loaded_at is not None and now - self._loaded_at < self.reload_seconds:
             return self._redis_allow, self._redis_block
         try:
             allow = self._read_set(ALLOW_KEY)
@@ -338,9 +339,7 @@ class UrlPolicy:
         return self.decision(url).allowed
 
     def _audit(self, action: str, pattern: str, actor: str, reason: str) -> None:
-        entry = json.dumps(
-            {"action": action, "pattern": pattern, "actor": actor, "reason": reason, "at": _utcnow()}
-        )
+        entry = json.dumps({"action": action, "pattern": pattern, "actor": actor, "reason": reason, "at": _utcnow()})
         pipe = self.client.pipeline()
         pipe.lpush(AUDIT_KEY, entry)
         pipe.ltrim(AUDIT_KEY, 0, AUDIT_MAX - 1)
