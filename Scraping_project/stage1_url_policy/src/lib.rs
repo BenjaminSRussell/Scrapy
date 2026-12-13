@@ -131,36 +131,98 @@ fn class_matches(content: &[char], ch: char) -> bool {
     hit != negate
 }
 
-fn fnmatch_chars(p: &[char], s: &[char]) -> bool {
-    let Some(&c) = p.first() else {
-        return s.is_empty();
-    };
-    match c {
-        '*' => (0..=s.len()).any(|k| fnmatch_chars(&p[1..], &s[k..])),
-        '?' => !s.is_empty() && fnmatch_chars(&p[1..], &s[1..]),
-        '[' => {
-            // find the closing bracket the way fnmatch's translate does
-            let mut j = 1;
-            if p.get(j) == Some(&'!') {
-                j += 1;
+/// One pattern element. Every element except `Star` matches exactly one character.
+enum Tok<'a> {
+    Star,
+    Any,
+    Class(&'a [char]),
+    Lit(char),
+}
+
+/// Split a pattern into elements, finding `[...]` the way fnmatch's `translate` does
+/// (an unclosed `[` is a literal).
+fn tokenize(p: &[char]) -> Vec<Tok<'_>> {
+    let mut out = Vec::with_capacity(p.len());
+    let mut i = 0;
+    while i < p.len() {
+        match p[i] {
+            '*' => {
+                // consecutive stars are one star
+                if !matches!(out.last(), Some(Tok::Star)) {
+                    out.push(Tok::Star);
+                }
+                i += 1;
             }
-            if p.get(j) == Some(&']') {
-                j += 1;
+            '?' => {
+                out.push(Tok::Any);
+                i += 1;
             }
-            while j < p.len() && p[j] != ']' {
-                j += 1;
+            '[' => {
+                let mut j = i + 1;
+                if p.get(j) == Some(&'!') {
+                    j += 1;
+                }
+                if p.get(j) == Some(&']') {
+                    j += 1;
+                }
+                while j < p.len() && p[j] != ']' {
+                    j += 1;
+                }
+                if j >= p.len() {
+                    out.push(Tok::Lit('['));
+                    i += 1;
+                } else {
+                    out.push(Tok::Class(&p[i + 1..j]));
+                    i = j + 1;
+                }
             }
-            if j >= p.len() {
-                // unclosed: literal '['
-                return !s.is_empty() && s[0] == '[' && fnmatch_chars(&p[1..], &s[1..]);
+            lit => {
+                out.push(Tok::Lit(lit));
+                i += 1;
             }
-            if s.is_empty() || !class_matches(&p[1..j], s[0]) {
-                return false;
-            }
-            fnmatch_chars(&p[j + 1..], &s[1..])
         }
-        lit => !s.is_empty() && s[0] == lit && fnmatch_chars(&p[1..], &s[1..]),
     }
+    out
+}
+
+fn tok_matches(t: &Tok<'_>, ch: char) -> bool {
+    match t {
+        Tok::Star => true,
+        Tok::Any => true,
+        Tok::Class(content) => class_matches(content, ch),
+        Tok::Lit(c) => *c == ch,
+    }
+}
+
+/// Wildcard match in O(pattern * text) time: on a mismatch, retry only from the most recent
+/// `*`, letting it absorb one more character. Since every other element matches exactly one
+/// character, earlier stars never need revisiting. (The old recursion was exponential in the
+/// number of stars, review M2.)
+fn fnmatch_chars(p: &[char], s: &[char]) -> bool {
+    let toks = tokenize(p);
+    let (mut ti, mut si) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None; // (token after the star, text position it resumes at)
+    while si < s.len() {
+        match toks.get(ti) {
+            Some(Tok::Star) => {
+                star = Some((ti + 1, si));
+                ti += 1;
+            }
+            Some(t) if tok_matches(t, s[si]) => {
+                ti += 1;
+                si += 1;
+            }
+            _ => match star {
+                Some((after, from)) => {
+                    ti = after;
+                    si = from + 1;
+                    star = Some((after, from + 1));
+                }
+                None => return false,
+            },
+        }
+    }
+    toks[ti..].iter().all(|t| matches!(t, Tok::Star))
 }
 
 /// `fnmatchcase(name, pat)`.
@@ -272,5 +334,110 @@ mod tests {
         assert!(rule_matches("http://evil.edu/x", "http://evil.edu./x"));
         assert!(rule_matches("*.evil.edu", "http://www.evil.edu./"));
         assert!(!rule_matches("evil.edu", "http://notevil.edu./x"));
+    }
+}
+
+#[cfg(test)]
+mod glob_tests {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// Run `f` on a thread and fail if it takes longer than `secs` (the old matcher never returned).
+    fn within<T: Send + 'static>(secs: u64, f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(f());
+        });
+        rx.recv_timeout(Duration::from_secs(secs))
+            .expect("glob match took too long (exponential backtracking)")
+    }
+
+    /// The previous recursive matcher, kept as an oracle for small inputs.
+    fn naive(p: &[char], s: &[char]) -> bool {
+        let Some(&c) = p.first() else {
+            return s.is_empty();
+        };
+        match c {
+            '*' => (0..=s.len()).any(|k| naive(&p[1..], &s[k..])),
+            '?' => !s.is_empty() && naive(&p[1..], &s[1..]),
+            '[' => {
+                let mut j = 1;
+                if p.get(j) == Some(&'!') {
+                    j += 1;
+                }
+                if p.get(j) == Some(&']') {
+                    j += 1;
+                }
+                while j < p.len() && p[j] != ']' {
+                    j += 1;
+                }
+                if j >= p.len() {
+                    return !s.is_empty() && s[0] == '[' && naive(&p[1..], &s[1..]);
+                }
+                if s.is_empty() || !class_matches(&p[1..j], s[0]) {
+                    return false;
+                }
+                naive(&p[j + 1..], &s[1..])
+            }
+            lit => !s.is_empty() && s[0] == lit && naive(&p[1..], &s[1..]),
+        }
+    }
+
+    /// Every pattern and text up to a small length over an alphabet that hits all the cases.
+    #[test]
+    fn matches_the_old_recursive_matcher() {
+        fn all(alpha: &[char], max: usize) -> Vec<Vec<char>> {
+            let mut out = vec![vec![]];
+            let mut layer = vec![vec![]];
+            for _ in 0..max {
+                let mut next = Vec::new();
+                for w in &layer {
+                    for &c in alpha {
+                        let mut v: Vec<char> = w.clone();
+                        v.push(c);
+                        next.push(v);
+                    }
+                }
+                out.extend(next.iter().cloned());
+                layer = next;
+            }
+            out
+        }
+        let pats = all(&['*', '?', '[', ']', '!', 'a', 'b', '-'], 5);
+        let texts = all(&['a', 'b', '[', ']', '-'], 4);
+        let mut n = 0;
+        for p in &pats {
+            for t in &texts {
+                assert_eq!(
+                    fnmatch_chars(p, t),
+                    naive(p, t),
+                    "pattern {:?} text {:?}",
+                    p.iter().collect::<String>(),
+                    t.iter().collect::<String>()
+                );
+                n += 1;
+            }
+        }
+        assert!(n > 1_000_000);
+    }
+
+    fn long_url() -> String {
+        format!("http://a.edu/{}", "a/".repeat(200))
+    }
+
+    #[test]
+    fn five_star_glob_on_long_url_is_fast() {
+        let url = long_url();
+        assert!(!within(2, move || rule_matches("*/*/*/*/*.pdf", &url)));
+    }
+
+    #[test]
+    fn many_star_glob_on_long_url_is_fast() {
+        const RULE: &str = "*/*/*/*/*/*/*/*.pdf";
+        let url = long_url();
+        assert!(!within(2, move || rule_matches(RULE, &url)));
+        let url = format!("{}x.pdf", long_url());
+        assert!(within(2, move || rule_matches(RULE, &url)));
     }
 }
