@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
+use crate::{allow_notice, hour_in_quiet_window, Prefs};
+use serde_json::{json, Value};
 use std::fmt::Write as _;
-use crate::{Prefs, allow_notice, hour_in_quiet_window};
-use serde_json::{Value, json};
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -42,7 +42,10 @@ fn parse_quiet(v: &Value) -> Result<Option<(i64, i64)>, String> {
 }
 
 fn parse_prefs(v: &Value) -> Result<Prefs, String> {
-    let flag = |k: &str| v[k].as_bool().ok_or_else(|| format!("{k} must be a boolean"));
+    let flag = |k: &str| {
+        v[k].as_bool()
+            .ok_or_else(|| format!("{k} must be a boolean"))
+    };
     Ok(Prefs {
         notify_fail: flag("notify_fail")?,
         notify_success: flag("notify_success")?,

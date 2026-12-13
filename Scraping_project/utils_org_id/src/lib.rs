@@ -18,7 +18,10 @@ fn valid_id(text: &str) -> bool {
         _ => return false,
     }
     let rest: Vec<char> = chars.collect();
-    rest.len() <= 127 && rest.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    rest.len() <= 127
+        && rest
+            .iter()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 pub fn resolve_org_id(org_id: Option<&str>) -> Result<String, String> {

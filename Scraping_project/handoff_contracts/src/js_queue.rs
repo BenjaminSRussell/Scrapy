@@ -8,7 +8,10 @@ pub const CONFIG_KEYS: [&str; 2] = ["stage1.enable_js_spider", "stages.stage1.en
 /// `_as_bool`: strings match `1/true/yes/on` after strip and lower; other values use truthiness.
 fn as_bool(v: &Value) -> bool {
     match v {
-        Value::String(s) => matches!(s.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"),
+        Value::String(s) => matches!(
+            s.trim().to_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        ),
         Value::Null => false,
         Value::Bool(b) => *b,
         Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
@@ -20,7 +23,11 @@ fn as_bool(v: &Value) -> bool {
 /// `js_spider_enabled(config, enabled)`: explicit flag, then env, then config, then True.
 /// A JSON null in `enabled` counts as not given.
 #[must_use]
-pub fn js_spider_enabled(enabled: Option<&Value>, env: Option<&str>, config: &Map<String, Value>) -> bool {
+pub fn js_spider_enabled(
+    enabled: Option<&Value>,
+    env: Option<&str>,
+    config: &Map<String, Value>,
+) -> bool {
     if let Some(v) = enabled.filter(|v| !v.is_null()) {
         return as_bool(v);
     }

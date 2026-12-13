@@ -1,14 +1,16 @@
 //! `utils_validation` reads one request per line: `{"op":...,"args":{...}}` and writes one
 //! canonical `{"ok","value","error"}` line per request.
 use serde_json::Value;
-use utils_validation::wire::{canonical, respond};
 use std::io::{BufRead, Write};
+use utils_validation::wire::{canonical, respond};
 
 fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else { std::process::exit(2) };
+        let Ok(line) = line else {
+            std::process::exit(2)
+        };
         if line.trim().is_empty() {
             continue;
         }

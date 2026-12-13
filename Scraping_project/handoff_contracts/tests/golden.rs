@@ -1,7 +1,7 @@
 //! Parity: every case in `tests/fixtures/handoff_cases.txt` (written by
 //! `scripts/handoff_contracts_golden.py`) must give the same response text in Rust.
 use handoff_contracts::{chunk_handoff, js_queue, pyrepr::canonical};
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 
 fn run(op: &str, args: &Value) -> Value {
     let result: Result<Value, String> = match op {
@@ -14,8 +14,13 @@ fn run(op: &str, args: &Value) -> Value {
         .map(Value::String),
         "deserialize" => chunk_handoff::deserialize_handoff(&args["payload"]),
         "js_spider_enabled" => {
-            let config: Map<String, Value> = args["config"].as_object().cloned().unwrap_or_default();
-            Ok(json!(js_queue::js_spider_enabled(args.get("enabled"), args["env"].as_str(), &config)))
+            let config: Map<String, Value> =
+                args["config"].as_object().cloned().unwrap_or_default();
+            Ok(json!(js_queue::js_spider_enabled(
+                args.get("enabled"),
+                args["env"].as_str(),
+                &config
+            )))
         }
         "count_pending" => {
             let rows = args["rows"].as_array().map(std::vec::Vec::as_slice);
@@ -31,10 +36,16 @@ fn run(op: &str, args: &Value) -> Value {
 
 #[test]
 fn matches_python_goldens() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handoff_cases.txt")).unwrap();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/handoff_cases.txt"
+    ))
+    .unwrap();
     let mut n = 0;
     for (i, line) in text.lines().enumerate() {
-        let (req_text, want) = line.split_once('\t').unwrap_or_else(|| panic!("line {i}: no tab"));
+        let (req_text, want) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("line {i}: no tab"));
         let req: Value = serde_json::from_str(req_text).unwrap();
         let op = req["op"].as_str().unwrap();
         let got = canonical(&run(op, &req["args"]));

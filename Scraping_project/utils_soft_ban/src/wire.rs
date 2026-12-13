@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::visible_words;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -23,7 +23,9 @@ pub fn canonical(v: &Value) -> String {
 #[must_use]
 pub fn respond(op: &str, args: &Value) -> Value {
     match op {
-        "visible_words" => json!({"ok": true, "value": visible_words(args["html"].as_str().unwrap_or("")), "error": null}),
+        "visible_words" => {
+            json!({"ok": true, "value": visible_words(args["html"].as_str().unwrap_or("")), "error": null})
+        }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),
     }
 }

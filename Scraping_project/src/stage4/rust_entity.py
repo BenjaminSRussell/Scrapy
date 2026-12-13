@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 
 def enabled() -> bool:
@@ -49,7 +49,7 @@ def _call(payload: dict) -> dict:
     reply = json.loads(proc.stdout.splitlines()[0])
     if "error" in reply:
         raise RuntimeError(reply["error"])
-    return reply
+    return cast("dict[Any, Any]", reply)
 
 
 def _key(fact: dict[str, Any]) -> list[str]:
@@ -66,7 +66,7 @@ def merge_keep(prior: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[d
 
 def cluster_signature(facts: list[dict[str, Any]], clusters: list[list[int]]) -> str:
     reply = _call({"op": "signature", "facts": [_key(f) for f in facts], "clusters": clusters})
-    return reply["signature"]
+    return cast("str", reply["signature"])
 
 
 def citation_pairs(facts: list[dict[str, Any]]) -> list[tuple[int, int]]:
@@ -76,4 +76,4 @@ def citation_pairs(facts: list[dict[str, Any]]) -> list[tuple[int, int]]:
 
 
 def embed(summary_text: str, numbers: list[int]) -> str:
-    return _call({"op": "embed", "summary": summary_text, "numbers": numbers})["text"]
+    return cast("str", _call({"op": "embed", "summary": summary_text, "numbers": numbers})["text"])

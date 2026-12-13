@@ -6,9 +6,7 @@ fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(url) = line else {
-            std::process::exit(2)
-        };
+        let Ok(url) = line else { std::process::exit(2) };
         let value = serde_json::json!({
             "section": stage1_policy::section_noise::section_of(&url),
             "trap": stage1_policy::section_noise::looks_like_trap(&url),

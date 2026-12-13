@@ -6,19 +6,42 @@ use regex::Regex;
 use std::sync::OnceLock;
 
 // Same pattern lists as URLValueAssessor.JS_PATTERNS and DEPTH_PATTERNS (regex syntax, case-insensitive).
-const JS_PATTERNS: [&str; 9] = ["/app/", "/dashboard/", "/portal/", "/console/", "/admin/", "/editor/", "/viewer/", "/#/", "/spa/"];
+const JS_PATTERNS: [&str; 9] = [
+    "/app/",
+    "/dashboard/",
+    "/portal/",
+    "/console/",
+    "/admin/",
+    "/editor/",
+    "/viewer/",
+    "/#/",
+    "/spa/",
+];
 const DEPTH_PATTERNS: [&str; 10] = [
-    "/archive/", "/collection/", "/gallery/", "/library/", "/database/", "/search", "/browse/", "/category/", "/tag/", "/topic/",
+    "/archive/",
+    "/collection/",
+    "/gallery/",
+    "/library/",
+    "/database/",
+    "/search",
+    "/browse/",
+    "/category/",
+    "/tag/",
+    "/topic/",
 ];
 
 fn js_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(&format!("(?i){}", JS_PATTERNS.join("|"))).expect("static pattern"))
+    RE.get_or_init(|| {
+        Regex::new(&format!("(?i){}", JS_PATTERNS.join("|"))).expect("static pattern")
+    })
 }
 
 fn depth_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(&format!("(?i){}", DEPTH_PATTERNS.join("|"))).expect("static pattern"))
+    RE.get_or_init(|| {
+        Regex::new(&format!("(?i){}", DEPTH_PATTERNS.join("|"))).expect("static pattern")
+    })
 }
 
 /// `_host_suffix_is`: the host's last label (after stripping trailing dots, lowercased) equals `tld`.

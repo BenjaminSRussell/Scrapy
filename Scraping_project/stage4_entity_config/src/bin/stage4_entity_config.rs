@@ -1,9 +1,9 @@
 //! `stage4_entity_config` reads one request per line: `{"op":"config_from_mapping","args":{"raw_json":
 //! <JSON text, key order kept>,"source":...}}` and writes `{"ok","value","error"}` per line.
 //! Output is canonical JSON (sorted keys, ASCII escaped).
-use std::fmt::Write as _;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use stage4_entity_config::config_from_mapping;
+use std::fmt::Write as _;
 use std::io::{BufRead, Write};
 
 fn sorted(v: &Value) -> Value {
@@ -41,8 +41,11 @@ fn canonical(v: &Value) -> String {
 fn run(op: &str, args: &Value) -> Result<Value, String> {
     match op {
         "config_from_mapping" => {
-            let text = args["raw_json"].as_str().ok_or("raw_json must be a string")?;
-            let raw: Value = serde_json::from_str(text).map_err(|e| format!("bad raw_json: {e}"))?;
+            let text = args["raw_json"]
+                .as_str()
+                .ok_or("raw_json must be a string")?;
+            let raw: Value =
+                serde_json::from_str(text).map_err(|e| format!("bad raw_json: {e}"))?;
             config_from_mapping(&raw, args["source"].as_str().unwrap_or(""))
         }
         other => Err(format!("unknown op {other}")),
@@ -53,7 +56,9 @@ fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else { std::process::exit(2) };
+        let Ok(line) = line else {
+            std::process::exit(2)
+        };
         if line.trim().is_empty() {
             continue;
         }

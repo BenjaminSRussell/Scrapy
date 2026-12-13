@@ -12,7 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -48,7 +48,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError("utils_validation returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:
@@ -59,7 +59,7 @@ def _value(op: str, args: dict[str, Any]) -> Any:
 
 
 def sanitize_text(text: Any, max_length: int | None) -> str:
-    return _value("sanitize_text", {"text": text, "max_length": max_length})
+    return cast("str", _value("sanitize_text", {"text": text, "max_length": max_length}))
 
 
 def is_safe_filename(filename: Any) -> bool:

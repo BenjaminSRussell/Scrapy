@@ -21,5 +21,9 @@ pub fn target_concurrency(value: Option<f64>, per_domain: Option<f64>) -> f64 {
     let target = value.unwrap_or(1.0);
     let cap = per_domain.unwrap_or(target);
     let m = if cap < target { cap } else { target };
-    if m > 1.0 { m } else { 1.0 }
+    if m > 1.0 {
+        m
+    } else {
+        1.0
+    }
 }

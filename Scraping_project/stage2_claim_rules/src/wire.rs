@@ -1,8 +1,8 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
 //! A non-ASCII `url_hash` is declined (`error: "declined"`): Python's strip there is not reproduced.
-use std::fmt::Write as _;
 use crate::claim_token;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {

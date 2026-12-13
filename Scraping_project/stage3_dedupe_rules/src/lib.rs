@@ -7,7 +7,12 @@
 pub mod wire;
 
 #[must_use]
-pub fn dedupe_step(has_text: bool, seen: bool, similar: Option<bool>, added: Option<bool>) -> (bool, bool) {
+pub fn dedupe_step(
+    has_text: bool,
+    seen: bool,
+    similar: Option<bool>,
+    added: Option<bool>,
+) -> (bool, bool) {
     if !has_text {
         return (false, false);
     }

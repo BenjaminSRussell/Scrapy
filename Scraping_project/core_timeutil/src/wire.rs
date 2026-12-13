@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::format_utc_iso;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -25,7 +25,15 @@ pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "format_utc_iso" => {
             let n = |k: &str| args[k].as_i64().unwrap_or(0);
-            let v = format_utc_iso(n("year"), n("month"), n("day"), n("hour"), n("minute"), n("second"), n("microsecond"));
+            let v = format_utc_iso(
+                n("year"),
+                n("month"),
+                n("day"),
+                n("hour"),
+                n("minute"),
+                n("second"),
+                n("microsecond"),
+            );
             json!({"ok": true, "value": v, "error": null})
         }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),

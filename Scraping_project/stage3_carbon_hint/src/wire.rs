@@ -1,9 +1,9 @@
 //! Wire format shared by the `stage3_carbon_hint` binary and the golden test.
 //! Responses are `{"ok","value","error"}`, canonical: sorted keys, compact, non-ASCII escaped as
 //! lowercase `\uXXXX` (Python `json.dumps(..., sort_keys=True, separators=(",", ":"))`).
-use std::fmt::Write as _;
 use crate::{carbon_hint_enabled, delay_window_minutes, enabled_scalar};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {

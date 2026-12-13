@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from typing import cast
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -51,4 +52,4 @@ def call(op: str, args: dict) -> dict:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError("stage3_text returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict", json.loads(lines[0]))

@@ -33,7 +33,8 @@ pub fn py_splitlines(text: &str) -> Vec<&str> {
                 }
                 true
             }
-            '\n' | '\u{b}' | '\u{c}' | '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}' => true,
+            '\n' | '\u{b}' | '\u{c}' | '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{85}' | '\u{2028}'
+            | '\u{2029}' => true,
             _ => false,
         };
         if end_of_line {
@@ -49,7 +50,9 @@ pub fn py_splitlines(text: &str) -> Vec<&str> {
 
 /// The token of `^enabled:\s*(\S+)\s*$` applied to an already left-stripped body.
 fn enabled_token(body: &str) -> Option<&str> {
-    let rest = body.strip_prefix("enabled:")?.trim_start_matches(py_isspace);
+    let rest = body
+        .strip_prefix("enabled:")?
+        .trim_start_matches(py_isspace);
     let end = rest.find(py_isspace).unwrap_or(rest.len());
     if end == 0 {
         return None;

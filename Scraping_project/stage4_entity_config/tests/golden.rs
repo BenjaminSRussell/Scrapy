@@ -1,8 +1,8 @@
 //! Parity: every case in `tests/fixtures/config_cases.txt` (`scripts/stage4_entity_config_golden.py`)
 //! must give the same response text in Rust.
-use std::fmt::Write as _;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use stage4_entity_config::config_from_mapping;
+use std::fmt::Write as _;
 
 fn sorted(v: &Value) -> Value {
     match v {
@@ -38,10 +38,16 @@ fn canonical(v: &Value) -> String {
 
 #[test]
 fn config_matches_python_goldens() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/config_cases.txt")).unwrap();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/config_cases.txt"
+    ))
+    .unwrap();
     let mut n = 0;
     for (i, line) in text.lines().enumerate() {
-        let (req_text, want) = line.split_once(char::from(9u8)).unwrap_or_else(|| panic!("line {i}: no tab"));
+        let (req_text, want) = line
+            .split_once(char::from(9u8))
+            .unwrap_or_else(|| panic!("line {i}: no tab"));
         let req: Value = serde_json::from_str(req_text).unwrap();
         let a = &req["args"];
         let raw: Value = serde_json::from_str(a["raw_json"].as_str().unwrap()).unwrap();

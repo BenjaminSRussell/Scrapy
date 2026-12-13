@@ -6,7 +6,7 @@ import logging
 import re
 from collections.abc import Iterable, Mapping
 from re import Pattern
-from typing import Any
+from typing import Any, cast
 from urllib.parse import unquote, urljoin, urlparse
 
 from scrapy.http import Response
@@ -163,7 +163,7 @@ def _trim_regex_match(matched: str) -> str | None:
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return _rust_trim_match(matched)
+            return cast("str | None", _rust_trim_match(matched))
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust trim_match unavailable, using Python: %s", exc)
     return _trim_regex_match_py(matched)
@@ -179,7 +179,7 @@ def _is_skipped_href(url: str) -> bool:
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return _rust_is_skipped_href(url)
+            return cast("bool", _rust_is_skipped_href(url))
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust is_skipped_href unavailable, using Python: %s", exc)
     return _is_skipped_href_py(url)
@@ -218,7 +218,7 @@ def _is_valid_components(scheme: str, netloc: str, allowed_domains: list[str]) -
     """Rust port when UTILS_RUST_URL_EXTRACTOR is on (default off)."""
     if rust_url_extractor.enabled():
         try:
-            return _rust_is_valid_components(scheme, netloc, tuple(allowed_domains))
+            return cast("bool", _rust_is_valid_components(scheme, netloc, tuple(allowed_domains)))
         except RuntimeError as exc:
             logger.warning("[URL_EXTRACTOR] Rust is_valid_components unavailable, using Python: %s", exc)
     return _is_valid_components_py(scheme, netloc, allowed_domains)

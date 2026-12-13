@@ -15,7 +15,10 @@ pub fn validate_name(name: &str) -> (bool, String) {
     let valid = match chars.next() {
         Some(c) if c.is_ascii_alphanumeric() => {
             let rest: Vec<char> = chars.collect();
-            rest.len() <= 63 && rest.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+            rest.len() <= 63
+                && rest
+                    .iter()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
         }
         _ => false,
     };

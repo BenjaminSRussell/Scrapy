@@ -2,7 +2,7 @@
 //! `{"ok":bool,"value":...,"error":string|null}`. Ops: validate, serialize, deserialize,
 //! `js_spider_enabled`, `count_pending`. Args are the same JSON the Python golden script writes.
 use handoff_contracts::{chunk_handoff, js_queue, pyrepr::canonical};
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};
 
 fn run(op: &str, args: &Value) -> Result<Value, String> {
@@ -16,7 +16,8 @@ fn run(op: &str, args: &Value) -> Result<Value, String> {
         .map(Value::String),
         "deserialize" => chunk_handoff::deserialize_handoff(&args["payload"]),
         "js_spider_enabled" => {
-            let config: Map<String, Value> = args["config"].as_object().cloned().unwrap_or_default();
+            let config: Map<String, Value> =
+                args["config"].as_object().cloned().unwrap_or_default();
             Ok(json!(js_queue::js_spider_enabled(
                 args.get("enabled"),
                 args["env"].as_str(),
@@ -35,7 +36,9 @@ fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else { std::process::exit(2) };
+        let Ok(line) = line else {
+            std::process::exit(2)
+        };
         if line.trim().is_empty() {
             continue;
         }

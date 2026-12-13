@@ -9,7 +9,11 @@ pub mod wire;
 /// Python `max(0.0, x)`: the first argument unless `x` is greater.
 #[must_use]
 pub fn max_zero(x: f64) -> f64 {
-    if x > 0.0 { x } else { 0.0 }
+    if x > 0.0 {
+        x
+    } else {
+        0.0
+    }
 }
 
 #[must_use]

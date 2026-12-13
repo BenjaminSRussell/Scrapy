@@ -7,7 +7,12 @@
 pub mod wire;
 
 #[must_use]
-pub fn queue_step(has_url: bool, has_error: bool, over_max: bool, terminal: Option<bool>) -> &'static str {
+pub fn queue_step(
+    has_url: bool,
+    has_error: bool,
+    over_max: bool,
+    terminal: Option<bool>,
+) -> &'static str {
     if !has_url {
         return "skip";
     }
@@ -17,5 +22,9 @@ pub fn queue_step(has_url: bool, has_error: bool, over_max: bool, terminal: Opti
     if over_max {
         return "fail";
     }
-    if terminal.unwrap_or(false) { "fail" } else { "retry" }
+    if terminal.unwrap_or(false) {
+        "fail"
+    } else {
+        "retry"
+    }
 }

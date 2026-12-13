@@ -7,7 +7,11 @@ fn port_is_not_part_of_the_host() {
     assert!(is_valid_components("https", "www.uconn.edu:8443", &allowed));
     assert!(is_valid_components("https", "uconn.edu:443", &allowed));
     assert!(!is_valid_components("https", "evil.test:8443", &allowed));
-    assert!(!is_valid_components("https", "uconn.edu.evil.test:8443", &allowed));
+    assert!(!is_valid_components(
+        "https",
+        "uconn.edu.evil.test:8443",
+        &allowed
+    ));
 }
 
 #[test]

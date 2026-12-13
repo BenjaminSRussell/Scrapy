@@ -2,7 +2,7 @@
 //!
 //! The body crosses as lowercase hex of its bytes (Python's `bytes.hex()`).
 use crate::decode_body;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::fmt::Write as _;
 
 /// Canonical text of a response value.
@@ -34,7 +34,10 @@ pub fn parse_hex(s: &str) -> Option<Vec<u8>> {
     if !s.len().is_multiple_of(2) || !s.is_ascii() {
         return None;
     }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok())
+        .collect()
 }
 
 fn declined(msg: &str) -> Value {

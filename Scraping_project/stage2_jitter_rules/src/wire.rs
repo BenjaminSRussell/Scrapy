@@ -2,7 +2,7 @@
 //!
 //! Floats cross as 16 lowercase hex digits of their IEEE-754 bit pattern (the convention of the other ports).
 use crate::jittered_idle_seconds;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::fmt::Write as _;
 
 /// Canonical text of a response value.
@@ -52,7 +52,9 @@ pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "jittered" => {
             let field = |name: &str| args[name].as_str().and_then(parse_f64);
-            let (Some(base), Some(jitter), Some(draw)) = (field("base"), field("jitter"), field("draw")) else {
+            let (Some(base), Some(jitter), Some(draw)) =
+                (field("base"), field("jitter"), field("draw"))
+            else {
                 return declined("base, jitter and draw must be 16 lowercase hex digits each");
             };
             let value = jittered_idle_seconds(base, jitter, draw);

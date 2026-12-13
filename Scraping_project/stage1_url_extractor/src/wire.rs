@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::{is_likely_template, is_skipped_href, is_valid_components, looks_like_url, trim_match};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -24,14 +24,22 @@ pub fn canonical(v: &Value) -> String {
 pub fn respond(op: &str, args: &Value) -> Value {
     let s = |k: &str| args[k].as_str().unwrap_or("").to_string();
     match op {
-        "is_likely_template" => json!({"ok": true, "value": is_likely_template(&s("url")), "error": null}),
-        "looks_like_url" => json!({"ok": true, "value": looks_like_url(&s("decoded")), "error": null}),
+        "is_likely_template" => {
+            json!({"ok": true, "value": is_likely_template(&s("url")), "error": null})
+        }
+        "looks_like_url" => {
+            json!({"ok": true, "value": looks_like_url(&s("decoded")), "error": null})
+        }
         "trim_match" => json!({"ok": true, "value": trim_match(&s("match")), "error": null}),
-        "is_skipped_href" => json!({"ok": true, "value": is_skipped_href(&s("url")), "error": null}),
+        "is_skipped_href" => {
+            json!({"ok": true, "value": is_skipped_href(&s("url")), "error": null})
+        }
         "is_valid_components" => {
-            let allowed: Vec<String> = args["allowed_domains"]
-                .as_array()
-                .map_or_default(|a| a.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect());
+            let allowed: Vec<String> = args["allowed_domains"].as_array().map_or_default(|a| {
+                a.iter()
+                    .map(|v| v.as_str().unwrap_or("").to_string())
+                    .collect()
+            });
             json!({"ok": true, "value": is_valid_components(&s("scheme"), &s("netloc"), &allowed), "error": null})
         }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),

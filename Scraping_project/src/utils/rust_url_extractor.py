@@ -13,7 +13,7 @@ import struct
 from pathlib import Path
 
 from src.utils import rust_line_process as line_process
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 CRATE = "stage1_url_extractor"
@@ -50,7 +50,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     except OSError as exc:
         raise RuntimeError(f"{CRATE} failed: {exc}") from exc
     try:
-        return json.loads(reply)
+        return cast("dict[str, Any]", json.loads(reply))
     except ValueError as exc:
         raise RuntimeError(f"{CRATE} sent a malformed reply: {exc}") from exc
 
@@ -71,7 +71,7 @@ def looks_like_url(decoded: str) -> bool:
 
 
 def trim_match(matched: str) -> str | None:
-    return _value("trim_match", {"match": matched})
+    return cast("str | None", _value("trim_match", {"match": matched}))
 
 
 def is_skipped_href(url: str) -> bool:

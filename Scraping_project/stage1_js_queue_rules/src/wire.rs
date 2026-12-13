@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::{distribution, fallback_priority, overflow_count};
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -24,7 +24,10 @@ pub fn canonical(v: &Value) -> String {
 pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "overflow_count" => {
-            let v = overflow_count(args["size"].as_i64().unwrap_or(0), args["max_size"].as_i64().unwrap_or(0));
+            let v = overflow_count(
+                args["size"].as_i64().unwrap_or(0),
+                args["max_size"].as_i64().unwrap_or(0),
+            );
             json!({"ok": true, "value": v, "error": null})
         }
         "distribution" => {
