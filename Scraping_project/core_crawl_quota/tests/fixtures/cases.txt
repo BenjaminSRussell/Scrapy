@@ -718,3 +718,8 @@
 {"args":{"active":3,"job_cap":3,"url_cap":10,"urls":1,"used":10},"op":"decide"}	{"error":"concurrent_jobs","ok":false,"value":null}
 {"args":{"active":3,"job_cap":3,"url_cap":10,"urls":5,"used":10},"op":"decide"}	{"error":"concurrent_jobs","ok":false,"value":null}
 {"args":{"active":3,"job_cap":3,"url_cap":10,"urls":11,"used":10},"op":"decide"}	{"error":"concurrent_jobs","ok":false,"value":null}
+{"args":{"active":0,"job_cap":null,"url_cap":1000,"urls":9223372036854775807,"used":5},"op":"decide"}	{"error":"urls_over","ok":false,"value":null}
+{"args":{"active":0,"job_cap":10,"url_cap":1000,"urls":9223372036854775807,"used":5},"op":"decide"}	{"error":"urls_over","ok":false,"value":null}
+{"args":{"active":0,"job_cap":null,"url_cap":9223372036854775807,"urls":1,"used":9223372036854775807},"op":"decide"}	{"error":"urls_over","ok":false,"value":null}
+{"args":{"active":0,"job_cap":null,"url_cap":9223372036854775807,"urls":9223372036854775807,"used":0},"op":"decide"}	{"error":null,"ok":true,"value":{"charged":9223372036854775807,"holds_slot":false}}
+{"args":{"active":9223372036854775807,"job_cap":9223372036854775807,"url_cap":null,"urls":null,"used":0},"op":"decide"}	{"error":"concurrent_jobs","ok":false,"value":null}
