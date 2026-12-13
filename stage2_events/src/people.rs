@@ -757,9 +757,7 @@ fn innermost(nodes: Vec<ElementRef>) -> Vec<ElementRef> {
 
 /// `_name_tokens`
 fn name_tokens(name: &str) -> Vec<String> {
-    let cleaned = name
-        .replace(['\'', '’'], "")
-        .replace('-', " ");
+    let cleaned = name.replace(['\'', '’'], "").replace('-', " ");
     let mut tokens = Vec::new();
     for raw in cleaned.split_whitespace() {
         let folded = fold(raw);
