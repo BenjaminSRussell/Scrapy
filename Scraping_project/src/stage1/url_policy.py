@@ -75,13 +75,15 @@ def _as_rules(value: Any) -> tuple[str, ...]:
 
 
 def _netloc_host(netloc: str) -> str:
+    """Lowercase host without userinfo or port. A fully qualified trailing dot (``evil.edu.``) is
+    dropped so it cannot slip past a ``evil.edu`` block rule."""
     host = (netloc or "").lower()
     if "@" in host:
         host = host.rsplit("@", 1)[-1]
     if host.startswith("["):
         end = host.find("]")
         return host[1:end] if end != -1 else host
-    return host.split(":", 1)[0]
+    return host.split(":", 1)[0].rstrip(".")
 
 
 def _host_matches(host: str, rule_host: str) -> bool:

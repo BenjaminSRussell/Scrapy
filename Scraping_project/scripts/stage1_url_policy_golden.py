@@ -42,6 +42,7 @@ URLS = [
     "https://example.edu/abd", "https://example.edu/ab/x", "https://sub.example.edu/x/y",
     "https://example.edu/?", "https://example.edu/#frag", "https://example.edu/a#frag",
     "https://x.edu:80/", "https://example.edu/Calendar", "https://example.edu/a]b",
+    "https://example.edu./a", "https://WWW.Example.edu../calendar", "https://u@sub.example.edu.:8080/x/y",
 ]
 
 HAND_DECIDE = [

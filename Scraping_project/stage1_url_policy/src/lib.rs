@@ -64,7 +64,8 @@ pub fn urlparse(url: &str) -> Parsed {
     Parsed { scheme, netloc, path, query }
 }
 
-/// `_netloc_host`: lowercase, drop userinfo and port, unwrap `[...]`.
+/// `_netloc_host`: lowercase, drop userinfo and port, unwrap `[...]`, drop a trailing dot
+/// (`evil.edu.` is the same host as `evil.edu`).
 #[must_use]
 pub fn netloc_host(netloc: &str) -> String {
     let mut host = netloc.to_lowercase();
@@ -77,7 +78,11 @@ pub fn netloc_host(netloc: &str) -> String {
             None => host.clone(),
         };
     }
-    host.split(':').next().unwrap_or("").to_string()
+    host.split(':')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('.')
+        .to_string()
 }
 
 /// `_host_matches`: exact host or a subdomain.
@@ -244,3 +249,28 @@ pub fn decide(url: &str, yaml_allow: &[String], yaml_block: &[String], redis_all
     Decision { allowed: false, reason: "not_allowlisted".into(), rule: String::new() }
 }
 pub mod wire;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trailing_dot_host_still_hits_block_rules() {
+        let block = vec!["evil.edu".to_string()];
+        for url in [
+            "http://evil.edu./x",
+            "http://EVIL.EDU../x",
+            "http://www.evil.edu./x",
+            "http://u@evil.edu.:80/x",
+        ] {
+            assert!(rule_matches("evil.edu", url), "{url}");
+            let d = decide(url, &[], &block, &[], &[]);
+            assert!(!d.allowed, "{url}");
+            assert_eq!(d.reason, "block");
+        }
+        assert!(rule_matches("evil.edu/x", "http://evil.edu./x/y"));
+        assert!(rule_matches("http://evil.edu/x", "http://evil.edu./x"));
+        assert!(rule_matches("*.evil.edu", "http://www.evil.edu./"));
+        assert!(!rule_matches("evil.edu", "http://notevil.edu./x"));
+    }
+}
