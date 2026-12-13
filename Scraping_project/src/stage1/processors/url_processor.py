@@ -381,3 +381,35 @@ def should_follow_url(url: str) -> bool:
 
     except Exception:
         return False
+
+
+# _guess_content_type of the Stage 1 spiders (substring checks on the lowercased URL).
+_HINT_DOCS = {
+    "scout": (".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"),
+    "depth": (".doc", ".docx", ".xls", ".xlsx"),
+}
+_HINT_MEDIA = {"scout": (".mp4", ".avi", ".mov", ".mp3", ".wav"), "depth": ()}
+
+
+def content_hint_py(url: str, variant: str = "scout") -> str:
+    url_lower = url.lower()
+    if ".pdf" in url_lower:
+        return "pdf"
+    if any(ext in url_lower for ext in _HINT_DOCS[variant]):
+        return "doc"
+    if any(ext in url_lower for ext in _HINT_MEDIA[variant]):
+        return "media"
+    return "html"
+
+
+def content_hint(url: str, variant: str = "scout") -> str:
+    """pdf/doc/media/html for a discovered URL (Rust behind UTILS_RUST_URL_PROCESSOR; non-ASCII stays Python)."""
+    if rust_url_processor.enabled() and isinstance(url, str) and url.isascii():
+        try:
+            got = rust_url_processor.content_hint(url, variant)
+        except RuntimeError as exc:
+            logger.warning("[URL_PROCESSOR] Rust content_hint unavailable, using Python: %s", exc)
+            got = None
+        if got is not None:
+            return got
+    return content_hint_py(url, variant)

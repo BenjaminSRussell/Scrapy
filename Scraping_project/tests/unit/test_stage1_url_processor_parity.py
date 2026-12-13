@@ -32,7 +32,13 @@ def _py(op, args):
     if op == "priority":
         conf = struct.unpack(">d", bytes.fromhex(args["js_confidence"]))[0]
         return PROC.calculate_priority("https://a/x", value_score=args["value_score"], depth=args["depth"], js_confidence=conf)
+    if op == "content_hint":
+        return up.content_hint_py(args["url"], args["variant"])
     raise KeyError(op)
+
+
+def _declined(want: str) -> bool:
+    return json.loads(want)["error"] == "declined"
 
 
 def test_flag_off_by_default(monkeypatch):
@@ -46,6 +52,8 @@ def test_flag_off_by_default(monkeypatch):
 def test_python_bodies_match_goldens():
     for i, (req_text, want) in enumerate(CASES):
         req = json.loads(req_text)
+        if _declined(want):
+            continue  # Rust declines; the bridge runs the Python body (test_content_hint_non_ascii_stays_python)
         assert _canon({"ok": True, "value": _py(req["op"], req["args"]), "error": None}) == want, f"line {i}"
     assert len(CASES) > 300
 
@@ -68,3 +76,32 @@ def test_processor_decisions_same_flag_off_and_on(monkeypatch):
     on = [(PROC.should_follow_url(u), PROC.is_document_url(u)) for u in urls]
     assert on == off
     assert PROC.calculate_priority("https://a/x", value_score=70, depth=3, js_confidence=0.9) == prio_off
+
+
+HINT_URLS = ["https://a/x.pdf", "https://a/x.PPTX", "https://a/v.mp4", "https://a/x.xls?y", "https://a/ok", ""]
+
+
+@needs_bin
+@pytest.mark.parametrize("variant", ["scout", "depth"])
+def test_content_hint_same_flag_off_and_on(monkeypatch, variant):
+    monkeypatch.delenv("UTILS_RUST_URL_PROCESSOR", raising=False)
+    off = [up.content_hint(u, variant) for u in HINT_URLS]
+    monkeypatch.setenv("UTILS_RUST_URL_PROCESSOR", "1")
+    assert [up.content_hint(u, variant) for u in HINT_URLS] == off
+
+
+@needs_bin
+def test_content_hint_non_ascii_stays_python(monkeypatch):
+    # Python's lower() turns U+0130 into "i" + a combining dot, so ".avİ" contains ".avi".
+    monkeypatch.setenv("UTILS_RUST_URL_PROCESSOR", "1")
+    url = "https://a/v.avİ"
+    assert rust_url_processor.content_hint(url, "scout") is None
+    assert up.content_hint(url, "scout") == "media" == up.content_hint_py(url, "scout")
+
+
+def test_spiders_use_the_shared_rule():
+    from src.stage1.experimental import depth_spider
+    from src.stage1 import scout_spider
+
+    assert scout_spider.content_hint is up.content_hint
+    assert depth_spider.content_hint is up.content_hint

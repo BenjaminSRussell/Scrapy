@@ -201,7 +201,7 @@ class FactAggregator:
     ) -> list[dict[str, Any]]:
         """Sentences about ``entity_name``. Does not store them on the aggregator."""
         pub_date = self._parse_date(publication_date)
-        entity_sentences = self._filter_entity_sentences(self._extract_sentences(content), entity_name)
+        entity_sentences = self._entity_sentences(content, entity_name)
         meta = metadata or {}
         return [
             {
@@ -234,6 +234,18 @@ class FactAggregator:
                 return None
 
         return None
+
+    def _entity_sentences(self, content: str, entity_name: str) -> list[str]:
+        """Sentences of ``content`` about ``entity_name`` (Rust behind STAGE4_RUST_ENTITY; declined text stays Python)."""
+        if rust_entity.enabled():
+            try:
+                got = rust_entity.entity_sentences(content, entity_name, self.min_fact_length, self.max_fact_length)
+            except RuntimeError as exc:
+                logger.warning("Stage 4 Rust sentence split failed, using Python: %s", exc)
+                got = None
+            if got is not None:
+                return got
+        return self._filter_entity_sentences(self._extract_sentences(content), entity_name)
 
     def _extract_sentences(self, content: str) -> list[str]:
         sentence_pattern = re.compile(r"[^.!?]+[.!?]+")
@@ -318,6 +330,18 @@ class FactAggregator:
         return similarity
 
     def _cluster_facts(self, similarity_matrix: np.ndarray) -> list[list[int]]:
+        """Greedy threshold clusters (Rust behind STAGE4_RUST_ENTITY; declined matrices stay Python)."""
+        if rust_entity.enabled():
+            try:
+                got = rust_entity.cluster(similarity_matrix, self.similarity_threshold)
+            except RuntimeError as exc:
+                logger.warning("Stage 4 Rust clustering failed, using Python: %s", exc)
+                got = None
+            if got is not None:
+                return got
+        return self._cluster_facts_python(similarity_matrix)
+
+    def _cluster_facts_python(self, similarity_matrix: np.ndarray) -> list[list[int]]:
         n = similarity_matrix.shape[0]
         clustered = set()
         clusters = []

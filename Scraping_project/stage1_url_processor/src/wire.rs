@@ -41,6 +41,19 @@ pub fn respond(op: &str, args: &Value) -> Value {
             );
             json!({"ok": true, "value": value, "error": null})
         }
+        "content_hint" => {
+            let url = s("url");
+            let variant = match args["variant"].as_str() {
+                Some("scout") => crate::HintVariant::Scout,
+                Some("depth") => crate::HintVariant::Depth,
+                _ => return json!({"ok": false, "value": null, "error": "unknown variant"}),
+            };
+            if url.is_ascii() {
+                json!({"ok": true, "value": crate::content_hint(&url, variant), "error": null})
+            } else {
+                json!({"ok": true, "value": null, "error": "declined"})
+            }
+        }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),
     }
 }

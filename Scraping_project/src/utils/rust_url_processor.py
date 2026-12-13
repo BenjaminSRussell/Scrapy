@@ -73,3 +73,13 @@ def is_document_url(url: str) -> bool:
 
 def priority(value_score: int, depth: int, js_confidence: float) -> int:
     return int(_value("priority", {"value_score": int(value_score), "depth": int(depth), "js_confidence": hexbits(js_confidence)}))
+
+
+def content_hint(url: str, variant: str) -> str | None:
+    """The spiders' content hint; None when Rust declined (non-ASCII URL)."""
+    out = call("content_hint", {"url": url, "variant": variant})
+    if not out.get("ok"):
+        raise RuntimeError(str(out.get("error")))
+    if out["error"] == "declined":
+        return None
+    return str(out["value"])

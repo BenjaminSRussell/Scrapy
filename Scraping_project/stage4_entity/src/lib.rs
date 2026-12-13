@@ -186,3 +186,107 @@ mod tests {
         assert_eq!(summarize_with_fallback(&bad, text), "One.  Two.  Three.");
     }
 }
+
+/// One cell of the similarity matrix: numpy's dtype decides the precision of
+/// the threshold comparison. Under NumPy 2 (NEP 50) `float32_cell >= py_float`
+/// converts the Python float to float32, so a float32 matrix compares in f32.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Precision {
+    F32,
+    F64,
+}
+
+/// `FactAggregator._cluster_facts`: greedy threshold clustering. Row `i` (not
+/// yet clustered) collects every `j` with `sim[i][j] >= threshold`, including
+/// `j`s already placed in an earlier cluster, exactly as the Python loop does.
+/// NaN never clusters. Rows must be `n` long; the caller checks the shape.
+#[must_use]
+pub fn cluster_greedy(sim: &[Vec<f64>], threshold: f64, precision: Precision) -> Vec<Vec<usize>> {
+    let n = sim.len();
+    let ge = |x: f64| match precision {
+        // Both sides as f32: the cell already is one; Python's float rounds
+        // to nearest-even, as `as f32` does.
+        #[allow(clippy::cast_possible_truncation)]
+        Precision::F32 => (x as f32) >= (threshold as f32),
+        Precision::F64 => x >= threshold,
+    };
+    let mut clustered = vec![false; n];
+    let mut clusters = Vec::new();
+    for i in 0..n {
+        if clustered[i] {
+            continue;
+        }
+        let mut members = Vec::new();
+        for (j, &cell) in sim[i].iter().enumerate().take(n) {
+            if ge(cell) {
+                members.push(j);
+                clustered[j] = true;
+            }
+        }
+        if !members.is_empty() {
+            clusters.push(members);
+        }
+    }
+    clusters
+}
+
+/// Python's `str.strip()` on ASCII text: `string.whitespace` plus the four
+/// ASCII separator controls (`\x1c`..`\x1f`), which `str.isspace` accepts.
+fn py_ascii_space(c: char) -> bool {
+    matches!(
+        c,
+        ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\x1f'
+    )
+}
+
+/// `FactAggregator._extract_sentences` then `_filter_entity_sentences`, for
+/// ASCII `content` and `entity_name` only (the caller declines anything else:
+/// Python's Unicode `strip`, `lower` and `len` are not reproduced here).
+///
+/// Sentences are `re.findall(r"[^.!?]+[.!?]+", content)`, stripped, kept when
+/// `min_len <= len <= max_len`, then kept when any whitespace-split term of
+/// the lowercased entity name occurs in the lowercased sentence.
+#[must_use]
+pub fn entity_sentences(
+    content: &str,
+    entity_name: &str,
+    min_len: i64,
+    max_len: i64,
+) -> Vec<String> {
+    let lower = entity_name.to_ascii_lowercase();
+    let terms: Vec<&str> = lower
+        .split(py_ascii_space)
+        .filter(|t| !t.is_empty())
+        .collect();
+    let is_end = |c: char| matches!(c, '.' | '!' | '?');
+    let chars: Vec<char> = content.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        // One or more non-terminators, then one or more terminators.
+        if is_end(chars[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && !is_end(chars[i]) {
+            i += 1;
+        }
+        if i == chars.len() {
+            break; // no terminator: no match from here on
+        }
+        while i < chars.len() && is_end(chars[i]) {
+            i += 1;
+        }
+        let raw: String = chars[start..i].iter().collect();
+        let sent = raw.trim_matches(py_ascii_space);
+        let len = i64::try_from(sent.chars().count()).unwrap_or(i64::MAX);
+        if min_len <= len && len <= max_len {
+            let sent_lower = sent.to_ascii_lowercase();
+            if terms.iter().any(|t| sent_lower.contains(t)) {
+                out.push(sent.to_string());
+            }
+        }
+    }
+    out
+}
