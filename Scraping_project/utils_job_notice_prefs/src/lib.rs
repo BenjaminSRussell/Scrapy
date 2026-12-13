@@ -15,7 +15,9 @@ pub fn as_hour(value: &serde_json::Value) -> Result<i64, String> {
 /// True when `hour` is inside a set window. `None` and empty `(s, s)` windows match nothing.
 /// `start > end` wraps midnight.
 fn in_window(hour: i64, quiet: Option<(i64, i64)>) -> bool {
-    let Some((start, end)) = quiet else { return false };
+    let Some((start, end)) = quiet else {
+        return false;
+    };
     if start == end {
         return false;
     }
@@ -27,7 +29,10 @@ fn in_window(hour: i64, quiet: Option<(i64, i64)>) -> bool {
 }
 
 /// `hour_in_quiet_window(local_hour, quiet_hours)`. The hour is only validated when a window is set.
-pub fn hour_in_quiet_window(local_hour: &serde_json::Value, quiet: Option<(i64, i64)>) -> Result<bool, String> {
+pub fn hour_in_quiet_window(
+    local_hour: &serde_json::Value,
+    quiet: Option<(i64, i64)>,
+) -> Result<bool, String> {
     if quiet.is_none() {
         return Ok(false);
     }
@@ -43,7 +48,9 @@ pub fn parse_quiet_hours(value: &serde_json::Value) -> Result<Option<(i64, i64)>
     match value {
         serde_json::Value::Null => Ok(None),
         serde_json::Value::Array(items) if items.is_empty() => Ok(None),
-        serde_json::Value::Array(items) if items.len() == 2 => Ok(Some((as_hour(&items[0])?, as_hour(&items[1])?))),
+        serde_json::Value::Array(items) if items.len() == 2 => {
+            Ok(Some((as_hour(&items[0])?, as_hour(&items[1])?)))
+        }
         _ => Err(PAIR_ERROR.to_string()),
     }
 }
@@ -57,7 +64,11 @@ pub struct Prefs {
 }
 
 /// `allow_notice(kind, prefs, local_hour)`. Kind is checked first, then the hour.
-pub fn allow_notice(kind: &str, prefs: &Prefs, local_hour: &serde_json::Value) -> Result<bool, String> {
+pub fn allow_notice(
+    kind: &str,
+    prefs: &Prefs,
+    local_hour: &serde_json::Value,
+) -> Result<bool, String> {
     if !matches!(kind, "fail" | "success" | "stall") {
         return Err(format!("unknown notice kind: {kind}"));
     }

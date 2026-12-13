@@ -3,7 +3,7 @@ import json
 import logging
 import posixpath
 import re
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse
 
 import httpx
@@ -73,7 +73,7 @@ def people_records(html: str, url: str) -> list[dict[str, Any]]:
     """``people`` field records. Rust only when STAGE2_RUST_PEOPLE is on; Python otherwise."""
     if rust_people.enabled():
         try:
-            return json.loads(rust_people.people_json(html, url))
+            return cast("list[dict[str, Any]]", json.loads(rust_people.people_json(html, url)))
         except RuntimeError as exc:
             logger.warning("stage2 rust people unavailable, using Python: %s", exc)
     return [person.to_record() for person in extract_people(html, url, enabled=True)]

@@ -13,7 +13,10 @@ pub struct Split {
 
 #[must_use]
 pub fn partition(errors: &[bool]) -> Split {
-    let mut split = Split { accepted: Vec::new(), quarantined: Vec::new() };
+    let mut split = Split {
+        accepted: Vec::new(),
+        quarantined: Vec::new(),
+    };
     for (i, &has_error) in errors.iter().enumerate() {
         if has_error {
             split.quarantined.push(i);

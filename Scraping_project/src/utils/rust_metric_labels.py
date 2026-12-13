@@ -12,7 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -48,7 +48,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError("utils_metric_labels returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:
@@ -59,8 +59,8 @@ def _value(op: str, args: dict[str, Any]) -> Any:
 
 
 def bounded_site_token(value: str | None) -> str:
-    return _value("bounded_site_token", {"value": value})
+    return cast("str", _value("bounded_site_token", {"value": value}))
 
 
 def bound_stage(value: str | None, default: str | None) -> str:
-    return _value("bound_stage", {"value": value, "default": default})
+    return cast("str", _value("bound_stage", {"value": value, "default": default}))

@@ -18,6 +18,8 @@ pub fn default_name(logical: &str) -> Option<&'static str> {
 pub fn topic_name(configured: Option<&str>, logical: &str) -> Result<String, String> {
     match configured {
         Some(v) if !v.is_empty() => Ok(v.to_string()),
-        _ => default_name(logical).map(str::to_string).ok_or_else(|| format!("'{logical}'")),
+        _ => default_name(logical)
+            .map(str::to_string)
+            .ok_or_else(|| format!("'{logical}'")),
     }
 }

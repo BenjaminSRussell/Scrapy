@@ -11,7 +11,11 @@ pub fn records_lag(log_end: i64, committed: Option<i64>, log_start: i64) -> i64 
     match committed {
         Some(c) if c >= 0 => {
             let pos = c.max(log_start);
-            if log_end <= pos { 0 } else { log_end - pos }
+            if log_end <= pos {
+                0
+            } else {
+                log_end - pos
+            }
         }
         _ => log_end - log_start,
     }

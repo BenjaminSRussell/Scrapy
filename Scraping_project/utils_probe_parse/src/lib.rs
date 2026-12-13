@@ -20,14 +20,21 @@ fn after_comm(stat: &str) -> Option<&str> {
 
 /// Process state (field 3): first field after the last ')'.
 pub fn stat_state(stat: &str) -> Option<String> {
-    after_comm(stat)?.split_whitespace().next().map(str::to_string)
+    after_comm(stat)?
+        .split_whitespace()
+        .next()
+        .map(str::to_string)
 }
 
 /// Parent pid (field 4): second field after the last ')'. None when missing or not a plain integer;
 /// Python's `int()` also accepts underscores and non-ASCII digits, so the Python fallback covers those.
 #[must_use]
 pub fn stat_ppid(stat: &str) -> Option<i64> {
-    after_comm(stat)?.split_whitespace().nth(1)?.parse::<i64>().ok()
+    after_comm(stat)?
+        .split_whitespace()
+        .nth(1)?
+        .parse::<i64>()
+        .ok()
 }
 
 /// Each `HEALTHCHECK_TCP` entry as (entry, host, port), in order. Entries are stripped and empties dropped;
@@ -38,7 +45,11 @@ pub fn tcp_deps(value: &str) -> Vec<(String, String, String)> {
         .map(py_strip)
         .filter(|d| !d.is_empty())
         .map(|dep| match dep.rfind(':') {
-            Some(i) => (dep.to_string(), dep[..i].to_string(), dep[i + 1..].to_string()),
+            Some(i) => (
+                dep.to_string(),
+                dep[..i].to_string(),
+                dep[i + 1..].to_string(),
+            ),
             None => (dep.to_string(), String::new(), dep.to_string()),
         })
         .collect()

@@ -4,12 +4,11 @@
 pub mod wire;
 
 const IGNORED_EXTENSIONS: &[&str] = &[
-    ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".css", ".map", ".mp3", ".mp4", ".avi",
-    ".mov", ".wmv", ".flv", ".webm", ".m4a", ".wav", ".woff", ".woff2", ".ttf", ".eot", ".otf", ".exe", ".dmg",
-    ".pkg", ".deb", ".rpm",
+    ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".css", ".map", ".mp3",
+    ".mp4", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4a", ".wav", ".woff", ".woff2", ".ttf",
+    ".eot", ".otf", ".exe", ".dmg", ".pkg", ".deb", ".rpm",
 ];
-const DOCUMENT_EXTENSIONS: &[&str] = &[".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-];
+const DOCUMENT_EXTENSIONS: &[&str] = &[".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"];
 
 /// `should_follow_url` on a parsed path: false for an ignored extension, or when the lowercased path
 /// ends with `/wp-login.php` or `/checkout` (Python `$` also matches before one trailing newline).

@@ -11,7 +11,9 @@ pub fn py_isspace(c: char) -> bool {
 /// `sanitize_text(text, max_length)`: collapse whitespace runs to one space, strip, then truncate to
 /// `max(0, max_length)` code points and rstrip. A missing or non-string text gives "".
 pub fn sanitize_text(text: Option<&str>, max_length: Option<i64>) -> String {
-    let Some(text) = text else { return String::new() };
+    let Some(text) = text else {
+        return String::new();
+    };
     if text.is_empty() {
         return String::new();
     }
@@ -47,5 +49,8 @@ pub fn is_safe_filename(filename: Option<&str>) -> bool {
         return false;
     }
     let core = s.strip_suffix('\n').unwrap_or(s);
-    !core.is_empty() && core.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+    !core.is_empty()
+        && core
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }

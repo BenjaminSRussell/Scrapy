@@ -14,7 +14,8 @@ pub fn py_isspace(c: char) -> bool {
 fn tag_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>").expect("static pattern")
+        Regex::new(r"(?i)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>")
+            .expect("static pattern")
     })
 }
 

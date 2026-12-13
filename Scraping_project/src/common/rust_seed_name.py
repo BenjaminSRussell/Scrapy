@@ -12,7 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 CRATE = "common_seed_name"
@@ -49,7 +49,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError(f"{CRATE} returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
 def validate_name(name: str | None) -> dict[str, Any]:
     """Raw response: ``ok`` true with the stripped name, or ``ok`` false with the stripped name in ``value``."""

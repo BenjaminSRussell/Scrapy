@@ -1,8 +1,8 @@
 //! `stage1_keys` reads one request per line on stdin: `{"op":...,"args":{...}}` and writes
 //! `{"ok":bool,"value":...,"error":null}` per line. Canonical JSON, ASCII escaped.
-use std::fmt::Write as _;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use stage1_keys::{mutex_key, seen_claim_key, site_key, url_hash};
+use std::fmt::Write as _;
 use std::io::{BufRead, Write};
 
 fn canonical(v: &Value) -> String {
@@ -26,7 +26,9 @@ fn run(op: &str, a: &Value) -> Result<Value, String> {
     match op {
         "url_hash" => Ok(json!(url_hash(&s("url")))),
         "site_key" => site_key(&s("url_or_host")).map(|v| json!(v)),
-        "seen_claim_key" => seen_claim_key(&s("site"), &s("hashed"), a["job_id"].as_str()).map(|v| json!(v)),
+        "seen_claim_key" => {
+            seen_claim_key(&s("site"), &s("hashed"), a["job_id"].as_str()).map(|v| json!(v))
+        }
         "mutex_key" => mutex_key(&s("site"), &s("job_id")).map(|v| json!(v)),
         other => Err(format!("unknown op {other}")),
     }
@@ -36,7 +38,9 @@ fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else { std::process::exit(2) };
+        let Ok(line) = line else {
+            std::process::exit(2)
+        };
         if line.trim().is_empty() {
             continue;
         }

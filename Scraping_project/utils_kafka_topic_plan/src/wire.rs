@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
+use crate::{plan, Entry};
+use serde_json::{json, Map, Value};
 use std::fmt::Write as _;
-use crate::{Entry, plan};
-use serde_json::{Map, Value, json};
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -28,20 +28,18 @@ fn opt(v: &Value) -> Option<String> {
 pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "plan" => {
-            let entries: Vec<Entry> = args["entries"]
-                .as_array()
-                .map_or_default(|a| {
-                    a.iter()
-                        .map(|e| Entry {
-                            logical: e["logical"].as_str().unwrap_or("").to_string(),
-                            name: e["name"].as_str().unwrap_or("").to_string(),
-                            partitions: e["partitions"].as_i64().unwrap_or(-1),
-                            replication_factor: e["replication_factor"].as_i64().unwrap_or(-1),
-                            retention_ms: opt(&e["retention_ms"]),
-                            cleanup_policy: opt(&e["cleanup_policy"]),
-                        })
-                        .collect()
-                });
+            let entries: Vec<Entry> = args["entries"].as_array().map_or_default(|a| {
+                a.iter()
+                    .map(|e| Entry {
+                        logical: e["logical"].as_str().unwrap_or("").to_string(),
+                        name: e["name"].as_str().unwrap_or("").to_string(),
+                        partitions: e["partitions"].as_i64().unwrap_or(-1),
+                        replication_factor: e["replication_factor"].as_i64().unwrap_or(-1),
+                        retention_ms: opt(&e["retention_ms"]),
+                        cleanup_policy: opt(&e["cleanup_policy"]),
+                    })
+                    .collect()
+            });
             let specs: Vec<Value> = plan(&entries)
                 .into_iter()
                 .map(|s| {

@@ -7,17 +7,24 @@
 //! Windows message "Invalid format string"; Python on Linux passes them through, so that case is
 //! platform-dependent and not in the goldens.
 
-use serde_json::{Map, Value, json};
+use serde_json::{json, Map, Value};
 
 pub const INPUT_SOURCES: [&str; 2] = ["delta", "kafka"];
 pub const WRITE_MODES: [&str; 1] = ["append"];
 pub const CITATION_STYLES: [&str; 1] = ["inline"];
 pub const LOG_LEVELS: [&str; 5] = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
 
-/// (name, python type name, default), in dataclass field order.
-const FIELDS: [(&str, &str, fn() -> Value); 21] = [
-    ("embedding_model", "str", || json!("sentence-transformers/all-MiniLM-L6-v2")),
-    ("summarization_model", "str", || json!("facebook/bart-large-cnn")),
+/// (name, python type name, default).
+type Field = (&'static str, &'static str, fn() -> Value);
+
+/// Every config field, in dataclass field order.
+const FIELDS: [Field; 21] = [
+    ("embedding_model", "str", || {
+        json!("sentence-transformers/all-MiniLM-L6-v2")
+    }),
+    ("summarization_model", "str", || {
+        json!("facebook/bart-large-cnn")
+    }),
     ("similarity_threshold", "float", || json!(0.85)),
     ("min_fact_length", "int", || json!(20)),
     ("max_fact_length", "int", || json!(500)),
@@ -30,7 +37,9 @@ const FIELDS: [(&str, &str, fn() -> Value); 21] = [
     ("input_source", "str", || json!("delta")),
     ("delta_input_table", "str", || json!("stage3_analytics")),
     ("kafka_input_topic", "str", || json!("final_categorized")),
-    ("kafka_consumer_group", "str", || json!("entity-worker-group")),
+    ("kafka_consumer_group", "str", || {
+        json!("entity-worker-group")
+    }),
     ("enable_date_prefixes", "bool", || json!(true)),
     ("date_format", "str", || json!("%Y-%m-%d")),
     ("enable_citations", "bool", || json!(true)),
@@ -55,10 +64,16 @@ pub fn repr(v: &Value) -> String {
             }
         }
         Value::String(s) => repr_str(s),
-        Value::Array(items) => format!("[{}]", items.iter().map(repr).collect::<Vec<_>>().join(", ")),
+        Value::Array(items) => format!(
+            "[{}]",
+            items.iter().map(repr).collect::<Vec<_>>().join(", ")
+        ),
         Value::Object(map) => format!(
             "{{{}}}",
-            map.iter().map(|(k, v)| format!("{}: {}", repr_str(k), repr(v))).collect::<Vec<_>>().join(", ")
+            map.iter()
+                .map(|(k, v)| format!("{}: {}", repr_str(k), repr(v)))
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
     }
 }
@@ -109,12 +124,24 @@ fn py_truthy(v: &Value) -> bool {
 fn tuple_repr(items: &[&str]) -> String {
     match items.len() {
         1 => format!("({},)", repr_str(items[0])),
-        _ => format!("({})", items.iter().map(|s| repr_str(s)).collect::<Vec<_>>().join(", ")),
+        _ => format!(
+            "({})",
+            items
+                .iter()
+                .map(|s| repr_str(s))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
     }
 }
 
 fn coerce(name: &str, ty: &str, value: &Value, source: &str) -> Result<Value> {
-    let bad = || format!("{source}: entity_summarization.{name} must be {ty}, got {}", repr(value));
+    let bad = || {
+        format!(
+            "{source}: entity_summarization.{name} must be {ty}, got {}",
+            repr(value)
+        )
+    };
     match ty {
         "bool" => match value {
             Value::Bool(_) => Ok(value.clone()),
@@ -174,10 +201,16 @@ fn validate(cfg: &Map<String, Value>, source: &str) -> Result<()> {
     let s = |k: &str| cfg[k].as_str().unwrap_or("").to_string();
 
     if !(0.0..=1.0).contains(&f("similarity_threshold")) {
-        return fail(format!("similarity_threshold must be within [0, 1], got {}", py_float(f("similarity_threshold"))));
+        return fail(format!(
+            "similarity_threshold must be within [0, 1], got {}",
+            py_float(f("similarity_threshold"))
+        ));
     }
     if i("min_fact_length") < 1 {
-        return fail(format!("min_fact_length must be >= 1, got {}", i("min_fact_length")));
+        return fail(format!(
+            "min_fact_length must be >= 1, got {}",
+            i("min_fact_length")
+        ));
     }
     if i("max_fact_length") <= i("min_fact_length") {
         return fail(format!(
@@ -187,7 +220,10 @@ fn validate(cfg: &Map<String, Value>, source: &str) -> Result<()> {
         ));
     }
     if i("summary_min_length") < 1 {
-        return fail(format!("summary_min_length must be >= 1, got {}", i("summary_min_length")));
+        return fail(format!(
+            "summary_min_length must be >= 1, got {}",
+            i("summary_min_length")
+        ));
     }
     if i("summary_max_length") <= i("summary_min_length") {
         return fail(format!(
@@ -200,7 +236,10 @@ fn validate(cfg: &Map<String, Value>, source: &str) -> Result<()> {
         return fail(format!("batch_size must be >= 1, got {}", i("batch_size")));
     }
     if i("device") < -1 {
-        return fail(format!("device must be -1 (CPU) or a GPU index >= 0, got {}", i("device")));
+        return fail(format!(
+            "device must be -1 (CPU) or a GPU index >= 0, got {}",
+            i("device")
+        ));
     }
     let enums: [(&str, &[&str]); 3] = [
         ("input_source", &INPUT_SOURCES),
@@ -209,16 +248,27 @@ fn validate(cfg: &Map<String, Value>, source: &str) -> Result<()> {
     ];
     for (name, allowed) in enums {
         if !allowed.contains(&s(name).as_str()) {
-            return fail(format!("{name} must be one of {}, got {}", tuple_repr(allowed), repr_str(&s(name))));
+            return fail(format!(
+                "{name} must be one of {}, got {}",
+                tuple_repr(allowed),
+                repr_str(&s(name))
+            ));
         }
     }
     if !LOG_LEVELS.contains(&s("log_level").to_uppercase().as_str()) {
-        return fail(format!("log_level must be one of {}, got {}", tuple_repr(&LOG_LEVELS), repr_str(&s("log_level"))));
+        return fail(format!(
+            "log_level must be one of {}, got {}",
+            tuple_repr(&LOG_LEVELS),
+            repr_str(&s("log_level"))
+        ));
     }
     let fmt = s("date_format");
     match render_date(&fmt) {
         Err(e) => fail(format!("date_format {} is invalid: {e}", repr_str(&fmt))),
-        Ok(rendered) if rendered == fmt => fail(format!("date_format {} has no date directives", repr_str(&fmt))),
+        Ok(rendered) if rendered == fmt => fail(format!(
+            "date_format {} has no date directives",
+            repr_str(&fmt)
+        )),
         Ok(_) => Ok(()),
     }
 }
@@ -231,26 +281,50 @@ pub fn config_from_mapping(raw: &Value, source: &str) -> Result<Value> {
         other => other.clone(),
     };
     let Value::Object(map) = &raw else {
-        return Err(format!("{source}: expected a mapping, got {}", py_type_name(&raw)));
+        return Err(format!(
+            "{source}: expected a mapping, got {}",
+            py_type_name(&raw)
+        ));
     };
     if map.len() == 1 && map.contains_key("entity_summarization") {
         let inner = &map["entity_summarization"];
-        raw = if py_truthy(inner) { inner.clone() } else { Value::Object(Map::new()) };
+        raw = if py_truthy(inner) {
+            inner.clone()
+        } else {
+            Value::Object(Map::new())
+        };
         if !raw.is_object() {
             return Err(format!("{source}: entity_summarization must be a mapping"));
         }
     }
-    let Value::Object(map) = &raw else { unreachable!() };
+    let Value::Object(map) = &raw else {
+        unreachable!()
+    };
     let known: Vec<&str> = FIELDS.iter().map(|f| f.0).collect();
-    let mut unknown: Vec<String> = map.keys().filter(|k| !known.contains(&k.as_str())).cloned().collect();
+    let mut unknown: Vec<String> = map
+        .keys()
+        .filter(|k| !known.contains(&k.as_str()))
+        .cloned()
+        .collect();
     if !unknown.is_empty() {
         unknown.sort();
-        let mut valid = known.iter().map(std::string::ToString::to_string).collect::<Vec<_>>();
+        let mut valid = known
+            .iter()
+            .map(std::string::ToString::to_string)
+            .collect::<Vec<_>>();
         valid.sort();
         return Err(format!(
             "{source}: unknown entity_summarization key(s) [{}]; valid: [{}]",
-            unknown.iter().map(|k| repr_str(k)).collect::<Vec<_>>().join(", "),
-            valid.iter().map(|k| repr_str(k)).collect::<Vec<_>>().join(", "),
+            unknown
+                .iter()
+                .map(|k| repr_str(k))
+                .collect::<Vec<_>>()
+                .join(", "),
+            valid
+                .iter()
+                .map(|k| repr_str(k))
+                .collect::<Vec<_>>()
+                .join(", "),
         ));
     }
     let mut values: Map<String, Value> = Map::new();

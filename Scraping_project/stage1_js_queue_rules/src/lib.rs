@@ -28,7 +28,12 @@ pub fn distribution(priorities: &[i64]) -> [(&'static str, i64); 4] {
             low += 1;
         }
     }
-    [("critical", critical), ("high", high), ("medium", medium), ("low", low)]
+    [
+        ("critical", critical),
+        ("high", high),
+        ("medium", medium),
+        ("low", low),
+    ]
 }
 
 /// Fallback JS priority from the integer base (`int(js_confidence * 50)`, computed by the caller):
@@ -48,7 +53,10 @@ pub fn fallback_priority(base: i64, framework: Option<&str>, is_spa: bool, url: 
         p += 50;
     }
     let lower = url.to_lowercase();
-    if ["app", "dashboard", "portal", "console"].iter().any(|h| lower.contains(h)) {
+    if ["app", "dashboard", "portal", "console"]
+        .iter()
+        .any(|h| lower.contains(h))
+    {
         p += 10;
     }
     std::cmp::min(p, 100)

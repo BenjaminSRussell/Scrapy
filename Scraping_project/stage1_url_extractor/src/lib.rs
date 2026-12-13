@@ -3,9 +3,18 @@
 //! component checks in `_is_valid_url`. The regex scanning, urljoin, urlparse and decoding stay in Python.
 pub mod wire;
 
-const TEMPLATE_INDICATORS: [&str; 12] = ["{", "}", "{{", "}}", "${", "}", "<%", "%>", "[%", "%]", "__", "##"];
+const TEMPLATE_INDICATORS: [&str; 12] = [
+    "{", "}", "{{", "}}", "${", "}", "<%", "%>", "[%", "%]", "__", "##",
+];
 const TRAILING_PUNCT: &[char] = &['.', ',', ';', ':', '!', '?', '*', '\'', '"'];
-const PLACEHOLDER_DOMAINS: [&str; 6] = ["example.com", "example.org", "localhost", "127.0.0.1", "test.com", "domain.com"];
+const PLACEHOLDER_DOMAINS: [&str; 6] = [
+    "example.com",
+    "example.org",
+    "localhost",
+    "127.0.0.1",
+    "test.com",
+    "domain.com",
+];
 
 /// Python `str.isspace` for the characters `str.strip()` removes.
 fn is_py_space(c: char) -> bool {
@@ -47,7 +56,11 @@ pub fn trim_match(matched: &str) -> Option<String> {
 /// `_add_url` skips: empty after strip, "#", or a javascript:, mailto:, tel: or data: scheme.
 pub fn is_skipped_href(url: &str) -> bool {
     let s = url.trim_matches(is_py_space);
-    s.is_empty() || s == "#" || ["javascript:", "mailto:", "tel:", "data:"].iter().any(|p| s.starts_with(p))
+    s.is_empty()
+        || s == "#"
+        || ["javascript:", "mailto:", "tel:", "data:"]
+            .iter()
+            .any(|p| s.starts_with(p))
 }
 
 /// Host part of a netloc: drops userinfo and the port; keeps brackets off IPv6 literals.

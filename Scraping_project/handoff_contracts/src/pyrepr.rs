@@ -1,7 +1,7 @@
 //! Python `repr()` for the values that appear in error messages, and JSON output that matches
 //! `json.dumps(obj, sort_keys=True, separators=(",", ":"))` (ASCII escaped).
-use std::fmt::Write as _;
 use serde_json::Value;
+use std::fmt::Write as _;
 
 pub fn repr(v: &Value) -> String {
     match v {
@@ -10,7 +10,10 @@ pub fn repr(v: &Value) -> String {
         Value::Bool(false) => "False".to_string(),
         Value::Number(n) => n.to_string(),
         Value::String(s) => repr_str(s),
-        Value::Array(items) => format!("[{}]", items.iter().map(repr).collect::<Vec<_>>().join(", ")),
+        Value::Array(items) => format!(
+            "[{}]",
+            items.iter().map(repr).collect::<Vec<_>>().join(", ")
+        ),
         Value::Object(_) => "{...}".to_string(),
     }
 }
@@ -28,7 +31,14 @@ pub fn repr_str(s: &str) -> String {
 /// Python list repr of a sorted list of names: `['a', 'b']`.
 #[must_use]
 pub fn list_repr(names: &[String]) -> String {
-    format!("[{}]", names.iter().map(|n| repr_str(n)).collect::<Vec<_>>().join(", "))
+    format!(
+        "[{}]",
+        names
+            .iter()
+            .map(|n| repr_str(n))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
 }
 
 /// Compact JSON with sorted keys and non-ASCII escaped as `\uXXXX` (Python `ensure_ascii=True`).

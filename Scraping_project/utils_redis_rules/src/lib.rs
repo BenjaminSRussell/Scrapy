@@ -38,7 +38,11 @@ pub fn circuit_keys(name: &str, host: &str) -> (String, String) {
     hasher.update(name.as_bytes());
     hasher.update([0u8]);
     hasher.update(host.as_bytes());
-    let digest: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    let digest: String = hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     (format!("cbstate:{digest}"), format!("cbfail:{digest}"))
 }
 

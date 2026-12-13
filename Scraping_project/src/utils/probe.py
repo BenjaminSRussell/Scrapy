@@ -24,6 +24,7 @@ import os
 import socket
 import sys
 from pathlib import Path
+from typing import cast
 
 from src.utils import rust_probe_parse
 
@@ -70,7 +71,7 @@ def _tcp_triples(value: str) -> list[tuple[str, str, str]]:
     """HEALTHCHECK_TCP entries as (entry, host, port). Rust port when UTILS_RUST_PROBE_PARSE is on (default off)."""
     if rust_probe_parse.enabled():
         try:
-            return [tuple(t) for t in rust_probe_parse.tcp_deps(value)]
+            return cast("list[tuple[str, str, str]]", [tuple(t) for t in rust_probe_parse.tcp_deps(value)])
         except RuntimeError:
             pass
     return _tcp_deps_py(value)

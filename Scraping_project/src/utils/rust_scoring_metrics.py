@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import json
 import os
+import struct
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 CRATE = "common_scoring_metrics"
@@ -49,13 +50,12 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError(f"{CRATE} returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
-import struct  # noqa: E402
 
 def to_float(hex_bits: str) -> float:
     """Decode a float that crossed the wire as 16 hex digits of its IEEE-754 bit pattern."""
-    return struct.unpack(">d", bytes.fromhex(hex_bits))[0]
+    return cast("float", struct.unpack(">d", bytes.fromhex(hex_bits))[0])
 
 def weighted_average(values: list[float], recency: list[float]) -> dict[str, Any]:
     return call("weighted_average", {"values": values, "recency": recency})

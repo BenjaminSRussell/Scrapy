@@ -1,8 +1,8 @@
 //! Parity: every case in `tests/fixtures/truncate_cases.txt` (`scripts/stage3_text_golden.py`) must give
 //! the same response text in Rust.
-use std::fmt::Write as _;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use stage3_text::text_truncate::truncate_text;
+use std::fmt::Write as _;
 
 fn canonical(v: &Value) -> String {
     let s = serde_json::to_string(v).unwrap();
@@ -22,10 +22,16 @@ fn canonical(v: &Value) -> String {
 
 #[test]
 fn truncate_matches_python_goldens() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/truncate_cases.txt")).unwrap();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/truncate_cases.txt"
+    ))
+    .unwrap();
     let mut n = 0;
     for (i, line) in text.lines().enumerate() {
-        let (req_text, want) = line.split_once('\t').unwrap_or_else(|| panic!("line {i}: no tab"));
+        let (req_text, want) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("line {i}: no tab"));
         let req: Value = serde_json::from_str(req_text).unwrap();
         let a = &req["args"];
         let got = truncate_text(
@@ -43,10 +49,16 @@ fn truncate_matches_python_goldens() {
 
 #[test]
 fn quantized_matches_python_goldens() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/quantized_cases.txt")).unwrap();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/quantized_cases.txt"
+    ))
+    .unwrap();
     let mut n = 0;
     for (i, line) in text.lines().enumerate() {
-        let (req_text, want) = line.split_once('\t').unwrap_or_else(|| panic!("line {i}: no tab"));
+        let (req_text, want) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("line {i}: no tab"));
         let req: Value = serde_json::from_str(req_text).unwrap();
         let a = &req["args"];
         let got = stage3_text::quantized::quantized_offline_summary(

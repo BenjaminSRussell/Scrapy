@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::{async_count, bundled_files, detect_framework, state_objects};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -28,9 +28,11 @@ pub fn respond(op: &str, args: &Value) -> Value {
         "state_objects" => json!({"ok": true, "value": state_objects(markup), "error": null}),
         "async_count" => json!({"ok": true, "value": async_count(markup), "error": null}),
         "bundled" => {
-            let srcs: Vec<String> = args["srcs"]
-                .as_array()
-                .map_or_default(|a| a.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect());
+            let srcs: Vec<String> = args["srcs"].as_array().map_or_default(|a| {
+                a.iter()
+                    .map(|v| v.as_str().unwrap_or("").to_string())
+                    .collect()
+            });
             json!({"ok": true, "value": bundled_files(&srcs), "error": null})
         }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),

@@ -14,9 +14,34 @@ const USES_PARAMS: &[&str] = &[
     "mms", "sftp", "tel",
 ];
 const TRAP_PARAMS: &[&str] = &[
-    "date", "day", "month", "year", "week", "start", "end", "time", "sort", "order", "orderby",
-    "sortby", "dir", "filter", "facet", "view", "display", "layout", "format", "print", "share",
-    "replytocom", "sessionid", "sid", "phpsessid", "jsessionid", "utm_source", "utm_medium",
+    "date",
+    "day",
+    "month",
+    "year",
+    "week",
+    "start",
+    "end",
+    "time",
+    "sort",
+    "order",
+    "orderby",
+    "sortby",
+    "dir",
+    "filter",
+    "facet",
+    "view",
+    "display",
+    "layout",
+    "format",
+    "print",
+    "share",
+    "replytocom",
+    "sessionid",
+    "sid",
+    "phpsessid",
+    "jsessionid",
+    "utm_source",
+    "utm_medium",
     "utm_campaign",
 ];
 const MAX_PARAMS: usize = 3;
@@ -50,7 +75,9 @@ fn parse(url: &str) -> Parsed {
         let prefix = &rest[..i];
         let mut chars = prefix.chars();
         let valid = matches!(chars.next(), Some(c) if c.is_ascii_alphabetic())
-            && prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+            && prefix
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
         if i > 0 && valid {
             scheme = prefix.to_ascii_lowercase();
             rest = &rest[i + 1..];
@@ -77,7 +104,8 @@ fn parse(url: &str) -> Parsed {
     // urlparse: `;params` after the last '/' (only for schemes in uses_params)
     if USES_PARAMS.contains(&scheme.as_str()) && path.contains(';') {
         let idx = if path.contains('/') {
-            path.rfind('/').and_then(|slash| path[slash..].find(';').map(|i| slash + i))
+            path.rfind('/')
+                .and_then(|slash| path[slash..].find(';').map(|i| slash + i))
         } else {
             path.find(';')
         };
@@ -85,7 +113,11 @@ fn parse(url: &str) -> Parsed {
             path.truncate(i);
         }
     }
-    Parsed { netloc, path, query }
+    Parsed {
+        netloc,
+        path,
+        query,
+    }
 }
 
 /// Percent-decoding as `urllib.parse.unquote` (UTF-8, invalid bytes replaced).
@@ -163,7 +195,10 @@ mod tests {
 
     #[test]
     fn section_basic() {
-        assert_eq!(section_of("https://Events.UConn.edu/Calendar/x"), "events.uconn.edu/calendar");
+        assert_eq!(
+            section_of("https://Events.UConn.edu/Calendar/x"),
+            "events.uconn.edu/calendar"
+        );
         assert_eq!(section_of("https://a.edu/"), "a.edu/");
     }
 

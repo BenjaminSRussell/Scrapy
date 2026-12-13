@@ -3,9 +3,9 @@
 //! lowercase `\uXXXX` (Python `json.dumps(..., sort_keys=True, separators=(",", ":"))`).
 //! `value` and `default` are JSON strings or null (Python `str(x or "")`); a missing `default`
 //! means the Python default "unknown".
-use std::fmt::Write as _;
 use crate::{bound_stage, bounded_site_token};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {

@@ -1,6 +1,6 @@
 //! Parity: every case in tests/fixtures/cases.txt (`scripts/core_ingest_contract_golden.py`) must give the same response text in Rust.
-use serde_json::Value;
 use core_ingest_contract::wire::{canonical, respond};
+use serde_json::Value;
 
 #[test]
 fn matches_python_goldens() {
@@ -8,7 +8,9 @@ fn matches_python_goldens() {
     let text = std::fs::read_to_string(path).unwrap();
     let mut n = 0;
     for (i, line) in text.lines().enumerate() {
-        let (req_text, want) = line.split_once('\t').unwrap_or_else(|| panic!("line {i}: no tab"));
+        let (req_text, want) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("line {i}: no tab"));
         let req: Value = serde_json::from_str(req_text).unwrap();
         let got = canonical(&respond(req["op"].as_str().unwrap(), &req["args"]));
         assert_eq!(got, want, "line {i}: {req_text}");

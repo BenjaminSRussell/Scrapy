@@ -17,23 +17,33 @@ fn py_strip(s: &str) -> &str {
 /// `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, fullmatch.
 fn site_ok(s: &str) -> bool {
     let mut chars = s.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     if !first.is_ascii_alphanumeric() {
         return false;
     }
     let rest = chars.as_str();
-    rest.chars().count() <= 127 && rest.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    rest.chars().count() <= 127
+        && rest
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 /// `^[a-z][a-z0-9_]{0,31}$`, fullmatch.
 fn stage_ok(s: &str) -> bool {
     let mut chars = s.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     if !first.is_ascii_lowercase() {
         return false;
     }
     let rest = chars.as_str();
-    rest.chars().count() <= 31 && rest.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    rest.chars().count() <= 31
+        && rest
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
 /// `bounded_site_token(value)`: the stripped value when it matches the site pattern, else `rejected`.

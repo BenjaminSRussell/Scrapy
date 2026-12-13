@@ -1,6 +1,6 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
 use crate::partition;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::fmt::Write as _;
 
 /// Canonical text of a response value.
@@ -34,7 +34,11 @@ pub fn respond(op: &str, args: &Value) -> Value {
             let Some(items) = args["errors"].as_array() else {
                 return declined();
             };
-            let Some(errors) = items.iter().map(Value::as_bool).collect::<Option<Vec<bool>>>() else {
+            let Some(errors) = items
+                .iter()
+                .map(Value::as_bool)
+                .collect::<Option<Vec<bool>>>()
+            else {
                 return declined();
             };
             let split = partition(&errors);

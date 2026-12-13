@@ -1,8 +1,8 @@
 //! Wire format for the bin and the golden test. Canonical JSON, matching Python
 //! `json.dumps(sort_keys=True, separators=(",", ":"))` with ASCII escapes.
-use std::fmt::Write as _;
 use crate::{host_in_domains, normalize_domains};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -25,7 +25,10 @@ pub fn canonical(v: &Value) -> String {
 fn strings(v: &Value) -> Vec<String> {
     match v {
         Value::String(s) => vec![s.clone()],
-        Value::Array(items) => items.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|x| x.as_str().map(String::from))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -33,7 +36,10 @@ fn strings(v: &Value) -> Vec<String> {
 pub fn handle(op: &str, a: &Value) -> Result<Value, String> {
     match op {
         "normalize_domains" => Ok(json!(normalize_domains(&strings(&a["domains"])))),
-        "host_in_domains" => Ok(json!(host_in_domains(a["host"].as_str().unwrap_or(""), &strings(&a["domains"])))),
+        "host_in_domains" => Ok(json!(host_in_domains(
+            a["host"].as_str().unwrap_or(""),
+            &strings(&a["domains"])
+        ))),
         other => Err(format!("unknown op {other}")),
     }
 }

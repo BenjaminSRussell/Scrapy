@@ -12,7 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -50,4 +50,4 @@ def config_from_mapping(raw: Any, source: str) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError("stage4_entity_config returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))

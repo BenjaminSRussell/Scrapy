@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, cast, Mapping
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -49,7 +49,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError("stage3_carbon_hint returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:
@@ -60,7 +60,7 @@ def _value(op: str, args: dict[str, Any]) -> Any:
 
 
 def enabled_scalar(text: str) -> str | None:
-    return _value("enabled_scalar", {"text": text})
+    return cast("str | None", _value("enabled_scalar", {"text": text}))
 
 
 def carbon_hint_enabled(document: Mapping[str, Any]) -> bool:
@@ -68,4 +68,4 @@ def carbon_hint_enabled(document: Mapping[str, Any]) -> bool:
 
 
 def delay_window_minutes(document: Mapping[str, Any]) -> int | None:
-    return _value("delay_window_minutes", {"document": document})
+    return cast("int | None", _value("delay_window_minutes", {"document": document}))

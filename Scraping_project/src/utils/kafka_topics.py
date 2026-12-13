@@ -24,7 +24,7 @@ import os
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from src.utils import rust_kafka_topic_name, rust_kafka_topic_plan
 
@@ -219,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     from confluent_kafka.admin import AdminClient
 
     admin_conf: dict[str, str | int | float | bool] = dict(admin_config_from_env())
-    result = ensure_topics(AdminClient(admin_conf), specs, timeout=args.timeout)
+    result = ensure_topics(cast(TopicAdmin, AdminClient(admin_conf)), specs, timeout=args.timeout)
     for name, status in sorted(result.items()):
         logger.info("%s: %s", name, status)
     return 1 if any(v.startswith("error") for v in result.values()) else 0

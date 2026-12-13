@@ -12,6 +12,7 @@ import atexit
 import subprocess
 import threading
 from pathlib import Path
+from typing import cast
 
 _lock = threading.Lock()
 _procs: dict[str, subprocess.Popen] = {}
@@ -59,7 +60,7 @@ def _exchange(binary: str, line: str) -> str:
     reply = proc.stdout.readline()
     if not reply.endswith("\n"):  # empty, or cut off mid-line: the helper died; retry on a fresh one
         raise OSError("helper closed its output")
-    return reply[:-1]
+    return cast("str", reply[:-1])
 
 
 def request(binary: Path, line: str) -> str:

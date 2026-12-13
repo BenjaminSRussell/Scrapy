@@ -13,7 +13,7 @@ long. Longer text is rejected.
 from __future__ import annotations
 
 import json
-from typing import Any, TypeGuard
+from typing import Any, cast, TypeGuard
 
 from src.common import rust_handoff_contracts
 
@@ -88,7 +88,7 @@ def validate_handoff(payload: Any) -> dict[str, Any]:
         if resp is not None:
             if not resp["ok"]:
                 raise ChunkHandoffError(resp["error"])
-            return resp["value"]
+            return cast("dict[str, Any]", resp["value"])
     return _validate_handoff_py(payload)
 
 

@@ -1,9 +1,9 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
 //! `parse_retry_after` returns the float as 16 lowercase hex digits of its IEEE-754 bit pattern (the convention of
 //! the other flag-off bridges). A declined request returns `error: "declined"` (Python decides).
-use std::fmt::Write as _;
 use crate::{classify_error, code_terminal, parse_retry_after};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -27,9 +27,13 @@ pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "parse_retry_after" => match args["value"].as_str() {
             None => json!({"ok": true, "value": null, "error": null}),
-            Some(v) if !v.is_ascii() || v.contains('_') => json!({"ok": true, "value": null, "error": "declined"}),
+            Some(v) if !v.is_ascii() || v.contains('_') => {
+                json!({"ok": true, "value": null, "error": "declined"})
+            }
             Some(v) => match parse_retry_after(v) {
-                Some(f) => json!({"ok": true, "value": format!("{:016x}", f.to_bits()), "error": null}),
+                Some(f) => {
+                    json!({"ok": true, "value": format!("{:016x}", f.to_bits()), "error": null})
+                }
                 None => json!({"ok": true, "value": null, "error": null}),
             },
         },

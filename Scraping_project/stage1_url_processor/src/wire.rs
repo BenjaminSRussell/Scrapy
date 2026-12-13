@@ -1,8 +1,8 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
 //! The js confidence arrives as 16 lowercase hex digits of its IEEE-754 bit pattern.
-use std::fmt::Write as _;
 use crate::{is_document_url, priority, should_follow_path};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -25,12 +25,20 @@ pub fn canonical(v: &Value) -> String {
 pub fn respond(op: &str, args: &Value) -> Value {
     let s = |k: &str| args[k].as_str().unwrap_or("").to_string();
     match op {
-        "should_follow_path" => json!({"ok": true, "value": should_follow_path(&s("path")), "error": null}),
-        "is_document_url" => json!({"ok": true, "value": is_document_url(&s("url")), "error": null}),
+        "should_follow_path" => {
+            json!({"ok": true, "value": should_follow_path(&s("path")), "error": null})
+        }
+        "is_document_url" => {
+            json!({"ok": true, "value": is_document_url(&s("url")), "error": null})
+        }
         "priority" => {
             let bits = u64::from_str_radix(&s("js_confidence"), 16).unwrap_or(0);
             let js = f64::from_bits(bits);
-            let value = priority(args["value_score"].as_i64().unwrap_or(0), args["depth"].as_i64().unwrap_or(0), js);
+            let value = priority(
+                args["value_score"].as_i64().unwrap_or(0),
+                args["depth"].as_i64().unwrap_or(0),
+                js,
+            );
             json!({"ok": true, "value": value, "error": null})
         }
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),

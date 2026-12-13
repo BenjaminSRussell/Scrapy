@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 
 from src.utils import rust_line_process as line_process
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 
@@ -45,6 +45,6 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     except OSError as exc:
         raise RuntimeError(f"stage1_keys failed: {exc}") from exc
     try:
-        return json.loads(reply)
+        return cast("dict[str, Any]", json.loads(reply))
     except ValueError as exc:
         raise RuntimeError(f"stage1_keys sent a malformed reply: {exc}") from exc

@@ -9,7 +9,12 @@ pub mod wire;
 
 /// Python `str.strip()` for ASCII input (the whitespace set of `str.isspace` below U+0080).
 fn py_strip(s: &str) -> &str {
-    s.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\x1f'))
+    s.trim_matches(|c: char| {
+        matches!(
+            c,
+            ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\x1f'
+        )
+    })
 }
 
 /// `max(0.0, v)`: Python returns the first argument unless the second is strictly greater, so NaN gives 0.0.

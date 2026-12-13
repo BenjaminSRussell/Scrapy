@@ -14,7 +14,7 @@ import logging
 import threading
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Iterable
+from typing import Any, cast, Iterable
 from urllib.parse import urlparse
 
 from src.stage1 import rust_dedup_keys
@@ -47,7 +47,7 @@ def url_hash(url: str) -> str:
     """Stable short hash used in Redis claim keys (matches SeedManager default)."""
     rust = _rust("url_hash", {"url": url})
     if rust is not None:
-        return rust
+        return cast("str", rust)
     return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
 
 
@@ -55,7 +55,7 @@ def site_key(url_or_host: str) -> str:
     """Normalize a URL or bare host into a site identifier."""
     rust = _rust("site_key", {"url_or_host": url_or_host})
     if rust is not None:
-        return rust
+        return cast("str", rust)
     parsed = urlparse(url_or_host if "://" in url_or_host else f"https://{url_or_host}")
     host = (parsed.netloc or parsed.path or url_or_host).lower().strip()
     if host.startswith("www."):
@@ -67,7 +67,7 @@ def seen_claim_key(site: str, hashed: str, job_id: str | None = None) -> str:
     """Build Redis key ``seen:{site}:{url_hash}`` (optionally job-scoped)."""
     rust = _rust("seen_claim_key", {"site": site, "hashed": hashed, "job_id": job_id})
     if rust is not None:
-        return rust
+        return cast("str", rust)
     site_norm = site_key(site)
     if job_id:
         return f"seen:{job_id}:{site_norm}:{hashed}"
@@ -78,7 +78,7 @@ def mutex_key(site: str, job_id: str) -> str:
     """Build per-job discovery mutex key."""
     rust = _rust("mutex_key", {"site": site, "job_id": job_id})
     if rust is not None:
-        return rust
+        return cast("str", rust)
     return f"discovery_mutex:{job_id}:{site_key(site)}"
 
 

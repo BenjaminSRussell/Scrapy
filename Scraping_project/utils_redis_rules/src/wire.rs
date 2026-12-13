@@ -1,9 +1,9 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
 //! Requests whose string inputs are not ASCII are declined (`value` null): Python's str semantics there
 //! (Unicode whitespace, case folding) are not reproduced in Rust, so those cases stay in Python.
-use std::fmt::Write as _;
 use crate::{circuit_keys, seen_set_key, shed_or_block, site_id_ok};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {

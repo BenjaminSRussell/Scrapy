@@ -12,7 +12,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 _TRUE = {"1", "true", "yes", "on"}
 CRATE = "utils_discovery_allowlist"
@@ -49,7 +49,7 @@ def call(op: str, args: dict[str, Any]) -> dict[str, Any]:
     lines = proc.stdout.decode("utf-8").splitlines()
     if len(lines) != 1:
         raise RuntimeError(f"{CRATE} returned the wrong number of rows")
-    return json.loads(lines[0])
+    return cast("dict[str, Any]", json.loads(lines[0]))
 
 
 def _value(op: str, args: dict[str, Any]) -> Any:
@@ -60,7 +60,7 @@ def _value(op: str, args: dict[str, Any]) -> Any:
 
 
 def normalize_domains(domains: Any) -> list[str]:
-    return _value("normalize_domains", {"domains": domains})
+    return cast("list[str]", _value("normalize_domains", {"domains": domains}))
 
 
 def host_in_domains(host: str, domains: list[str]) -> bool:

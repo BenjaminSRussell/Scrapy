@@ -6,7 +6,12 @@ pub mod wire;
 
 /// Python `str.strip()` for ASCII input.
 fn py_strip(s: &str) -> &str {
-    s.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\x1f'))
+    s.trim_matches(|c: char| {
+        matches!(
+            c,
+            ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\x1f'
+        )
+    })
 }
 
 #[must_use]
@@ -14,7 +19,11 @@ pub fn claim_token(url: &str, url_hash: Option<&str>) -> String {
     match url_hash {
         Some(h) => {
             let t = py_strip(h);
-            if t.is_empty() { url.to_string() } else { t.to_string() }
+            if t.is_empty() {
+                url.to_string()
+            } else {
+                t.to_string()
+            }
         }
         None => url.to_string(),
     }

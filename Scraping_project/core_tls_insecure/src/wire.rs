@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII escaped).
-use std::fmt::Write as _;
 use crate::tls_insecure_enabled;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
+use std::fmt::Write as _;
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -25,7 +25,9 @@ pub fn respond(op: &str, args: &Value) -> Value {
     match op {
         "insecure_enabled" => match &args["value"] {
             Value::Null => json!({"ok": true, "value": tls_insecure_enabled(None), "error": null}),
-            Value::String(s) => json!({"ok": true, "value": tls_insecure_enabled(Some(s.as_str())), "error": null}),
+            Value::String(s) => {
+                json!({"ok": true, "value": tls_insecure_enabled(Some(s.as_str())), "error": null})
+            }
             _ => json!({"ok": false, "value": null, "error": "value must be a string or null"}),
         },
         other => json!({"ok": false, "value": null, "error": format!("unknown op {other}")}),

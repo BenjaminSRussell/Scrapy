@@ -1,7 +1,7 @@
 //! Wire format for the bin and the golden test. Canonical JSON (sorted keys, compact, non-ASCII
 //! escaped as lowercase `\uXXXX`), matching Python `json.dumps(sort_keys=True, separators=(",", ":"))`.
+use serde_json::{json, Value};
 use std::fmt::Write as _;
-use serde_json::{Value, json};
 
 #[must_use]
 pub fn canonical(v: &Value) -> String {
@@ -30,7 +30,10 @@ pub fn respond(op: &str, args: &Value) -> Value {
 
 fn handle(op: &str, a: &Value) -> Result<Value, String> {
     match op {
-        "parse_bool" => Ok(json!(crate::parse_bool(&a["value"], a["default"].as_bool().unwrap_or(false)))),
+        "parse_bool" => Ok(json!(crate::parse_bool(
+            &a["value"],
+            a["default"].as_bool().unwrap_or(false)
+        ))),
         other => Err(format!("unknown op {other}")),
     }
 }
