@@ -8,7 +8,7 @@
 #     Opt-in only: not a Compose service and not a cd-release image.
 # Stage 3 is light (datasketch). Stage 4 fails fast without ML+OCR extras.
 
-FROM python:3.11-slim as base
+FROM python:3.15-slim as base
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
