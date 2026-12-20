@@ -678,13 +678,33 @@ async fn ingest(
     // flush below (no Delta write when the buffer is empty).
     let mut pending_offsets = PendingOffsets::default();
 
+    let latency = Duration::from_secs(allowed_latency);
+
     loop {
-        match consumer.recv().await {
-            Ok(message) => {
+        // While rows are unwritten or offsets uncommitted, stop waiting for Kafka at
+        // last_write + allowed_latency so a quiet topic still gets flushed (review M5).
+        // StreamConsumer::recv is cancel safe, so losing the race drops no message.
+        let idle_deadline = idle_flush_deadline(
+            last_write,
+            latency,
+            buffer.len(),
+            pending_offsets.has_pending(),
+        );
+        let received = match idle_deadline {
+            Some(deadline) => tokio::select! {
+                r = consumer.recv() => Some(r),
+                _ = tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)) => None,
+            },
+            None => Some(consumer.recv().await),
+        };
+        let mut force_flush = false;
+        match received {
+            // allowed_latency elapsed with no new message: fall through to the flush check.
+            None => {}
+            Some(Ok(message)) => {
                 let topic_name = message.topic().to_string();
                 let partition = message.partition();
                 let offset = message.offset();
-                let mut force_flush = false;
                 // One delivery. Count deserialize attempts here so a bad payload
                 // is bounded by poison_limit even if the process is not restarted.
                 // Do not seek: a failed rewind could commit a later offset past
@@ -753,81 +773,113 @@ async fn ingest(
                     pending_offsets.record(&topic_name, partition, offset);
                     force_flush = true;
                 }
-
-                // Check if we should write the batch. A poison skip flushes even
-                // when the buffer is empty so its offset is committed now.
-                let should_write = force_flush
-                    || buffer.len() >= max_messages_per_batch
-                    || last_write.elapsed() >= Duration::from_secs(allowed_latency);
-
-                if should_write && buffer.is_empty() {
-                    // Nothing unwritten for Delta (poison skip, or a later
-                    // offset-commit retry). Commit so the partition advances.
-                    match pending_offsets.commit(&consumer) {
-                        Ok(()) => {
-                            metrics.incr("offsets.committed").ok();
-                        }
-                        Err(e) => {
-                            warn!("Offset commit failed: {}", e);
-                            metrics.incr("errors.offset_commit_failed").ok();
-                        }
-                    }
-                    last_write = std::time::Instant::now();
-                } else if should_write {
-                    // The `date` partition value is derived in parse_ingest_row.
-                    info!("Writing batch of {} messages to Delta Lake", buffer.len());
-
-                    let mut attempt: u32 = 0;
-                    loop {
-                        attempt += 1;
-                        match write_batch(&mut delta_table, &schema, &buffer, &metrics, &mut scrapy_metrics).await {
-                            Ok(()) => {
-                                info!("Successfully wrote {} records", buffer.len());
-                                metrics.count("records.written", buffer.len() as i64).ok();
-                                buffer.clear();
-                                last_write = std::time::Instant::now();
-                                // Only now is it safe to advance the group's offsets.
-                                match pending_offsets.commit(&consumer) {
-                                    Ok(()) => metrics.incr("offsets.committed").ok(),
-                                    Err(e) => {
-                                        // Data is in Delta; keep the offsets and retry
-                                        // the commit next batch (worst case: duplicates).
-                                        warn!("Offset commit failed after Delta write: {}", e);
-                                        metrics.incr("errors.offset_commit_failed").ok()
-                                    }
-                                };
-                                break;
-                            }
-                            Err(e) => {
-                                error!("Failed to write batch (attempt {}/{}): {}", attempt, max_write_attempts, e);
-                                metrics.incr("errors.write_failed").ok();
-
-                                // Signal: spider_error
-                                scrapy_metrics.spider_error("write_failed", &e.to_string()).await.ok();
-
-                                if attempt >= max_write_attempts {
-                                    // Do NOT commit: exit so the uncommitted batch is
-                                    // re-consumed after restart instead of being skipped.
-                                    return Err(e.context(format!(
-                                        "Delta write failed {} times; exiting without committing offsets",
-                                        attempt
-                                    )));
-                                }
-                                tokio::time::sleep(write_retry_backoff(attempt)).await;
-                            }
-                        }
-                    }
-                }
             }
-            Err(e) => {
+            Some(Err(e)) => {
                 warn!("Kafka error: {}", e);
                 metrics.incr("errors.kafka").ok();
 
                 // Signal: spider_error
                 scrapy_metrics.spider_error("kafka_error", &e.to_string()).await.ok();
+                continue;
+            }
+        }
+
+        // Check if we should write the batch. A poison skip flushes even
+        // when the buffer is empty so its offset is committed now.
+        let should_write = should_flush(
+            force_flush,
+            buffer.len(),
+            max_messages_per_batch,
+            last_write.elapsed(),
+            latency,
+        );
+
+        if should_write && buffer.is_empty() {
+            // Nothing unwritten for Delta (poison skip, or a later
+            // offset-commit retry). Commit so the partition advances.
+            match pending_offsets.commit(&consumer) {
+                Ok(()) => {
+                    metrics.incr("offsets.committed").ok();
+                }
+                Err(e) => {
+                    warn!("Offset commit failed: {}", e);
+                    metrics.incr("errors.offset_commit_failed").ok();
+                }
+            }
+            last_write = std::time::Instant::now();
+        } else if should_write {
+            // The `date` partition value is derived in parse_ingest_row.
+            info!("Writing batch of {} messages to Delta Lake", buffer.len());
+
+            let mut attempt: u32 = 0;
+            loop {
+                attempt += 1;
+                match write_batch(&mut delta_table, &schema, &buffer, &metrics, &mut scrapy_metrics).await {
+                    Ok(()) => {
+                        info!("Successfully wrote {} records", buffer.len());
+                        metrics.count("records.written", buffer.len() as i64).ok();
+                        buffer.clear();
+                        last_write = std::time::Instant::now();
+                        // Only now is it safe to advance the group's offsets.
+                        match pending_offsets.commit(&consumer) {
+                            Ok(()) => metrics.incr("offsets.committed").ok(),
+                            Err(e) => {
+                                // Data is in Delta; keep the offsets and retry
+                                // the commit next batch (worst case: duplicates).
+                                warn!("Offset commit failed after Delta write: {}", e);
+                                metrics.incr("errors.offset_commit_failed").ok()
+                            }
+                        };
+                        break;
+                    }
+                    Err(e) => {
+                        error!("Failed to write batch (attempt {}/{}): {}", attempt, max_write_attempts, e);
+                        metrics.incr("errors.write_failed").ok();
+
+                        // Signal: spider_error
+                        scrapy_metrics.spider_error("write_failed", &e.to_string()).await.ok();
+
+                        if attempt >= max_write_attempts {
+                            // Do NOT commit: exit so the uncommitted batch is
+                            // re-consumed after restart instead of being skipped.
+                            return Err(e.context(format!(
+                                "Delta write failed {} times; exiting without committing offsets",
+                                attempt
+                            )));
+                        }
+                        tokio::time::sleep(write_retry_backoff(attempt)).await;
+                    }
+                }
             }
         }
     }
+}
+
+/// Whether the ingest loop flushes now: a forced flush (poison skip), a full batch, or
+/// `allowed_latency` since the last write.
+fn should_flush(
+    force_flush: bool,
+    buffered: usize,
+    max_messages_per_batch: usize,
+    since_last_write: Duration,
+    allowed_latency: Duration,
+) -> bool {
+    force_flush || buffered >= max_messages_per_batch || since_last_write >= allowed_latency
+}
+
+/// When the ingest loop must stop waiting for the next message and flush anyway (M5):
+/// `last_write + allowed_latency`, but only while rows are buffered or offsets are
+/// pending. With nothing outstanding it waits for Kafka indefinitely.
+fn idle_flush_deadline(
+    last_write: std::time::Instant,
+    allowed_latency: Duration,
+    buffered: usize,
+    pending_offsets: bool,
+) -> Option<std::time::Instant> {
+    if buffered == 0 && !pending_offsets {
+        return None;
+    }
+    Some(last_write.checked_add(allowed_latency).unwrap_or(last_write))
 }
 
 /// Exponential backoff between Delta write attempts: 1s, 2s, 4s ... capped at 30s.
@@ -856,6 +908,10 @@ impl PendingOffsets {
             tpl.add_partition_offset(topic, *partition, Offset::Offset(*offset))?;
         }
         Ok(tpl)
+    }
+
+    fn has_pending(&self) -> bool {
+        !self.next.is_empty()
     }
 
     /// Synchronously commit everything recorded; cleared only on success.
@@ -1056,6 +1112,37 @@ mod tests {
         assert_eq!(tpl.count(), 2);
         let e = tpl.find_partition("items", 0).unwrap();
         assert_eq!(e.offset(), Offset::Offset(12));
+    }
+
+    #[test]
+    fn quiet_topic_still_flushes_after_allowed_latency() {
+        // Review M5: 999 buffered rows (batch size 1000), then no more traffic. The
+        // loop must wake at last_write + allowed_latency instead of blocking on recv.
+        let latency = Duration::from_secs(300);
+        let last_write = std::time::Instant::now();
+        assert_eq!(
+            idle_flush_deadline(last_write, latency, 999, true),
+            Some(last_write + latency)
+        );
+        // Offsets left from a failed commit also wake the loop.
+        assert_eq!(
+            idle_flush_deadline(last_write, latency, 0, true),
+            Some(last_write + latency)
+        );
+        // Nothing outstanding: wait for Kafka indefinitely.
+        assert_eq!(idle_flush_deadline(last_write, latency, 0, false), None);
+        // An overflowing deadline fires at once instead of panicking.
+        assert_eq!(
+            idle_flush_deadline(last_write, Duration::MAX, 1, false),
+            Some(last_write)
+        );
+
+        // When the timer fires, the flush check passes on latency alone.
+        assert!(should_flush(false, 999, 1000, latency, latency));
+        let just_short = latency - Duration::from_millis(1);
+        assert!(!should_flush(false, 999, 1000, just_short, latency));
+        assert!(should_flush(false, 1000, 1000, Duration::ZERO, latency));
+        assert!(should_flush(true, 0, 1000, Duration::ZERO, latency));
     }
 
     fn valid_message() -> Value {
