@@ -79,7 +79,7 @@ packaging==25.0
     # via
     #   lazy-loader
     #   scikit-image
-pdf2image==1.17.0
+pdf2image==1.17.1
     # via -r requirements-ocr.in
 pillow==13.0.0
     # via
@@ -95,7 +95,7 @@ pypdf2==3.0.1
     # via -r requirements-ocr.in
 python-bidi==0.6.11
     # via easyocr
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via easyocr
 scikit-image==0.26.0
     # via easyocr
